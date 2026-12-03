@@ -1,0 +1,86 @@
+package domain
+
+// Invoice represents an invoice entity fetched directly online from the server
+type Invoice struct {
+	ID            string  `json:"id"`
+	WorkspaceID   string  `json:"workspace_id"`
+	Type          string  `json:"type"`
+	Seats         int     `json:"seats"`
+	Price         float64 `json:"price"`
+	TotalAmount   float64 `json:"total_amount"`
+	PeriodStart   *string `json:"period_start,omitempty"`
+	PeriodEnd     *string `json:"period_end,omitempty"`
+	Status        string  `json:"status"`
+	PaymentMethod string  `json:"payment_method,omitempty"`
+	PaidAt        *string `json:"paid_at,omitempty"`
+	CreatedAt     string  `json:"created_at"`
+	UpdatedAt     string  `json:"updated_at"`
+}
+
+// InvoiceListResponse represents paginated invoices response from server
+type InvoiceListResponse struct {
+	Invoices   []*Invoice `json:"invoices"`
+	Total      int        `json:"total"`
+	Page       int        `json:"page"`
+	Limit      int        `json:"limit"`
+	TotalPages int        `json:"total_pages"`
+}
+
+// PaymentFeeItem represents a payment method channel returned by Duitku
+type PaymentFeeItem struct {
+	PaymentMethod string `json:"payment_method"`
+	PaymentName   string `json:"payment_name"`
+	PaymentImage  string `json:"payment_image"`
+	TotalFee      string `json:"total_fee"`
+}
+
+// PaymentMethodResponse represents the response with payment methods from Duitku
+type PaymentMethodResponse struct {
+	ResponseCode    string            `json:"response_code"`
+	ResponseMessage string            `json:"response_message"`
+	PaymentFee      []*PaymentFeeItem `json:"payment_fee"`
+}
+
+// PaymentTransactionResponse represents the result of initiating a Duitku payment
+type PaymentTransactionResponse struct {
+	Reference     string `json:"reference"`
+	PaymentURL    string `json:"payment_url"`
+	VANumber      string `json:"va_number"`
+	QRString      string `json:"qr_string"`
+	Amount        string `json:"amount"`
+	StatusCode    string `json:"status_code"`
+	StatusMessage string `json:"status_message"`
+}
+
+// PaymentStatusResponse represents transaction status checked with Duitku
+type PaymentStatusResponse struct {
+	InvoiceID     string `json:"invoice_id"`
+	Status        string `json:"status"`
+	Amount        string `json:"amount"`
+	StatusCode    string `json:"status_code"`
+	StatusMessage string `json:"status_message"`
+	IsPaid        bool   `json:"is_paid"`
+}
+
+// CreateWorkspaceWithBillingResult represents the combined result of creating a workspace, generating invoice, and initiating payment
+type CreateWorkspaceWithBillingResult struct {
+	Workspace *Workspace                  `json:"workspace"`
+	Invoice   *Invoice                    `json:"invoice"`
+	Payment   *PaymentTransactionResponse `json:"payment"`
+}
+
+// PlanPricing represents pricing details per seat for subscription plans
+type PlanPricing struct {
+	ID                     string   `json:"id"`
+	Name                   string   `json:"name"`
+	Type                   string   `json:"type"`
+	OriginalPricePerSeat   float64  `json:"original_price_per_seat"`
+	DiscountedPricePerSeat float64  `json:"discounted_price_per_seat"`
+	DiscountPercentage     float64  `json:"discount_percentage"`
+	MinSeats               int      `json:"min_seats"`
+	MaxSeats               int      `json:"max_seats"`
+	IncludedSeats          int      `json:"included_seats"`
+	Currency               string   `json:"currency"`
+	BillingPeriod          string   `json:"billing_period"`
+	Features               []string `json:"features"`
+}

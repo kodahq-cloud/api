@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Koda API
+Comment=Koda API - Unified API Development, Mocking & Testing Suite
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/koda-api %u
+Terminal=false
+Type=Application
+Icon=koda-api
+Categories=Utility;
+StartupWMClass=koda-api
+
+ 

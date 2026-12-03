@@ -1,0 +1,393 @@
+package service
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"app/internal/domain"
+	"app/internal/infrastructure/config"
+	"app/internal/ports"
+
+	"github.com/rs/zerolog/log"
+)
+
+type updateService struct {
+	cfg           *config.Config
+	releaseClient ports.ReleaseClient
+	httpClient    *http.Client
+	installFn     func(filePath string, info domain.UpdateInfo) error
+	quitFn        func()
+}
+
+// NewUpdateService creates a new UpdateService instance.
+func NewUpdateService(cfg *config.Config, releaseClient ports.ReleaseClient) ports.UpdateService {
+	return &updateService{
+		cfg:           cfg,
+		releaseClient: releaseClient,
+		httpClient: &http.Client{
+			Timeout: 15 * time.Minute,
+		},
+		installFn: installUpdateFile,
+	}
+}
+
+func (s *updateService) GetCurrentVersion() string {
+	if s.cfg != nil && strings.TrimSpace(s.cfg.AppVersion) != "" {
+		return strings.TrimSpace(s.cfg.AppVersion)
+	}
+	return "1.1.10"
+}
+
+func (s *updateService) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo, error) {
+	if s.releaseClient == nil {
+		return nil, errors.New("release client is not initialized")
+	}
+
+	platform, arch, pkgType := detectRuntimeTarget()
+	currentVersion := s.GetCurrentVersion()
+
+	emitEvent("update:progress", domain.UpdateProgress{
+		Status:  "checking",
+		Message: "Checking for updates...",
+	})
+
+	info, err := s.releaseClient.CheckUpdate(ctx, currentVersion, platform, arch, pkgType)
+	if err != nil {
+		emitEvent("update:progress", domain.UpdateProgress{
+			Status: "error",
+			Error:  err.Error(),
+		})
+		return nil, err
+	}
+
+	return info, nil
+}
+
+func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error {
+	if strings.TrimSpace(info.DownloadURL) == "" {
+		return errors.New("download URL is empty")
+	}
+
+	// Best-effort download tracking on backend
+	if s.releaseClient != nil && info.DownloadID != "" {
+		go func(dlID string) {
+			trackCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := s.releaseClient.TrackReleaseDownload(trackCtx, dlID); err != nil {
+				log.Warn().Err(err).Str("download_id", dlID).Msg("Failed to track release download")
+			}
+		}(info.DownloadID)
+	}
+
+	fileName := filepath.Base(strings.TrimSpace(info.FileName))
+	if fileName == "" || fileName == "." || fileName == "/" {
+		fileName = "koda-api-update"
+	}
+	destPath := filepath.Join(os.TempDir(), fmt.Sprintf("koda-api-update-%s-%s", sanitizeFilePart(info.LatestVersion), sanitizeFilePart(fileName)))
+
+	emitEvent("update:progress", domain.UpdateProgress{
+		Status:     "downloading",
+		TotalBytes: info.FileSizeBytes,
+		Message:    fmt.Sprintf("Downloading %s...", fileName),
+	})
+
+	if err := s.downloadFile(ctx, info.DownloadURL, destPath, info.FileSizeBytes); err != nil {
+		_ = os.Remove(destPath)
+		emitEvent("update:progress", domain.UpdateProgress{
+			Status: "error",
+			Error:  err.Error(),
+		})
+		return err
+	}
+
+	if expected := strings.ToLower(strings.TrimSpace(info.ChecksumSHA256)); expected != "" {
+		emitEvent("update:progress", domain.UpdateProgress{
+			Status:     "verifying",
+			Percentage: 100,
+			Message:    "Verifying package checksum...",
+		})
+
+		actual, err := computeFileSHA256(destPath)
+		if err != nil {
+			_ = os.Remove(destPath)
+			emitEvent("update:progress", domain.UpdateProgress{
+				Status: "error",
+				Error:  err.Error(),
+			})
+			return fmt.Errorf("failed to verify checksum: %w", err)
+		}
+		if !strings.EqualFold(actual, expected) {
+			_ = os.Remove(destPath)
+			errMsg := fmt.Sprintf("checksum mismatch: expected %s, got %s", expected, actual)
+			emitEvent("update:progress", domain.UpdateProgress{
+				Status: "error",
+				Error:  errMsg,
+			})
+			return errors.New(errMsg)
+		}
+	}
+
+	emitEvent("update:progress", domain.UpdateProgress{
+		Status:     "installing",
+		Percentage: 100,
+		Message:    "Launching installer...",
+	})
+
+	if err := s.installFn(destPath, info); err != nil {
+		emitEvent("update:progress", domain.UpdateProgress{
+			Status: "error",
+			Error:  err.Error(),
+		})
+		return err
+	}
+
+	emitEvent("update:progress", domain.UpdateProgress{
+		Status:     "completed",
+		Percentage: 100,
+		Message:    "Update ready. Restarting application...",
+	})
+
+	if s.quitFn != nil {
+		s.quitFn()
+	}
+
+	return nil
+}
+
+func (s *updateService) downloadFile(ctx context.Context, downloadURL, destPath string, expectedSize int64) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	if err != nil {
+		return fmt.Errorf("invalid download request: %w", err)
+	}
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to download update: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("download server returned HTTP %d", resp.StatusCode)
+	}
+
+	totalBytes := resp.ContentLength
+	if totalBytes <= 0 && expectedSize > 0 {
+		totalBytes = expectedSize
+	}
+
+	out, err := os.Create(destPath)
+	if err != nil {
+		return fmt.Errorf("failed to create temp update file: %w", err)
+	}
+	defer out.Close()
+
+	buf := make([]byte, 32*1024)
+	var downloaded int64
+	lastEmit := time.Now()
+
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := out.Write(buf[:n]); writeErr != nil {
+				return fmt.Errorf("failed to write update file: %w", writeErr)
+			}
+			downloaded += int64(n)
+
+			if time.Since(lastEmit) >= 120*time.Millisecond || readErr == io.EOF {
+				var pct float64
+				if totalBytes > 0 {
+					pct = float64(downloaded) / float64(totalBytes) * 100
+					if pct > 100 {
+						pct = 100
+					}
+				}
+				emitEvent("update:progress", domain.UpdateProgress{
+					Status:          "downloading",
+					BytesDownloaded: downloaded,
+					TotalBytes:      totalBytes,
+					Percentage:      pct,
+					Message:         "Downloading update...",
+				})
+				lastEmit = time.Now()
+			}
+		}
+		if readErr != nil {
+			if readErr == io.EOF {
+				break
+			}
+			return fmt.Errorf("download interrupted: %w", readErr)
+		}
+	}
+
+	return nil
+}
+
+func computeFileSHA256(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func detectRuntimeTarget() (platform, arch, pkgType string) {
+	switch runtime.GOOS {
+	case "windows":
+		platform = "windows"
+		pkgType = "exe"
+	case "darwin":
+		platform = "macos"
+		pkgType = "dmg"
+	default:
+		platform = "linux"
+		if os.Getenv("APPIMAGE") != "" {
+			pkgType = "appimage"
+		} else if _, err := os.Stat("/etc/debian_version"); err == nil {
+			pkgType = "deb"
+		} else {
+			pkgType = "appimage"
+		}
+	}
+
+	switch runtime.GOARCH {
+	case "amd64":
+		arch = "x64"
+	case "arm64":
+		arch = "arm64"
+	default:
+		arch = runtime.GOARCH
+	}
+
+	return platform, arch, pkgType
+}
+
+func sanitizeFilePart(s string) string {
+	s = strings.ReplaceAll(s, "/", "_")
+	s = strings.ReplaceAll(s, "\\", "_")
+	s = strings.ReplaceAll(s, "..", "_")
+	return s
+}
+
+func installUpdateFile(filePath string, info domain.UpdateInfo) error {
+	pkgType := strings.ToLower(strings.TrimSpace(info.PackageType))
+	if pkgType == "" {
+		ext := strings.ToLower(filepath.Ext(filePath))
+		pkgType = strings.TrimPrefix(ext, ".")
+	}
+
+	switch runtime.GOOS {
+	case "windows":
+		if pkgType == "msi" {
+			return exec.Command("msiexec", "/i", filePath).Start()
+		}
+		return exec.Command(filePath).Start()
+
+	case "darwin":
+		if pkgType == "dmg" {
+			return installMacOSDMG(filePath)
+		}
+		return exec.Command("open", filePath).Start()
+
+	case "linux":
+		if appImagePath := os.Getenv("APPIMAGE"); appImagePath != "" && (pkgType == "appimage" || strings.HasSuffix(strings.ToLower(filePath), ".appimage")) {
+			return replaceAndRestartAppImage(filePath, appImagePath)
+		}
+		if pkgType == "deb" {
+			if _, err := exec.LookPath("pkexec"); err == nil {
+				return exec.Command("pkexec", "dpkg", "-i", filePath).Start()
+			}
+		}
+		return exec.Command("xdg-open", filePath).Start()
+
+	default:
+		return fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
+	}
+}
+
+func installMacOSDMG(dmgPath string) error {
+	mountDir, err := os.MkdirTemp("", "koda-api-dmg-*")
+	if err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+	defer os.RemoveAll(mountDir)
+
+	if err := exec.Command("hdiutil", "attach", "-nobrowse", "-quiet", "-mountpoint", mountDir, dmgPath).Run(); err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+	defer func() {
+		_ = exec.Command("hdiutil", "detach", "-quiet", mountDir).Run()
+	}()
+
+	entries, err := os.ReadDir(mountDir)
+	if err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+
+	var appBundleName string
+	for _, e := range entries {
+		if e.IsDir() && strings.HasSuffix(e.Name(), ".app") {
+			appBundleName = e.Name()
+			break
+		}
+	}
+	if appBundleName == "" {
+		return exec.Command("open", dmgPath).Start()
+	}
+
+	srcApp := filepath.Join(mountDir, appBundleName)
+	dstApp := filepath.Join("/Applications", appBundleName)
+	_ = os.RemoveAll(dstApp)
+	if err := exec.Command("cp", "-R", srcApp, dstApp).Run(); err != nil {
+		return exec.Command("open", dmgPath).Start()
+	}
+
+	return exec.Command("open", "-n", dstApp).Start()
+}
+
+func replaceAndRestartAppImage(downloadedPath, targetAppImage string) error {
+	if err := os.Chmod(downloadedPath, 0o755); err != nil {
+		return fmt.Errorf("failed to mark AppImage executable: %w", err)
+	}
+
+	tmpTarget := targetAppImage + ".new"
+	src, err := os.Open(downloadedPath)
+	if err != nil {
+		return err
+	}
+	dst, err := os.OpenFile(tmpTarget, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+	if err != nil {
+		src.Close()
+		return err
+	}
+	_, copyErr := io.Copy(dst, src)
+	src.Close()
+	dst.Close()
+	if copyErr != nil {
+		_ = os.Remove(tmpTarget)
+		return copyErr
+	}
+
+	if err := os.Rename(tmpTarget, targetAppImage); err != nil {
+		_ = os.Remove(tmpTarget)
+		return err
+	}
+
+	return exec.Command(targetAppImage).Start()
+}

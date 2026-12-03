@@ -1,0 +1,256 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Light Mode (Soft Low-Glare Neutral Light Theme) */
+    --color-surface: 243 244 246;
+    --color-surface-dim: 228 230 235;
+    --color-surface-bright: 247 248 250;
+    --color-surface-container-lowest: 247 248 250;
+    --color-surface-container-low: 235 236 240;
+    --color-surface-container: 241 242 245;
+    --color-surface-container-high: 229 231 235;
+    --color-surface-container-highest: 216 219 225;
+    --color-surface-variant: 229 231 235;
+
+    --color-on-surface: 31 35 40;
+    --color-on-surface-variant: 95 103 114;
+    --color-inverse-surface: 38 38 38;
+    --color-inverse-on-surface: 241 242 245;
+
+    --color-outline: 205 210 217;
+    --color-outline-variant: 218 222 227;
+
+    --color-surface-tint: 168 85 247;
+    --color-primary: 147 51 234;
+    --color-on-primary: 255 255 255;
+    --color-primary-container: 243 232 255;
+    --color-on-primary-container: 107 33 168;
+    --color-inverse-primary: 168 85 247;
+    --color-primary-fixed: 168 85 247;
+    --color-primary-fixed-dim: 147 51 234;
+    --color-on-primary-fixed: 255 255 255;
+    --color-on-primary-fixed-variant: 107 33 168;
+
+    --color-secondary: 113 113 122;
+    --color-on-secondary: 255 255 255;
+    --color-secondary-container: 244 244 245;
+    --color-on-secondary-container: 39 39 42;
+    --color-secondary-fixed: 161 161 170;
+    --color-secondary-fixed-dim: 113 113 122;
+    --color-on-secondary-fixed: 255 255 255;
+    --color-on-secondary-fixed-variant: 39 39 42;
+
+    --color-tertiary: 113 113 122;
+    --color-on-tertiary: 255 255 255;
+    --color-tertiary-container: 244 244 245;
+    --color-on-tertiary-container: 39 39 42;
+    --color-tertiary-fixed: 161 161 170;
+    --color-tertiary-fixed-dim: 113 113 122;
+    --color-on-tertiary-fixed: 255 255 255;
+    --color-on-tertiary-fixed-variant: 39 39 42;
+
+    --color-error: 225 29 72;
+    --color-on-error: 255 255 255;
+    --color-error-container: 255 228 230;
+    --color-on-error-container: 159 18 57;
+
+    --color-background: 238 239 242;
+    --color-on-background: 31 35 40;
+
+    --scrollbar-thumb: #c2c6ce;
+    --scrollbar-thumb-hover: #9ca3af;
+  }
+
+  .dark {
+    color-scheme: dark;
+    /* Dark Mode (Koda API Dark Theme - #0A0F1D / #111827 / #1A2234 / #A855F7) */
+    --color-surface: 17 24 39;
+    --color-surface-dim: 10 15 29;
+    --color-surface-bright: 26 34 52;
+    --color-surface-container-lowest: 10 15 29;
+    --color-surface-container-low: 17 24 39;
+    --color-surface-container: 26 34 52;
+    --color-surface-container-high: 31 41 61;
+    --color-surface-container-highest: 36 46 66;
+    --color-surface-variant: 26 34 52;
+
+    --color-on-surface: 249 250 251;
+    --color-on-surface-variant: 156 163 175;
+    --color-inverse-surface: 249 250 251;
+    --color-inverse-on-surface: 17 24 39;
+
+    --color-outline: 55 65 81;
+    --color-outline-variant: 36 46 66;
+
+    --color-surface-tint: 168 85 247;
+    --color-primary: 168 85 247;
+    --color-on-primary: 255 255 255;
+    --color-primary-container: 147 51 234;
+    --color-on-primary-container: 243 232 255;
+    --color-inverse-primary: 168 85 247;
+    --color-primary-fixed: 192 132 252;
+    --color-primary-fixed-dim: 147 51 234;
+    --color-on-primary-fixed: 10 15 29;
+    --color-on-primary-fixed-variant: 107 33 168;
+
+    --color-secondary: 156 163 175;
+    --color-on-secondary: 10 15 29;
+    --color-secondary-container: 26 34 52;
+    --color-on-secondary-container: 249 250 251;
+    --color-secondary-fixed: 209 213 219;
+    --color-secondary-fixed-dim: 156 163 175;
+    --color-on-secondary-fixed: 10 15 29;
+    --color-on-secondary-fixed-variant: 55 65 81;
+
+    --color-tertiary: 156 163 175;
+    --color-on-tertiary: 10 15 29;
+    --color-tertiary-container: 26 34 52;
+    --color-on-tertiary-container: 249 250 251;
+    --color-tertiary-fixed: 209 213 219;
+    --color-tertiary-fixed-dim: 156 163 175;
+    --color-on-tertiary-fixed: 10 15 29;
+    --color-on-tertiary-fixed-variant: 55 65 81;
+
+    --color-error: 239 68 68;
+    --color-on-error: 255 255 255;
+    --color-error-container: 127 29 29;
+    --color-on-error-container: 254 226 226;
+
+    --color-background: 10 15 29;
+    --color-on-background: 249 250 251;
+
+    --scrollbar-thumb: #242E42;
+    --scrollbar-thumb-hover: #374151;
+  }
+
+  body {
+    @apply bg-background text-on-background min-h-screen font-sans antialiased select-none selection:bg-primary/30 selection:text-white;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .select-text,
+  .cm-editor,
+  .cm-content {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  input,
+  textarea,
+  select {
+    color-scheme: inherit;
+  }
+
+  select {
+    color-scheme: light;
+  }
+
+  .dark select {
+    color-scheme: dark;
+    background-color: #282828;
+    color: #e5e5e5;
+  }
+
+  select option {
+    background-color: #f7f8fa;
+    background-color: rgb(var(--color-surface-container-lowest));
+    color: #1f2328;
+    color: rgb(var(--color-on-surface));
+  }
+
+  .dark select option {
+    color-scheme: dark;
+    background-color: #282828;
+    color: #e5e5e5;
+  }
+
+  select option:checked,
+  select option:hover {
+    background-color: rgb(var(--color-primary)) !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Cross-platform modern scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Custom developer-tool scrollbar (WebKit / Blink / Chromium) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Hide spin buttons on number input */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  -webkit-appearance: none; 
+  margin: 0; 
+}
+input[type=number] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  vertical-align: middle;
+}
+
+/* Micro-interaction & Keyframe Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleUp {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.15); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-up {
+  animation: scaleUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+

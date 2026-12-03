@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Koda API
+Exec=koda-api
+Icon=koda-api
+Categories=Development;
+Terminal=false
+Keywords=koda;api;rest;graphql;grpc
+Version=1.0
+StartupNotify=false

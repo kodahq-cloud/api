@@ -1,0 +1,1707 @@
+package server
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"app/internal/domain"
+	"app/internal/infrastructure/config"
+	"app/internal/ports"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+)
+
+type grpcClient struct {
+	conn            *grpc.ClientConn
+	authClient      pb.AuthServiceClient
+	workspaceClient pb.WorkspaceServiceClient
+	projectClient   pb.ProjectServiceClient
+	invoiceClient   pb.InvoiceServiceClient
+	eventClient     pb.EventServiceClient
+	chatClient      pb.ChatServiceClient
+}
+
+// cleanGRPCError extracts the user-friendly description message from gRPC status errors
+func cleanGRPCError(err error) error {
+	if err == nil {
+		return nil
+	}
+	if st, ok := status.FromError(err); ok {
+		msg := st.Message()
+		lower := strings.ToLower(msg)
+		if st.Code() == codes.Unavailable || strings.Contains(lower, "connection refused") || strings.Contains(lower, "error while dialing") || strings.Contains(lower, "dial tcp") {
+			return errors.New("unable to connect to server, please check your network connection")
+		}
+		if msg != "" {
+			return errors.New(msg)
+		}
+	}
+	errStr := strings.ToLower(err.Error())
+	if strings.Contains(errStr, "connection refused") || strings.Contains(errStr, "dial tcp") || strings.Contains(errStr, "error while dialing") {
+		return errors.New("unable to connect to server, please check your network connection")
+	}
+	return err
+}
+
+// NewGRPCAuthClient creates a new gRPC implementation of ports.AuthClient
+func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
+	addr := cfg.GRPCServerAddr
+	if addr == "" {
+		addr = "127.0.0.1:50051"
+	}
+
+	cleanAddr := strings.TrimPrefix(addr, "https://")
+	cleanAddr = strings.TrimPrefix(cleanAddr, "http://")
+	cleanAddr = strings.TrimPrefix(cleanAddr, "grpcs://")
+	cleanAddr = strings.TrimPrefix(cleanAddr, "grpc://")
+
+	var creds credentials.TransportCredentials
+	if cfg.GRPCUseTLS || strings.HasSuffix(cleanAddr, ":443") || strings.HasPrefix(addr, "https://") || strings.HasPrefix(addr, "grpcs://") {
+		creds = credentials.NewTLS(&tls.Config{})
+	} else {
+		creds = insecure.NewCredentials()
+	}
+
+	conn, err := grpc.NewClient(cleanAddr, grpc.WithTransportCredentials(creds))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create gRPC client connection: %w", err)
+	}
+
+	return &grpcClient{
+		conn:            conn,
+		authClient:      pb.NewAuthServiceClient(conn),
+		workspaceClient: pb.NewWorkspaceServiceClient(conn),
+		projectClient:   pb.NewProjectServiceClient(conn),
+		invoiceClient:   pb.NewInvoiceServiceClient(conn),
+		eventClient:     pb.NewEventServiceClient(conn),
+		chatClient:      pb.NewChatServiceClient(conn),
+	}, nil
+}
+
+func (c *grpcClient) authCtx(ctx context.Context, accessToken string) context.Context {
+	if accessToken == "" {
+		return ctx
+	}
+	md := metadata.Pairs("authorization", "Bearer "+accessToken)
+	return metadata.NewOutgoingContext(ctx, md)
+}
+
+func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
+	res, err := c.authClient.Login(ctx, &pb.LoginRequest{
+		Email:      req.Email,
+		Password:   req.Password,
+		PublicKey:  req.PublicKey,
+		DeviceName: req.DeviceName,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.AuthResponse{
+		User: domain.User{
+			ID:                  res.User.Id,
+			Email:               res.User.Email,
+			Name:                res.User.Name,
+			PublicKey:           res.User.PublicKey,
+			EncryptedPrivateKey: res.User.EncryptedPrivateKey,
+			EmailVerified:       res.User.EmailVerified,
+			Timezone:            res.User.Timezone,
+			Language:            res.User.Language,
+			Theme:               res.User.Theme,
+			CreatedAt:           res.User.CreatedAt,
+		},
+		Tokens: domain.AuthTokens{
+			AccessToken:  res.Tokens.AccessToken,
+			RefreshToken: res.Tokens.RefreshToken,
+			ExpiresIn:    res.Tokens.ExpiresIn,
+		},
+	}, nil
+}
+
+func (c *grpcClient) PostRegister(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error) {
+	res, err := c.authClient.Register(ctx, &pb.RegisterRequest{
+		Name:                req.Name,
+		Email:               req.Email,
+		Password:            req.Password,
+		PublicKey:           req.PublicKey,
+		EncryptedPrivateKey: req.EncryptedPrivateKey,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var tokens domain.AuthTokens
+	if res.Tokens != nil {
+		tokens = domain.AuthTokens{
+			AccessToken:  res.Tokens.AccessToken,
+			RefreshToken: res.Tokens.RefreshToken,
+			ExpiresIn:    res.Tokens.ExpiresIn,
+		}
+	}
+
+	return &domain.AuthResponse{
+		User: domain.User{
+			ID:                  res.User.Id,
+			Email:               res.User.Email,
+			Name:                res.User.Name,
+			PublicKey:           res.User.PublicKey,
+			EncryptedPrivateKey: res.User.EncryptedPrivateKey,
+			EmailVerified:       res.User.EmailVerified,
+			Timezone:            res.User.Timezone,
+			Language:            res.User.Language,
+			Theme:               res.User.Theme,
+			CreatedAt:           res.User.CreatedAt,
+		},
+		Tokens: tokens,
+	}, nil
+}
+
+func (c *grpcClient) PostVerifyOTP(ctx context.Context, email, otp string) error {
+	_, err := c.authClient.VerifyOTP(ctx, &pb.VerifyOTPRequest{
+		Email: email,
+		Otp:   otp,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostResendOTP(ctx context.Context, email string) error {
+	_, err := c.authClient.ResendOTP(ctx, &pb.ResendOTPRequest{
+		Email: email,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostForgotPassword(ctx context.Context, email string) error {
+	_, err := c.authClient.ForgotPassword(ctx, &pb.ForgotPasswordRequest{
+		Email: email,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostResetPassword(ctx context.Context, email, otp, newPassword, encryptedPrivateKey, publicKey string) error {
+	_, err := c.authClient.ResetPassword(ctx, &pb.ResetPasswordRequest{
+		Email:               email,
+		Otp:                 otp,
+		NewPassword:         newPassword,
+		EncryptedPrivateKey: encryptedPrivateKey,
+		PublicKey:           publicKey,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostLogout(ctx context.Context, accessToken string) error {
+	_, err := c.authClient.Logout(c.authCtx(ctx, accessToken), &pb.LogoutRequest{})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostRefreshToken(ctx context.Context, refreshToken string) (*domain.AuthTokens, error) {
+	res, err := c.authClient.RefreshToken(ctx, &pb.RefreshTokenRequest{
+		RefreshToken: refreshToken,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.AuthTokens{
+		AccessToken:  res.Tokens.AccessToken,
+		RefreshToken: res.Tokens.RefreshToken,
+		ExpiresIn:    res.Tokens.ExpiresIn,
+	}, nil
+}
+
+func (c *grpcClient) PullWorkspaces(ctx context.Context, accessToken, lastSync string) ([]*domain.Workspace, error) {
+	res, err := c.workspaceClient.PullWorkspaces(c.authCtx(ctx, accessToken), &pb.PullWorkspacesRequest{
+		LastSync: lastSync,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var workspaces []*domain.Workspace
+	for _, ws := range res.Workspaces {
+		wsType := "free"
+		if ws.Type == pb.WorkspaceType_WORKSPACE_TYPE_PRO {
+			wsType = "pro"
+		}
+
+		var curStart, subEnd *string
+		if ws.CurrentPeriodStart != "" {
+			val := ws.CurrentPeriodStart
+			curStart = &val
+		}
+		if ws.SubscriptionEndAt != "" {
+			val := ws.SubscriptionEndAt
+			subEnd = &val
+		}
+
+		workspaces = append(workspaces, &domain.Workspace{
+			ID:                 ws.Id,
+			Name:               ws.Name,
+			Type:               wsType,
+			Seats:              int(ws.Seats),
+			CurrentPeriodStart: curStart,
+			SubscriptionEndAt:  subEnd,
+			Status:             ws.Status,
+			Role:               ws.Role,
+			DEKEncrypted:       ws.DekEncrypted,
+			InviteKey:          ws.InviteKey,
+			CreatedAt:          ws.CreatedAt,
+			UpdatedAt:          ws.UpdatedAt,
+		})
+	}
+
+	return workspaces, nil
+}
+
+func (c *grpcClient) PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int) (*domain.Workspace, error) {
+	res, err := c.workspaceClient.CreateWorkspace(c.authCtx(ctx, accessToken), &pb.CreateWorkspaceRequest{
+		Name:         name,
+		DekEncrypted: dekEncrypted,
+		Seats:        int32(seats),
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	ws := res.Workspace
+	wsType := "free"
+	if ws.Type == pb.WorkspaceType_WORKSPACE_TYPE_PRO {
+		wsType = "pro"
+	}
+
+	var curStart, subEnd *string
+	if ws.CurrentPeriodStart != "" {
+		val := ws.CurrentPeriodStart
+		curStart = &val
+	}
+	if ws.SubscriptionEndAt != "" {
+		val := ws.SubscriptionEndAt
+		subEnd = &val
+	}
+
+	return &domain.Workspace{
+		ID:                 ws.Id,
+		Name:               ws.Name,
+		Type:               wsType,
+		Seats:              int(ws.Seats),
+		CurrentPeriodStart: curStart,
+		SubscriptionEndAt:  subEnd,
+		Status:             ws.Status,
+		Role:               ws.Role,
+		DEKEncrypted:       ws.DekEncrypted,
+		InviteKey:          ws.InviteKey,
+		CreatedAt:          ws.CreatedAt,
+		UpdatedAt:          ws.UpdatedAt,
+	}, nil
+}
+
+func (c *grpcClient) PutUpdateWorkspace(ctx context.Context, accessToken, workspaceID, name string) error {
+	_, err := c.workspaceClient.UpdateWorkspace(c.authCtx(ctx, accessToken), &pb.UpdateWorkspaceRequest{
+		WorkspaceId: workspaceID,
+		Name:        name,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) DeleteWorkspace(ctx context.Context, accessToken, workspaceID, password string) error {
+	_, err := c.workspaceClient.DeleteWorkspace(c.authCtx(ctx, accessToken), &pb.DeleteWorkspaceRequest{
+		WorkspaceId: workspaceID,
+		Password:    password,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostLeaveWorkspace(ctx context.Context, accessToken, workspaceID, password string) error {
+	_, err := c.workspaceClient.LeaveWorkspace(c.authCtx(ctx, accessToken), &pb.LeaveWorkspaceRequest{
+		WorkspaceId: workspaceID,
+		Password:    password,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PostDowngradeWorkspace(ctx context.Context, accessToken, workspaceID string) (*domain.Workspace, error) {
+	res, err := c.workspaceClient.DowngradeWorkspace(c.authCtx(ctx, accessToken), &pb.DowngradeWorkspaceRequest{
+		WorkspaceId: workspaceID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	ws := res.Workspace
+	wsType := "free"
+	if ws.Type == pb.WorkspaceType_WORKSPACE_TYPE_PRO {
+		wsType = "pro"
+	}
+
+	var curStart, subEnd *string
+	if ws.CurrentPeriodStart != "" {
+		val := ws.CurrentPeriodStart
+		curStart = &val
+	}
+	if ws.SubscriptionEndAt != "" {
+		val := ws.SubscriptionEndAt
+		subEnd = &val
+	}
+
+	return &domain.Workspace{
+		ID:                 ws.Id,
+		Name:               ws.Name,
+		Type:               wsType,
+		Seats:              int(ws.Seats),
+		CurrentPeriodStart: curStart,
+		SubscriptionEndAt:  subEnd,
+		Status:             ws.Status,
+		Role:               ws.Role,
+		DEKEncrypted:       ws.DekEncrypted,
+		InviteKey:          ws.InviteKey,
+		CreatedAt:          ws.CreatedAt,
+		UpdatedAt:          ws.UpdatedAt,
+	}, nil
+}
+
+func (c *grpcClient) PostUpgradeWorkspace(ctx context.Context, accessToken, workspaceID string, seats int) (*domain.Workspace, error) {
+	res, err := c.workspaceClient.UpgradeWorkspace(c.authCtx(ctx, accessToken), &pb.UpgradeWorkspaceRequest{
+		WorkspaceId: workspaceID,
+		Seats:       int32(seats),
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	ws := res.Workspace
+	wsType := "pro"
+
+	var curStart, subEnd *string
+	if ws.CurrentPeriodStart != "" {
+		val := ws.CurrentPeriodStart
+		curStart = &val
+	}
+	if ws.SubscriptionEndAt != "" {
+		val := ws.SubscriptionEndAt
+		subEnd = &val
+	}
+
+	return &domain.Workspace{
+		ID:                 ws.Id,
+		Name:               ws.Name,
+		Type:               wsType,
+		Seats:              int(ws.Seats),
+		CurrentPeriodStart: curStart,
+		SubscriptionEndAt:  subEnd,
+		Status:             ws.Status,
+		Role:               ws.Role,
+		DEKEncrypted:       ws.DekEncrypted,
+		InviteKey:          ws.InviteKey,
+		CreatedAt:          ws.CreatedAt,
+		UpdatedAt:          ws.UpdatedAt,
+	}, nil
+}
+
+func (c *grpcClient) PostRemoveWorkspaceUser(ctx context.Context, accessToken, workspaceID, targetUserID string) error {
+	_, err := c.workspaceClient.RemoveWorkspaceUser(c.authCtx(ctx, accessToken), &pb.RemoveWorkspaceUserRequest{
+		WorkspaceId:  workspaceID,
+		TargetUserId: targetUserID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) PullProjects(ctx context.Context, accessToken, workspaceID, lastSync string) ([]*domain.Project, error) {
+	res, err := c.projectClient.PullProjects(c.authCtx(ctx, accessToken), &pb.PullProjectsRequest{
+		WorkspaceId: workspaceID,
+		LastSync:    lastSync,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var projects []*domain.Project
+	for _, p := range res.Projects {
+		projects = append(projects, &domain.Project{
+			ID:          p.Id,
+			WorkspaceID: p.WorkspaceId,
+			Name:        p.Name,
+			Description: p.Description,
+			Role:        p.Role,
+			Status:      p.Status,
+			CreatedAt:   p.CreatedAt,
+			UpdatedAt:   p.UpdatedAt,
+		})
+	}
+
+	return projects, nil
+}
+
+func (c *grpcClient) PostCreateProject(ctx context.Context, accessToken, workspaceID, name, description string) (*domain.Project, error) {
+	res, err := c.projectClient.CreateProject(c.authCtx(ctx, accessToken), &pb.CreateProjectRequest{
+		WorkspaceId: workspaceID,
+		Name:        name,
+		Description: description,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	p := res.Project
+	return &domain.Project{
+		ID:          p.Id,
+		WorkspaceID: p.WorkspaceId,
+		Name:        p.Name,
+		Description: p.Description,
+		Role:        p.Role,
+		Status:      p.Status,
+		CreatedAt:   p.CreatedAt,
+		UpdatedAt:   p.UpdatedAt,
+	}, nil
+}
+
+func (c *grpcClient) PutUpdateProject(ctx context.Context, accessToken, projectID, name, description string) error {
+	_, err := c.projectClient.UpdateProject(c.authCtx(ctx, accessToken), &pb.UpdateProjectRequest{
+		ProjectId:   projectID,
+		Name:        name,
+		Description: description,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) DeleteProject(ctx context.Context, accessToken, projectID string) error {
+	_, err := c.projectClient.DeleteProject(c.authCtx(ctx, accessToken), &pb.DeleteProjectRequest{
+		ProjectId: projectID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) GetTeams(ctx context.Context, accessToken, workspaceID string) (*domain.WorkspaceTeamsResponse, error) {
+	res, err := c.workspaceClient.GetTeams(c.authCtx(ctx, accessToken), &pb.GetTeamsRequest{
+		WorkspaceId: workspaceID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	wsType := "free"
+	if res.Type == pb.WorkspaceType_WORKSPACE_TYPE_PRO {
+		wsType = "pro"
+	}
+
+	var curStart, subEnd *string
+	if res.CurrentPeriodStart != "" {
+		val := res.CurrentPeriodStart
+		curStart = &val
+	}
+	if res.SubscriptionEndAt != "" {
+		val := res.SubscriptionEndAt
+		subEnd = &val
+	}
+
+	var members []*domain.TeamMember
+	for _, m := range res.Members {
+		var roleStr string
+		switch m.Role {
+		case pb.WorkspaceRole_WORKSPACE_ROLE_OWNER:
+			roleStr = "owner"
+		case pb.WorkspaceRole_WORKSPACE_ROLE_ADMIN:
+			roleStr = "admin"
+		case pb.WorkspaceRole_WORKSPACE_ROLE_MEMBER:
+			roleStr = "member"
+		case pb.WorkspaceRole_WORKSPACE_ROLE_VIEWER:
+			roleStr = "viewer"
+		default:
+			roleStr = "member"
+		}
+
+		members = append(members, &domain.TeamMember{
+			ID:            m.Id,
+			UserID:        m.UserId,
+			Name:          m.Name,
+			Email:         m.Email,
+			Role:          roleStr,
+			Status:        m.Status,
+			Projects:      m.Projects,
+			ExpiresAtUnix: m.ExpiresAtUnix,
+			IsExpired:     m.IsExpired,
+		})
+	}
+
+	return &domain.WorkspaceTeamsResponse{
+		WorkspaceID:        res.WorkspaceId,
+		WorkspaceName:      res.WorkspaceName,
+		Type:               wsType,
+		SeatsLimit:         int(res.SeatsLimit),
+		SeatsUsed:          int(res.SeatsUsed),
+		CurrentPeriodStart: curStart,
+		SubscriptionEndAt:  subEnd,
+		IsExpired:          res.IsExpired,
+		Members:            members,
+	}, nil
+}
+
+func (c *grpcClient) LookupUserByEmail(ctx context.Context, accessToken, email string) (*domain.UserLookupResponse, error) {
+	res, err := c.workspaceClient.LookupUserByEmail(c.authCtx(ctx, accessToken), &pb.LookupUserByEmailRequest{
+		Email: email,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.UserLookupResponse{
+		UserID:       res.UserId,
+		Name:         res.Name,
+		Email:        res.Email,
+		PublicKey:    res.PublicKey,
+		Status:       res.Status,
+		IsRegistered: res.IsRegistered,
+	}, nil
+}
+
+func (c *grpcClient) InviteMember(
+	ctx context.Context,
+	accessToken, workspaceID, name, email, role string,
+	projects []string,
+	dekEncrypted, inviteKey string,
+) (*domain.TeamMember, error) {
+	var pbRole pb.WorkspaceRole
+	switch strings.ToLower(role) {
+	case "owner":
+		pbRole = pb.WorkspaceRole_WORKSPACE_ROLE_OWNER
+	case "admin":
+		pbRole = pb.WorkspaceRole_WORKSPACE_ROLE_ADMIN
+	case "member":
+		pbRole = pb.WorkspaceRole_WORKSPACE_ROLE_MEMBER
+	case "viewer":
+		pbRole = pb.WorkspaceRole_WORKSPACE_ROLE_VIEWER
+	default:
+		pbRole = pb.WorkspaceRole_WORKSPACE_ROLE_MEMBER
+	}
+
+	res, err := c.workspaceClient.InviteMember(c.authCtx(ctx, accessToken), &pb.InviteMemberRequest{
+		WorkspaceId:  workspaceID,
+		Name:         name,
+		Email:        email,
+		Role:         pbRole,
+		Projects:     projects,
+		DekEncrypted: dekEncrypted,
+		InviteKey:    inviteKey,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	m := res.Member
+	var roleStr string
+	switch m.Role {
+	case pb.WorkspaceRole_WORKSPACE_ROLE_OWNER:
+		roleStr = "owner"
+	case pb.WorkspaceRole_WORKSPACE_ROLE_ADMIN:
+		roleStr = "admin"
+	case pb.WorkspaceRole_WORKSPACE_ROLE_MEMBER:
+		roleStr = "member"
+	case pb.WorkspaceRole_WORKSPACE_ROLE_VIEWER:
+		roleStr = "viewer"
+	default:
+		roleStr = "member"
+	}
+
+	return &domain.TeamMember{
+		ID:            m.Id,
+		UserID:        m.UserId,
+		Name:          m.Name,
+		Email:         m.Email,
+		Role:          roleStr,
+		Status:        m.Status,
+		Projects:      m.Projects,
+		ExpiresAtUnix: m.ExpiresAtUnix,
+		IsExpired:     m.IsExpired,
+	}, nil
+}
+
+func (c *grpcClient) ResendInvitation(ctx context.Context, accessToken, workspaceID, targetUserID string) (int64, error) {
+	res, err := c.workspaceClient.ResendInvitation(c.authCtx(ctx, accessToken), &pb.ResendInvitationRequest{
+		WorkspaceId:  workspaceID,
+		TargetUserId: targetUserID,
+	})
+	if err != nil {
+		return 0, cleanGRPCError(err)
+	}
+	return res.ExpiresAtUnix, nil
+}
+
+func (c *grpcClient) RevokeInvitation(ctx context.Context, accessToken, workspaceID, targetUserID string) error {
+	_, err := c.workspaceClient.RevokeInvitation(c.authCtx(ctx, accessToken), &pb.RevokeInvitationRequest{
+		WorkspaceId:  workspaceID,
+		TargetUserId: targetUserID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) ListInvitations(ctx context.Context, accessToken string) ([]*domain.WorkspaceInvitation, error) {
+	res, err := c.workspaceClient.ListInvitations(c.authCtx(ctx, accessToken), &pb.ListInvitationsRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var invitations []*domain.WorkspaceInvitation
+	for _, inv := range res.Invitations {
+		var roleStr string
+		switch inv.Role {
+		case pb.WorkspaceRole_WORKSPACE_ROLE_OWNER:
+			roleStr = "owner"
+		case pb.WorkspaceRole_WORKSPACE_ROLE_ADMIN:
+			roleStr = "admin"
+		case pb.WorkspaceRole_WORKSPACE_ROLE_MEMBER:
+			roleStr = "member"
+		case pb.WorkspaceRole_WORKSPACE_ROLE_VIEWER:
+			roleStr = "viewer"
+		default:
+			roleStr = "member"
+		}
+
+		invitations = append(invitations, &domain.WorkspaceInvitation{
+			ID:            inv.Id,
+			WorkspaceID:   inv.WorkspaceId,
+			WorkspaceName: inv.WorkspaceName,
+			InviterName:   inv.InviterName,
+			Role:          roleStr,
+			DEKEncrypted:  inv.DekEncrypted,
+			InviteKey:     inv.InviteKey,
+			CreatedAt:     inv.CreatedAt,
+			ExpiresAtUnix: inv.ExpiresAtUnix,
+			IsExpired:     inv.IsExpired,
+		})
+	}
+
+	return invitations, nil
+}
+
+func (c *grpcClient) AcceptInvitation(ctx context.Context, accessToken, invitationID, dekEncrypted string) (*domain.Workspace, error) {
+	res, err := c.workspaceClient.AcceptInvitation(c.authCtx(ctx, accessToken), &pb.AcceptInvitationRequest{
+		InvitationId: invitationID,
+		DekEncrypted: dekEncrypted,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	ws := res.Workspace
+	wsType := "free"
+	if ws.Type == pb.WorkspaceType_WORKSPACE_TYPE_PRO {
+		wsType = "pro"
+	}
+
+	var curStart, subEnd *string
+	if ws.CurrentPeriodStart != "" {
+		val := ws.CurrentPeriodStart
+		curStart = &val
+	}
+	if ws.SubscriptionEndAt != "" {
+		val := ws.SubscriptionEndAt
+		subEnd = &val
+	}
+
+	return &domain.Workspace{
+		ID:                 ws.Id,
+		Name:               ws.Name,
+		Type:               wsType,
+		Seats:              int(ws.Seats),
+		CurrentPeriodStart: curStart,
+		SubscriptionEndAt:  subEnd,
+		Status:             ws.Status,
+		Role:               ws.Role,
+		DEKEncrypted:       ws.DekEncrypted,
+		InviteKey:          ws.InviteKey,
+		CreatedAt:          ws.CreatedAt,
+		UpdatedAt:          ws.UpdatedAt,
+	}, nil
+}
+
+func (c *grpcClient) RejectInvitation(ctx context.Context, accessToken, invitationID string) error {
+	_, err := c.workspaceClient.RejectInvitation(c.authCtx(ctx, accessToken), &pb.RejectInvitationRequest{
+		InvitationId: invitationID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
+	res, err := c.invoiceClient.ListInvoices(c.authCtx(ctx, accessToken), &pb.ListInvoicesRequest{
+		WorkspaceId: workspaceID,
+		Page:        int32(page),
+		Limit:       int32(limit),
+		Statuses:    statuses,
+		Search:      search,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var invoices []*domain.Invoice
+	for _, inv := range res.GetInvoices() {
+		var pStart, pEnd, paidAt *string
+		if inv.GetPeriodStart() != "" {
+			val := inv.GetPeriodStart()
+			pStart = &val
+		}
+		if inv.GetPeriodEnd() != "" {
+			val := inv.GetPeriodEnd()
+			pEnd = &val
+		}
+		if inv.GetPaidAt() != "" {
+			val := inv.GetPaidAt()
+			paidAt = &val
+		}
+
+		typeStr := "subscription"
+		switch inv.GetType() {
+		case pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION:
+			typeStr = "subscription"
+		case pb.InvoiceType_INVOICE_TYPE_RENEWAL:
+			typeStr = "renewal"
+		case pb.InvoiceType_INVOICE_TYPE_ADDON:
+			typeStr = "addon"
+		}
+
+		statusStr := "pending"
+		switch inv.GetStatus() {
+		case pb.InvoiceStatus_INVOICE_STATUS_PENDING:
+			statusStr = "pending"
+		case pb.InvoiceStatus_INVOICE_STATUS_PAID:
+			statusStr = "paid"
+		case pb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
+			statusStr = "cancelled"
+		case pb.InvoiceStatus_INVOICE_STATUS_EXPIRED:
+			statusStr = "expired"
+		}
+
+		invoices = append(invoices, &domain.Invoice{
+			ID:            inv.GetId(),
+			WorkspaceID:   inv.GetWorkspaceId(),
+			Type:          typeStr,
+			Seats:         int(inv.GetSeats()),
+			Price:         inv.GetPrice(),
+			TotalAmount:   float64(inv.GetAmount()),
+			PeriodStart:   pStart,
+			PeriodEnd:     pEnd,
+			Status:        statusStr,
+			PaymentMethod: inv.GetPaymentMethod(),
+			PaidAt:        paidAt,
+			CreatedAt:     inv.GetCreatedAt(),
+			UpdatedAt:     inv.GetUpdatedAt(),
+		})
+	}
+
+	return &domain.InvoiceListResponse{
+		Invoices:   invoices,
+		Total:      int(res.GetTotal()),
+		Page:       int(res.GetPage()),
+		Limit:      int(res.GetLimit()),
+		TotalPages: int(res.GetTotalPages()),
+	}, nil
+}
+
+func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error) {
+	res, err := c.invoiceClient.GetPlans(c.authCtx(ctx, accessToken), &pb.GetPlansRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var plans []*domain.PlanPricing
+	for _, p := range res.GetPlans() {
+		plans = append(plans, &domain.PlanPricing{
+			ID:                     p.GetId(),
+			Name:                   p.GetName(),
+			Type:                   p.GetType(),
+			OriginalPricePerSeat:   p.GetOriginalPricePerSeat(),
+			DiscountedPricePerSeat: p.GetDiscountedPricePerSeat(),
+			DiscountPercentage:     p.GetDiscountPercentage(),
+			MinSeats:               int(p.GetMinSeats()),
+			MaxSeats:               int(p.GetMaxSeats()),
+			IncludedSeats:          int(p.GetIncludedSeats()),
+			Currency:               p.GetCurrency(),
+			BillingPeriod:          p.GetBillingPeriod(),
+			Features:               p.GetFeatures(),
+		})
+	}
+
+	return plans, nil
+}
+
+func (c *grpcClient) CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error) {
+	var pbType pb.InvoiceType
+	switch invType {
+	case "subscription":
+		pbType = pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
+	case "renewal":
+		pbType = pb.InvoiceType_INVOICE_TYPE_RENEWAL
+	case "addon":
+		pbType = pb.InvoiceType_INVOICE_TYPE_ADDON
+	default:
+		pbType = pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
+	}
+
+	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &pb.CreateInvoiceRequest{
+		WorkspaceId:   workspaceID,
+		Type:          pbType,
+		Seats:         int32(seats),
+		Price:         price,
+		PaymentMethod: paymentMethod,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	inv := res.GetInvoice()
+	var pStart, pEnd, paidAt *string
+	if inv.GetPeriodStart() != "" {
+		val := inv.GetPeriodStart()
+		pStart = &val
+	}
+	if inv.GetPeriodEnd() != "" {
+		val := inv.GetPeriodEnd()
+		pEnd = &val
+	}
+	if inv.GetPaidAt() != "" {
+		val := inv.GetPaidAt()
+		paidAt = &val
+	}
+
+	statusStr := "pending"
+	switch inv.GetStatus() {
+	case pb.InvoiceStatus_INVOICE_STATUS_PAID:
+		statusStr = "paid"
+	case pb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
+		statusStr = "cancelled"
+	}
+
+	return &domain.Invoice{
+		ID:            inv.GetId(),
+		WorkspaceID:   inv.GetWorkspaceId(),
+		Type:          invType,
+		Seats:         int(inv.GetSeats()),
+		Price:         inv.GetPrice(),
+		TotalAmount:   float64(inv.GetAmount()),
+		PeriodStart:   pStart,
+		PeriodEnd:     pEnd,
+		Status:        statusStr,
+		PaymentMethod: inv.GetPaymentMethod(),
+		PaidAt:        paidAt,
+		CreatedAt:     inv.GetCreatedAt(),
+		UpdatedAt:     inv.GetUpdatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error) {
+	res, err := c.invoiceClient.GetPaymentMethods(c.authCtx(ctx, accessToken), &pb.GetPaymentMethodsRequest{
+		Amount: amount,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var fees []*domain.PaymentFeeItem
+	for _, f := range res.GetPaymentFee() {
+		fees = append(fees, &domain.PaymentFeeItem{
+			PaymentMethod: f.GetPaymentMethod(),
+			PaymentName:   f.GetPaymentName(),
+			PaymentImage:  f.GetPaymentImage(),
+			TotalFee:      f.GetTotalFee(),
+		})
+	}
+
+	return &domain.PaymentMethodResponse{
+		ResponseCode:    res.GetResponseCode(),
+		ResponseMessage: res.GetResponseMessage(),
+		PaymentFee:      fees,
+	}, nil
+}
+
+func (c *grpcClient) CreatePaymentTransaction(ctx context.Context, accessToken, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error) {
+	res, err := c.invoiceClient.CreatePaymentTransaction(c.authCtx(ctx, accessToken), &pb.CreatePaymentTransactionRequest{
+		InvoiceId:     invoiceID,
+		PaymentMethod: paymentMethod,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.PaymentTransactionResponse{
+		Reference:     res.GetReference(),
+		PaymentURL:    res.GetPaymentUrl(),
+		VANumber:      res.GetVaNumber(),
+		QRString:      res.GetQrString(),
+		Amount:        res.GetAmount(),
+		StatusCode:    res.GetStatusCode(),
+		StatusMessage: res.GetStatusMessage(),
+	}, nil
+}
+
+func (c *grpcClient) CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error) {
+	res, err := c.invoiceClient.CheckPaymentStatus(c.authCtx(ctx, accessToken), &pb.CheckPaymentStatusRequest{
+		InvoiceId: invoiceID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.PaymentStatusResponse{
+		InvoiceID:     res.GetInvoiceId(),
+		Status:        res.GetStatus(),
+		Amount:        res.GetAmount(),
+		StatusCode:    res.GetStatusCode(),
+		StatusMessage: res.GetStatusMessage(),
+		IsPaid:        res.GetIsPaid(),
+	}, nil
+}
+
+func (c *grpcClient) UpdateProfile(ctx context.Context, accessToken, name, timezone, language, theme string) (*domain.User, error) {
+	authContext := c.authCtx(ctx, accessToken)
+	res, err := c.authClient.UpdateProfile(authContext, &pb.UpdateProfileRequest{
+		Name:     name,
+		Timezone: timezone,
+		Language: language,
+		Theme:    theme,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.User{
+		ID:                  res.GetUser().GetId(),
+		Email:               res.GetUser().GetEmail(),
+		Name:                res.GetUser().GetName(),
+		PublicKey:           res.GetUser().GetPublicKey(),
+		EncryptedPrivateKey: res.GetUser().GetEncryptedPrivateKey(),
+		EmailVerified:       res.GetUser().GetEmailVerified(),
+		Timezone:            res.GetUser().GetTimezone(),
+		Language:            res.GetUser().GetLanguage(),
+		Theme:               res.GetUser().GetTheme(),
+		CreatedAt:           res.GetUser().GetCreatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) RequestChangeEmail(ctx context.Context, accessToken, newEmail string) error {
+	authContext := c.authCtx(ctx, accessToken)
+	_, err := c.authClient.RequestChangeEmail(authContext, &pb.RequestChangeEmailRequest{
+		NewEmail: newEmail,
+	})
+	if err != nil {
+		return cleanGRPCError(err)
+	}
+	return nil
+}
+
+func (c *grpcClient) VerifyChangeEmail(ctx context.Context, accessToken, newEmail, otp string) (*domain.User, error) {
+	authContext := c.authCtx(ctx, accessToken)
+	res, err := c.authClient.VerifyChangeEmail(authContext, &pb.VerifyChangeEmailRequest{
+		NewEmail: newEmail,
+		Otp:      otp,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	return &domain.User{
+		ID:                  res.GetUser().GetId(),
+		Email:               res.GetUser().GetEmail(),
+		Name:                res.GetUser().GetName(),
+		PublicKey:           res.GetUser().GetPublicKey(),
+		EncryptedPrivateKey: res.GetUser().GetEncryptedPrivateKey(),
+		EmailVerified:       res.GetUser().GetEmailVerified(),
+		Timezone:            res.GetUser().GetTimezone(),
+		Language:            res.GetUser().GetLanguage(),
+		Theme:               res.GetUser().GetTheme(),
+		CreatedAt:           res.GetUser().GetCreatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) ChangePassword(ctx context.Context, accessToken, oldPassword, newPassword string) error {
+	authContext := c.authCtx(ctx, accessToken)
+	_, err := c.authClient.ChangePassword(authContext, &pb.ChangePasswordRequest{
+		OldPassword: oldPassword,
+		NewPassword: newPassword,
+	})
+	if err != nil {
+		return cleanGRPCError(err)
+	}
+	return nil
+}
+
+func (c *grpcClient) ListSessions(ctx context.Context, accessToken string) ([]*domain.UserSession, error) {
+	authContext := c.authCtx(ctx, accessToken)
+	res, err := c.authClient.ListSessions(authContext, &pb.ListSessionsRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var sessions []*domain.UserSession
+	for _, s := range res.GetSessions() {
+		sessions = append(sessions, &domain.UserSession{
+			ID:           s.GetId(),
+			DeviceName:   s.GetDeviceName(),
+			IPAddress:    s.GetIpAddress(),
+			UserAgent:    s.GetUserAgent(),
+			IsCurrent:    s.GetIsCurrent(),
+			CreatedAt:    s.GetCreatedAt(),
+			LastActiveAt: s.GetLastActiveAt(),
+		})
+	}
+	return sessions, nil
+}
+
+func (c *grpcClient) RevokeSession(ctx context.Context, accessToken, sessionID string) error {
+	authContext := c.authCtx(ctx, accessToken)
+	_, err := c.authClient.RevokeSession(authContext, &pb.RevokeSessionRequest{
+		SessionId: sessionID,
+	})
+	if err != nil {
+		return cleanGRPCError(err)
+	}
+	return nil
+}
+
+func (c *grpcClient) RevokeAllOtherSessions(ctx context.Context, accessToken string) error {
+	authContext := c.authCtx(ctx, accessToken)
+	_, err := c.authClient.RevokeAllOtherSessions(authContext, &pb.RevokeAllOtherSessionsRequest{})
+	if err != nil {
+		return cleanGRPCError(err)
+	}
+	return nil
+}
+
+func (c *grpcClient) GetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error) {
+	res, err := c.projectClient.GetUserProjectAccess(c.authCtx(ctx, accessToken), &pb.GetUserProjectAccessRequest{
+		WorkspaceId:  workspaceID,
+		TargetUserId: targetUserID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var projects []*domain.MemberProjectAccess
+	for _, p := range res.GetProjects() {
+		projects = append(projects, &domain.MemberProjectAccess{
+			ProjectID:          p.GetProjectId(),
+			ProjectName:        p.GetProjectName(),
+			ProjectDescription: p.GetProjectDescription(),
+			HasAccess:          p.GetHasAccess(),
+			Role:               p.GetRole(),
+			CanManage:          p.GetCanManage(),
+		})
+	}
+
+	return &domain.UserProjectAccessResult{
+		TargetUserID:   res.GetTargetUserId(),
+		TargetUserName: res.GetTargetUserName(),
+		TargetUserRole: res.GetTargetUserRole(),
+		Projects:       projects,
+		CanManage:      res.GetCanManage(),
+	}, nil
+}
+
+func (c *grpcClient) SetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string, assignments []domain.ProjectAccessAssignment) ([]*domain.MemberProjectAccess, error) {
+	var pbAssignments []*pb.ProjectAccessAssignment
+	for _, a := range assignments {
+		pbAssignments = append(pbAssignments, &pb.ProjectAccessAssignment{
+			ProjectId: a.ProjectID,
+			HasAccess: a.HasAccess,
+			Role:      a.Role,
+		})
+	}
+
+	res, err := c.projectClient.SetUserProjectAccess(c.authCtx(ctx, accessToken), &pb.SetUserProjectAccessRequest{
+		WorkspaceId:  workspaceID,
+		TargetUserId: targetUserID,
+		Assignments:  pbAssignments,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var projects []*domain.MemberProjectAccess
+	for _, p := range res.GetProjects() {
+		projects = append(projects, &domain.MemberProjectAccess{
+			ProjectID:          p.GetProjectId(),
+			ProjectName:        p.GetProjectName(),
+			ProjectDescription: p.GetProjectDescription(),
+			HasAccess:          p.GetHasAccess(),
+			Role:               p.GetRole(),
+			CanManage:          p.GetCanManage(),
+		})
+	}
+
+	return projects, nil
+}
+
+func (c *grpcClient) GetProjectMembers(ctx context.Context, accessToken, workspaceID, projectID string) (*domain.ProjectMembersResult, error) {
+	res, err := c.projectClient.GetProjectMembers(c.authCtx(ctx, accessToken), &pb.GetProjectMembersRequest{
+		WorkspaceId: workspaceID,
+		ProjectId:   projectID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var members []*domain.ProjectMemberDetail
+	for _, m := range res.GetMembers() {
+		members = append(members, &domain.ProjectMemberDetail{
+			UserID:        m.GetUserId(),
+			Name:          m.GetName(),
+			Email:         m.GetEmail(),
+			WorkspaceRole: m.GetWorkspaceRole(),
+			HasAccess:     m.GetHasAccess(),
+			ProjectRole:   m.GetProjectRole(),
+			CanManage:     m.GetCanManage(),
+		})
+	}
+
+	return &domain.ProjectMembersResult{
+		ProjectID:   res.GetProjectId(),
+		ProjectName: res.GetProjectName(),
+		CanManage:   res.GetCanManage(),
+		Members:     members,
+	}, nil
+}
+
+func (c *grpcClient) SetProjectMembers(ctx context.Context, accessToken, workspaceID, projectID string, assignments []domain.ProjectMemberAssignment) ([]*domain.ProjectMemberDetail, error) {
+	var pbAssignments []*pb.ProjectMemberAssignment
+	for _, a := range assignments {
+		pbAssignments = append(pbAssignments, &pb.ProjectMemberAssignment{
+			UserId:    a.UserID,
+			HasAccess: a.HasAccess,
+			Role:      a.Role,
+		})
+	}
+
+	res, err := c.projectClient.SetProjectMembers(c.authCtx(ctx, accessToken), &pb.SetProjectMembersRequest{
+		WorkspaceId: workspaceID,
+		ProjectId:   projectID,
+		Assignments: pbAssignments,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var members []*domain.ProjectMemberDetail
+	for _, m := range res.GetMembers() {
+		members = append(members, &domain.ProjectMemberDetail{
+			UserID:        m.GetUserId(),
+			Name:          m.GetName(),
+			Email:         m.GetEmail(),
+			WorkspaceRole: m.GetWorkspaceRole(),
+			HasAccess:     m.GetHasAccess(),
+			ProjectRole:   m.GetProjectRole(),
+			CanManage:     m.GetCanManage(),
+		})
+	}
+
+	return members, nil
+}
+
+func (c *grpcClient) PullEnvironments(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Environment, error) {
+	res, err := c.projectClient.PullEnvironments(c.authCtx(ctx, accessToken), &pb.PullEnvironmentsRequest{
+		ProjectId: projectID,
+		LastSync:  lastSync,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var envs []*domain.Environment
+	for _, pe := range res.GetEnvironments() {
+		var vals []*domain.EnvironmentValue
+		for _, pv := range pe.GetValues() {
+			vals = append(vals, &domain.EnvironmentValue{
+				ID:        pv.GetId(),
+				EnvID:     pv.GetEnvId(),
+				Name:      pv.GetName(),
+				Value:     pv.GetValue(),
+				CreatedAt: pv.GetCreatedAt(),
+				UpdatedAt: pv.GetUpdatedAt(),
+			})
+		}
+		envs = append(envs, &domain.Environment{
+			ID:        pe.GetId(),
+			ProjectID: pe.GetProjectId(),
+			Name:      pe.GetName(),
+			Color:     pe.GetColor(),
+			Values:    vals,
+			CreatedAt: pe.GetCreatedAt(),
+			UpdatedAt: pe.GetUpdatedAt(),
+		})
+	}
+
+	return envs, nil
+}
+
+func (c *grpcClient) UpsertEnvironment(ctx context.Context, accessToken, projectID string, env *domain.Environment) (*domain.Environment, error) {
+	var pbVals []*pb.EnvironmentValue
+	for _, v := range env.Values {
+		pbVals = append(pbVals, &pb.EnvironmentValue{
+			Id:    v.ID,
+			EnvId: v.EnvID,
+			Name:  v.Name,
+			Value: v.Value,
+		})
+	}
+
+	pbEnv := &pb.Environment{
+		Id:        env.ID,
+		ProjectId: projectID,
+		Name:      env.Name,
+		Color:     env.Color,
+		Values:    pbVals,
+	}
+
+	res, err := c.projectClient.UpsertEnvironment(c.authCtx(ctx, accessToken), &pb.UpsertEnvironmentRequest{
+		ProjectId:   projectID,
+		Environment: pbEnv,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	saved := res.GetEnvironment()
+	if saved == nil {
+		return env, nil
+	}
+
+	var vals []*domain.EnvironmentValue
+	for _, pv := range saved.GetValues() {
+		vals = append(vals, &domain.EnvironmentValue{
+			ID:        pv.GetId(),
+			EnvID:     pv.GetEnvId(),
+			Name:      pv.GetName(),
+			Value:     pv.GetValue(),
+			CreatedAt: pv.GetCreatedAt(),
+			UpdatedAt: pv.GetUpdatedAt(),
+		})
+	}
+
+	return &domain.Environment{
+		ID:        saved.GetId(),
+		ProjectID: saved.GetProjectId(),
+		Name:      saved.GetName(),
+		Color:     saved.GetColor(),
+		Values:    vals,
+		CreatedAt: saved.GetCreatedAt(),
+		UpdatedAt: saved.GetUpdatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) DeleteEnvironment(ctx context.Context, accessToken, projectID, envID string) error {
+	_, err := c.projectClient.DeleteEnvironment(c.authCtx(ctx, accessToken), &pb.DeleteEnvironmentRequest{
+		ProjectId:     projectID,
+		EnvironmentId: envID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) SyncEnvironments(ctx context.Context, accessToken, projectID string, envs []*domain.Environment) ([]*domain.Environment, error) {
+	var pbEnvs []*pb.Environment
+	for _, env := range envs {
+		var pbVals []*pb.EnvironmentValue
+		for _, v := range env.Values {
+			pbVals = append(pbVals, &pb.EnvironmentValue{
+				Id:    v.ID,
+				EnvId: v.EnvID,
+				Name:  v.Name,
+				Value: v.Value,
+			})
+		}
+		pbEnvs = append(pbEnvs, &pb.Environment{
+			Id:        env.ID,
+			ProjectId: projectID,
+			Name:      env.Name,
+			Color:     env.Color,
+			Values:    pbVals,
+		})
+	}
+
+	res, err := c.projectClient.SyncEnvironments(c.authCtx(ctx, accessToken), &pb.SyncEnvironmentsRequest{
+		ProjectId:    projectID,
+		Environments: pbEnvs,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.Environment
+	for _, pe := range res.GetEnvironments() {
+		var vals []*domain.EnvironmentValue
+		for _, pv := range pe.GetValues() {
+			vals = append(vals, &domain.EnvironmentValue{
+				ID:        pv.GetId(),
+				EnvID:     pv.GetEnvId(),
+				Name:      pv.GetName(),
+				Value:     pv.GetValue(),
+				CreatedAt: pv.GetCreatedAt(),
+				UpdatedAt: pv.GetUpdatedAt(),
+			})
+		}
+		result = append(result, &domain.Environment{
+			ID:        pe.GetId(),
+			ProjectID: pe.GetProjectId(),
+			Name:      pe.GetName(),
+			Color:     pe.GetColor(),
+			Values:    vals,
+			CreatedAt: pe.GetCreatedAt(),
+			UpdatedAt: pe.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
+func (c *grpcClient) PullFolders(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Folder, error) {
+	res, err := c.projectClient.PullFolders(c.authCtx(ctx, accessToken), &pb.PullFoldersRequest{
+		ProjectId: projectID,
+		LastSync:  lastSync,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.Folder
+	for _, pf := range res.GetFolders() {
+		result = append(result, &domain.Folder{
+			ID:        pf.GetId(),
+			ParentID:  pf.GetParentId(),
+			ProjectID: pf.GetProjectId(),
+			Name:      pf.GetName(),
+			Sort:      int(pf.GetSort()),
+			CreatedAt: pf.GetCreatedAt(),
+			UpdatedAt: pf.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
+func (c *grpcClient) UpsertFolder(ctx context.Context, accessToken, projectID string, folder *domain.Folder) (*domain.Folder, error) {
+	res, err := c.projectClient.UpsertFolder(c.authCtx(ctx, accessToken), &pb.UpsertFolderRequest{
+		ProjectId: projectID,
+		Folder: &pb.Folder{
+			Id:        folder.ID,
+			ParentId:  folder.ParentID,
+			ProjectId: projectID,
+			Name:      folder.Name,
+			Sort:      int32(folder.Sort),
+		},
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	saved := res.GetFolder()
+	return &domain.Folder{
+		ID:        saved.GetId(),
+		ParentID:  saved.GetParentId(),
+		ProjectID: saved.GetProjectId(),
+		Name:      saved.GetName(),
+		Sort:      int(saved.GetSort()),
+		CreatedAt: saved.GetCreatedAt(),
+		UpdatedAt: saved.GetUpdatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) DeleteFolder(ctx context.Context, accessToken, projectID, folderID string) error {
+	_, err := c.projectClient.DeleteFolder(c.authCtx(ctx, accessToken), &pb.DeleteFolderRequest{
+		ProjectId: projectID,
+		FolderId:  folderID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) SyncFolders(ctx context.Context, accessToken, projectID string, folders []*domain.Folder) ([]*domain.Folder, error) {
+	var pbFolders []*pb.Folder
+	for _, f := range folders {
+		pbFolders = append(pbFolders, &pb.Folder{
+			Id:        f.ID,
+			ParentId:  f.ParentID,
+			ProjectId: projectID,
+			Name:      f.Name,
+			Sort:      int32(f.Sort),
+		})
+	}
+
+	res, err := c.projectClient.SyncFolders(c.authCtx(ctx, accessToken), &pb.SyncFoldersRequest{
+		ProjectId: projectID,
+		Folders:   pbFolders,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.Folder
+	for _, pf := range res.GetFolders() {
+		result = append(result, &domain.Folder{
+			ID:        pf.GetId(),
+			ParentID:  pf.GetParentId(),
+			ProjectID: pf.GetProjectId(),
+			Name:      pf.GetName(),
+			Sort:      int(pf.GetSort()),
+			CreatedAt: pf.GetCreatedAt(),
+			UpdatedAt: pf.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
+func (c *grpcClient) PullRequests(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Request, error) {
+	res, err := c.projectClient.PullRequests(c.authCtx(ctx, accessToken), &pb.PullRequestsRequest{
+		ProjectId: projectID,
+		LastSync:  lastSync,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.Request
+	for _, pr := range res.GetRequests() {
+		result = append(result, &domain.Request{
+			ID:        pr.GetId(),
+			FolderID:  pr.GetFolderId(),
+			ProjectID: pr.GetProjectId(),
+			Name:      pr.GetName(),
+			Type:      pr.GetType(),
+			Config:    pr.GetConfig(),
+			Sort:      int(pr.GetSort()),
+			CreatedAt: pr.GetCreatedAt(),
+			UpdatedAt: pr.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
+func (c *grpcClient) UpsertRequest(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error) {
+	reqType := strings.ToLower(strings.TrimSpace(req.Type))
+	if reqType != "rest" && reqType != "graphql" && reqType != "grpc" && reqType != "websocket" {
+		reqType = "rest"
+	}
+
+	res, err := c.projectClient.UpsertRequest(c.authCtx(ctx, accessToken), &pb.UpsertRequestRequest{
+		ProjectId: projectID,
+		Request: &pb.Request{
+			Id:        req.ID,
+			FolderId:  req.FolderID,
+			ProjectId: projectID,
+			Name:      req.Name,
+			Type:      reqType,
+			Config:    req.Config,
+			Sort:      int32(req.Sort),
+		},
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	saved := res.GetRequest()
+	return &domain.Request{
+		ID:        saved.GetId(),
+		FolderID:  saved.GetFolderId(),
+		ProjectID: saved.GetProjectId(),
+		Name:      saved.GetName(),
+		Type:      saved.GetType(),
+		Config:    saved.GetConfig(),
+		Sort:      int(saved.GetSort()),
+		CreatedAt: saved.GetCreatedAt(),
+		UpdatedAt: saved.GetUpdatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) DeleteRequest(ctx context.Context, accessToken, projectID, requestID string) error {
+	_, err := c.projectClient.DeleteRequest(c.authCtx(ctx, accessToken), &pb.DeleteRequestRequest{
+		ProjectId: projectID,
+		RequestId: requestID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) SyncRequests(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error) {
+	var pbReqs []*pb.Request
+	for _, r := range requests {
+		rType := strings.ToLower(strings.TrimSpace(r.Type))
+		if rType != "rest" && rType != "graphql" && rType != "grpc" && rType != "websocket" {
+			rType = "rest"
+		}
+
+		pbReqs = append(pbReqs, &pb.Request{
+			Id:        r.ID,
+			FolderId:  r.FolderID,
+			ProjectId: projectID,
+			Name:      r.Name,
+			Type:      rType,
+			Config:    r.Config,
+			Sort:      int32(r.Sort),
+		})
+	}
+
+	res, err := c.projectClient.SyncRequests(c.authCtx(ctx, accessToken), &pb.SyncRequestsRequest{
+		ProjectId: projectID,
+		Requests:  pbReqs,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.Request
+	for _, pr := range res.GetRequests() {
+		result = append(result, &domain.Request{
+			ID:        pr.GetId(),
+			FolderID:  pr.GetFolderId(),
+			ProjectID: pr.GetProjectId(),
+			Name:      pr.GetName(),
+			Type:      pr.GetType(),
+			Config:    pr.GetConfig(),
+			Sort:      int(pr.GetSort()),
+			CreatedAt: pr.GetCreatedAt(),
+			UpdatedAt: pr.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
+func (c *grpcClient) Ping(ctx context.Context) bool {
+
+
+	if c.conn == nil || c.workspaceClient == nil {
+		return false
+	}
+	ctxTimeout, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	_, err := c.workspaceClient.LookupUserByEmail(ctxTimeout, &pb.LookupUserByEmailRequest{
+		Email: "probe@ping.internal",
+	})
+	if err != nil {
+		if st, ok := status.FromError(err); ok {
+			if st.Code() == codes.Unavailable || st.Code() == codes.DeadlineExceeded {
+				return false
+			}
+		}
+		return true
+	}
+	return true
+}
+
+func (c *grpcClient) StreamEvents(ctx context.Context, accessToken string, workspaceIDs []string) (pb.EventService_StreamEventsClient, error) {
+	req := &pb.StreamEventsRequest{
+		WorkspaceIds: workspaceIDs,
+	}
+	return c.eventClient.StreamEvents(c.authCtx(ctx, accessToken), req)
+}
+
+func (c *grpcClient) SendChatMessage(ctx context.Context, accessToken, projectID, encryptedContent string, mentions []domain.ChatMention) (*domain.ChatMessage, error) {
+	pbMentions := make([]*pb.ChatMention, len(mentions))
+	for i, m := range mentions {
+		pbMentions[i] = &pb.ChatMention{
+			Id:         m.ID,
+			Type:       m.Type,
+			TargetId:   m.TargetID,
+			TargetName: m.TargetName,
+			Display:    m.Display,
+		}
+	}
+
+	req := &pb.SendMessageRequest{
+		ProjectId:        projectID,
+		EncryptedContent: encryptedContent,
+		Mentions:         pbMentions,
+	}
+
+	res, err := c.chatClient.SendMessage(c.authCtx(ctx, accessToken), req)
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	msg := res.GetMessage()
+	if msg == nil {
+		return nil, errors.New("empty response from chat server")
+	}
+
+	resMentions := make([]*domain.ChatMention, len(msg.GetMentions()))
+	for i, m := range msg.GetMentions() {
+		resMentions[i] = &domain.ChatMention{
+			ID:         m.GetId(),
+			Type:       m.GetType(),
+			TargetID:   m.GetTargetId(),
+			TargetName: m.GetTargetName(),
+			Display:    m.GetDisplay(),
+		}
+	}
+
+	return &domain.ChatMessage{
+		ID:         msg.GetId(),
+		ProjectID:  msg.GetProjectId(),
+		SenderID:   msg.GetSenderId(),
+		SenderName: msg.GetSenderName(),
+		Content:    msg.GetEncryptedContent(), // Encrypted ciphertext to be decrypted by service
+		Mentions:   resMentions,
+		CreatedAt:  msg.GetCreatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) GetChatMessages(ctx context.Context, accessToken, projectID, cursor string, limit int) (*domain.ChatMessagesPage, error) {
+	req := &pb.GetMessagesRequest{
+		ProjectId: projectID,
+		Cursor:    cursor,
+		Limit:     int32(limit),
+	}
+
+	res, err := c.chatClient.GetMessages(c.authCtx(ctx, accessToken), req)
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	pbMsgs := res.GetMessages()
+	messages := make([]*domain.ChatMessage, len(pbMsgs))
+	for i, msg := range pbMsgs {
+		resMentions := make([]*domain.ChatMention, len(msg.GetMentions()))
+		for j, m := range msg.GetMentions() {
+			resMentions[j] = &domain.ChatMention{
+				ID:         m.GetId(),
+				Type:       m.GetType(),
+				TargetID:   m.GetTargetId(),
+				TargetName: m.GetTargetName(),
+				Display:    m.GetDisplay(),
+			}
+		}
+
+		messages[i] = &domain.ChatMessage{
+			ID:         msg.GetId(),
+			ProjectID:  msg.GetProjectId(),
+			SenderID:   msg.GetSenderId(),
+			SenderName: msg.GetSenderName(),
+			Content:    msg.GetEncryptedContent(), // Encrypted ciphertext to be decrypted by service
+			Mentions:   resMentions,
+			CreatedAt:  msg.GetCreatedAt(),
+		}
+	}
+
+	return &domain.ChatMessagesPage{
+		Messages:   messages,
+		NextCursor: res.GetNextCursor(),
+		HasMore:    res.GetHasMore(),
+	}, nil
+}
+
+func (c *grpcClient) StreamChatMessages(ctx context.Context, accessToken, projectID string) (pb.ChatService_StreamChatMessagesClient, error) {
+	req := &pb.StreamChatRequest{
+		ProjectId: projectID,
+	}
+	return c.chatClient.StreamChatMessages(c.authCtx(ctx, accessToken), req)
+}
+
+
+
+

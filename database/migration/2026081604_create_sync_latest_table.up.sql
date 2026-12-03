@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS sync_latest (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL UNIQUE,
+    last_sync DATETIME NOT NULL
+);

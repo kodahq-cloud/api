@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS sync_pendings (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    data JSON NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    sent_at DATETIME
+);

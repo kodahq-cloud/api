@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "1.0.0"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "1.0.0",
+			"CompanyName": "Koda",
+			"FileDescription": "Koda API - Unified API Development, Mocking & Testing Suite",
+			"LegalCopyright": "(c) 2026, Triyana Suryapraja Sukmana",
+			"ProductName": "Koda API",
+			"Comments": "Koda API Desktop Application"
+		}
+	}
+}

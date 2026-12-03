@@ -1,0 +1,416 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { ApiFolder, ApiRequestItem } from '../../types/request';
+import { parseAnyCollection } from '../../utils/postman';
+import { useI18n } from '../../utils/i18n';
+import { FolderPickerModal, getFolderPathString } from './FolderPickerModal';
+
+export interface ImportTargetOption {
+  type: 'root' | 'existing_folder' | 'new_folder';
+  folderId?: string;
+  newFolderName?: string;
+}
+
+interface ImportPostmanModalProps {
+  isOpen: boolean;
+  activeProjectId: string;
+  folders?: ApiFolder[];
+  onClose: () => void;
+  onImport: (
+    folders: ApiFolder[],
+    requests: ApiRequestItem[],
+    collectionName: string,
+    targetOption?: ImportTargetOption
+  ) => Promise<void>;
+}
+
+export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
+  isOpen,
+  activeProjectId,
+  folders = [],
+  onClose,
+  onImport,
+}) => {
+  const { t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Destination Target Options
+  const [targetType, setTargetType] = useState<'root' | 'existing_folder' | 'new_folder'>('root');
+  const [selectedFolderId, setSelectedFolderId] = useState<string>('');
+  const [newFolderName, setNewFolderName] = useState<string>('');
+  const [isFolderPickerOpen, setIsFolderPickerOpen] = useState<boolean>(false);
+
+  const [preview, setPreview] = useState<{
+    format: 'postman' | 'pihub' | 'openapi';
+    collectionName: string;
+    folders: ApiFolder[];
+    requests: ApiRequestItem[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (folders.length > 0 && !selectedFolderId) {
+        setSelectedFolderId(folders[0].id);
+      }
+    } else {
+      setFileName(null);
+      setError(null);
+      setPreview(null);
+      setTargetType('root');
+      setNewFolderName('');
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    processFile(file);
+  };
+
+  const processFile = (file: File) => {
+    setFileName(file.name);
+    setError(null);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      validateAndPreview(content);
+    };
+    reader.onerror = () => {
+      setError('Failed to read file');
+    };
+    reader.readAsText(file);
+  };
+
+  const validateAndPreview = (content: string) => {
+    setError(null);
+    if (!content.trim()) {
+      setPreview(null);
+      return;
+    }
+    try {
+      const parsed = parseAnyCollection(content, activeProjectId);
+      setPreview({
+        format: parsed.format,
+        collectionName: parsed.projectName,
+        folders: parsed.folders,
+        requests: parsed.requests,
+      });
+      if (!newFolderName) {
+        setNewFolderName(parsed.projectName || 'Imported Collection');
+      }
+    } catch (err: any) {
+      setPreview(null);
+      setError(err?.message || 'Invalid collection JSON format');
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
+    }
+  };
+
+  const handleExecuteImport = async () => {
+    if (!preview) return;
+    if (targetType === 'existing_folder' && folders.length > 0 && !selectedFolderId) {
+      setError('Please select a target folder');
+      return;
+    }
+    if (targetType === 'new_folder' && !newFolderName.trim()) {
+      setError('Please enter a folder name');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      await onImport(preview.folders, preview.requests, preview.collectionName, {
+        type: targetType,
+        folderId: targetType === 'existing_folder' ? (selectedFolderId || folders[0]?.id) : undefined,
+        newFolderName: targetType === 'new_folder' ? (newFolderName.trim() || preview.collectionName) : undefined,
+      });
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to import collection');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div
+      data-testid="import-postman-modal"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <span className="material-symbols-outlined text-[18px]">upload_file</span>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-on-surface">Import Collection</h2>
+              <p className="text-[11px] text-on-surface-variant">Supports Postman Collection & Koda API JSON formats</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+          {/* Dropzone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
+              isDragging
+                ? 'border-primary bg-primary/5 scale-[1.01]'
+                : 'border-outline-variant/80 hover:border-primary/60 bg-surface-container-lowest/50'
+            }`}
+          >
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept=".json,.koda.json,.pihub.json,.yaml,.yml,application/json,application/x-yaml,text/yaml"
+              className="hidden"
+            />
+            <span className="material-symbols-outlined text-[36px] text-primary/80 mb-1.5">
+              cloud_upload
+            </span>
+            <p className="font-semibold text-on-surface text-sm">
+              {fileName ? fileName : 'Click to upload or drag & drop collection/spec file'}
+            </p>
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              Supports Postman (v2.0, v2.1), OpenAPI 3.x / Swagger 2.0 (JSON/YAML), and Koda API (.koda.json / .pihub.json)
+            </p>
+          </div>
+
+          {/* Import Destination Selection */}
+          <div className="space-y-2 pt-2 border-t border-outline-variant/60">
+            <label className="text-[11px] font-bold text-on-surface uppercase tracking-wider block">
+              Import Destination
+            </label>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setTargetType('root')}
+                className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                  targetType === 'root'
+                    ? 'border-primary bg-primary/10 text-primary font-semibold shadow-xs'
+                    : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px] mb-1">home</span>
+                <span className="text-xs">Root Level</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTargetType('existing_folder')}
+                className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                  targetType === 'existing_folder'
+                    ? 'border-primary bg-primary/10 text-primary font-semibold shadow-xs'
+                    : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px] mb-1">folder</span>
+                <span className="text-xs">Select Folder</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTargetType('new_folder')}
+                className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                  targetType === 'new_folder'
+                    ? 'border-primary bg-primary/10 text-primary font-semibold shadow-xs'
+                    : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px] mb-1">create_new_folder</span>
+                <span className="text-xs">New Folder</span>
+              </button>
+            </div>
+
+            {/* Existing Folder Select with Hierarchical Modal Picker */}
+            {targetType === 'existing_folder' && (
+              <div className="pt-1 animate-fade-in">
+                {folders.length === 0 ? (
+                  <div className="p-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-on-surface-variant text-[11px] text-center">
+                    No folders found in this project. Items will be imported to root or you can choose &ldquo;New Folder&rdquo;.
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-[11px] font-medium text-on-surface-variant block mb-1.5">
+                      Destination Folder (Hierarchy):
+                    </label>
+                    <div
+                      onClick={() => setIsFolderPickerOpen(true)}
+                      className="w-full bg-surface-container-lowest border border-outline-variant hover:border-primary/60 rounded-xl p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-colors group shadow-xs"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
+                          <span className="material-symbols-outlined text-[17px]">folder_open</span>
+                        </div>
+                        <div className="min-w-0 flex-1 text-xs">
+                          {selectedFolderId ? (
+                            <span className="font-mono text-primary font-medium truncate block">
+                              {getFolderPathString(selectedFolderId, folders)}
+                            </span>
+                          ) : (
+                            <span className="text-on-surface-variant italic">
+                              Click to select target folder...
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsFolderPickerOpen(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-[11px] font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">account_tree</span>
+                        <span>Browse...</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* New Folder Name Input */}
+            {targetType === 'new_folder' && (
+              <div className="pt-1 animate-fade-in">
+                <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                  New Folder Name:
+                </label>
+                <input
+                  type="text"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder="Enter new folder name..."
+                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-2 text-xs text-on-surface focus:border-primary focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-error text-xs flex items-center gap-2">
+              <span className="material-symbols-outlined text-[16px]">error</span>
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Inspection Preview */}
+          {preview && (
+            <div className="bg-surface-container-lowest/80 border border-outline-variant rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-on-surface-variant font-medium">Collection:</span>
+                  <span className="font-bold text-primary">{preview.collectionName}</span>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                  preview.format === 'pihub'
+                    ? 'bg-primary/10 text-primary border border-primary/20'
+                    : preview.format === 'openapi'
+                      ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
+                      : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                }`}>
+                  {preview.format === 'pihub'
+                    ? 'Koda API Backup'
+                    : preview.format === 'openapi'
+                      ? 'OpenAPI / Swagger'
+                      : 'Postman v2.1'}
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-on-surface">
+                <div className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[15px] text-amber-500">folder</span>
+                  <span><strong>{preview.folders.length}</strong> Folders</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[15px] text-emerald-500">http</span>
+                  <span><strong>{preview.requests.length}</strong> Requests</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-outline-variant/60 flex items-center justify-end gap-2 bg-surface-container">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+          >
+            {t('common.cancel', 'Cancel')}
+          </button>
+          <button
+            type="button"
+            data-testid="confirm-import-btn"
+            disabled={!preview || isLoading}
+            onClick={handleExecuteImport}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              preview && !isLoading
+                ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
+                : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
+            }`}
+          >
+            {isLoading ? (
+              <>
+                <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+                <span>Importing...</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[14px]">download</span>
+                <span>Import Collection</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Hierarchical Folder Picker Modal */}
+      <FolderPickerModal
+        isOpen={isFolderPickerOpen}
+        folders={folders}
+        selectedFolderId={selectedFolderId}
+        onSelect={(folderId) => setSelectedFolderId(folderId)}
+        onClose={() => setIsFolderPickerOpen(false)}
+      />
+    </div>
+  );
+};

@@ -1,0 +1,157 @@
+package ports
+
+import (
+	"context"
+
+	"app/internal/domain"
+	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+)
+
+
+// AuthClient defines the port for communicating with the external auth API server
+type AuthClient interface {
+	PostLogin(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error)
+	PostRegister(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error)
+	PostVerifyOTP(ctx context.Context, email, otp string) error
+	PostResendOTP(ctx context.Context, email string) error
+	PostForgotPassword(ctx context.Context, email string) error
+	PostResetPassword(ctx context.Context, email, otp, newPassword, encryptedPrivateKey, publicKey string) error
+	PostLogout(ctx context.Context, accessToken string) error
+	PostRefreshToken(ctx context.Context, refreshToken string) (*domain.AuthTokens, error)
+	PullWorkspaces(ctx context.Context, accessToken, lastSync string) ([]*domain.Workspace, error)
+	PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int) (*domain.Workspace, error)
+	PutUpdateWorkspace(ctx context.Context, accessToken, workspaceID, name string) error
+	DeleteWorkspace(ctx context.Context, accessToken, workspaceID, password string) error
+	PostLeaveWorkspace(ctx context.Context, accessToken, workspaceID, password string) error
+	PostDowngradeWorkspace(ctx context.Context, accessToken, workspaceID string) (*domain.Workspace, error)
+	PostUpgradeWorkspace(ctx context.Context, accessToken, workspaceID string, seats int) (*domain.Workspace, error)
+	PostRemoveWorkspaceUser(ctx context.Context, accessToken, workspaceID, targetUserID string) error
+	PullProjects(ctx context.Context, accessToken, workspaceID, lastSync string) ([]*domain.Project, error)
+	PostCreateProject(ctx context.Context, accessToken, workspaceID, name, description string) (*domain.Project, error)
+	PutUpdateProject(ctx context.Context, accessToken, projectID, name, description string) error
+	DeleteProject(ctx context.Context, accessToken, projectID string) error
+	GetTeams(ctx context.Context, accessToken, workspaceID string) (*domain.WorkspaceTeamsResponse, error)
+	LookupUserByEmail(ctx context.Context, accessToken, email string) (*domain.UserLookupResponse, error)
+	InviteMember(ctx context.Context, accessToken, workspaceID, name, email, role string, projects []string, dekEncrypted, inviteKey string) (*domain.TeamMember, error)
+	ListInvitations(ctx context.Context, accessToken string) ([]*domain.WorkspaceInvitation, error)
+	ResendInvitation(ctx context.Context, accessToken, workspaceID, targetUserID string) (int64, error)
+	RevokeInvitation(ctx context.Context, accessToken, workspaceID, targetUserID string) error
+	AcceptInvitation(ctx context.Context, accessToken, invitationID, dekEncrypted string) (*domain.Workspace, error)
+	RejectInvitation(ctx context.Context, accessToken, invitationID string) error
+	CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error)
+	ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
+	GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error)
+	GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error)
+	CreatePaymentTransaction(ctx context.Context, accessToken, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error)
+	CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error)
+	GetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error)
+	SetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string, assignments []domain.ProjectAccessAssignment) ([]*domain.MemberProjectAccess, error)
+	GetProjectMembers(ctx context.Context, accessToken, workspaceID, projectID string) (*domain.ProjectMembersResult, error)
+	SetProjectMembers(ctx context.Context, accessToken, workspaceID, projectID string, assignments []domain.ProjectMemberAssignment) ([]*domain.ProjectMemberDetail, error)
+	UpdateProfile(ctx context.Context, accessToken, name, timezone, language, theme string) (*domain.User, error)
+	RequestChangeEmail(ctx context.Context, accessToken, newEmail string) error
+	VerifyChangeEmail(ctx context.Context, accessToken, newEmail, otp string) (*domain.User, error)
+	ChangePassword(ctx context.Context, accessToken, oldPassword, newPassword string) error
+	ListSessions(ctx context.Context, accessToken string) ([]*domain.UserSession, error)
+	RevokeSession(ctx context.Context, accessToken, sessionID string) error
+	RevokeAllOtherSessions(ctx context.Context, accessToken string) error
+	PullEnvironments(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Environment, error)
+	UpsertEnvironment(ctx context.Context, accessToken, projectID string, env *domain.Environment) (*domain.Environment, error)
+	DeleteEnvironment(ctx context.Context, accessToken, projectID, envID string) error
+	SyncEnvironments(ctx context.Context, accessToken, projectID string, envs []*domain.Environment) ([]*domain.Environment, error)
+	PullFolders(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Folder, error)
+	UpsertFolder(ctx context.Context, accessToken, projectID string, folder *domain.Folder) (*domain.Folder, error)
+	DeleteFolder(ctx context.Context, accessToken, projectID, folderID string) error
+	SyncFolders(ctx context.Context, accessToken, projectID string, folders []*domain.Folder) ([]*domain.Folder, error)
+	PullRequests(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Request, error)
+	UpsertRequest(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error)
+	DeleteRequest(ctx context.Context, accessToken, projectID, requestID string) error
+	SyncRequests(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error)
+	StreamEvents(ctx context.Context, accessToken string, workspaceIDs []string) (pb.EventService_StreamEventsClient, error)
+	SendChatMessage(ctx context.Context, accessToken, projectID, encryptedContent string, mentions []domain.ChatMention) (*domain.ChatMessage, error)
+	GetChatMessages(ctx context.Context, accessToken, projectID, cursor string, limit int) (*domain.ChatMessagesPage, error)
+	StreamChatMessages(ctx context.Context, accessToken, projectID string) (pb.ChatService_StreamChatMessagesClient, error)
+	Ping(ctx context.Context) bool
+}
+
+
+// Auth defines the primary port for authentication application logic
+type Auth interface {
+	Login(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error)
+	LoginGuest(ctx context.Context) (*domain.AuthResponse, error)
+	Register(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error)
+	VerifyOTP(ctx context.Context, email, otp string) error
+	ResendOTP(ctx context.Context, email string) error
+	ForgotPassword(ctx context.Context, email string) error
+	ResetPassword(ctx context.Context, email, otp, newPassword, privateKeyPEM string) error
+	GetLocalKeyPair(ctx context.Context, email string) (publicKey, privateKey string, err error)
+	Logout(ctx context.Context) error
+	RefreshToken(ctx context.Context) error
+	GetSessionToken() string
+	GetCurrentUser() *domain.User
+	UpdateProfile(ctx context.Context, name, timezone, language, theme string) (*domain.User, error)
+	RequestChangeEmail(ctx context.Context, newEmail string) error
+	VerifyChangeEmail(ctx context.Context, newEmail, otp string) (*domain.User, error)
+	ChangePassword(ctx context.Context, oldPassword, newPassword string) error
+	ListSessions(ctx context.Context) ([]*domain.UserSession, error)
+	RevokeSession(ctx context.Context, sessionID string) error
+	RevokeAllOtherSessions(ctx context.Context) error
+	PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
+	GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
+	CreateWorkspace(ctx context.Context, name string, seats ...int) (*domain.Workspace, error)
+	CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string) (*domain.CreateWorkspaceWithBillingResult, error)
+	GetPaymentMethods(ctx context.Context, amount int64) (*domain.PaymentMethodResponse, error)
+	CreatePaymentTransaction(ctx context.Context, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error)
+	CheckPaymentStatus(ctx context.Context, invoiceID string) (*domain.PaymentStatusResponse, error)
+	UpdateWorkspaceName(ctx context.Context, workspaceID, name string) error
+	DeleteWorkspace(ctx context.Context, workspaceID, password string) error
+	LeaveWorkspace(ctx context.Context, workspaceID, password string) error
+	DowngradeWorkspace(ctx context.Context, workspaceID string) (*domain.Workspace, error)
+	UpgradeWorkspace(ctx context.Context, workspaceID string, seats int) (*domain.Workspace, error)
+	RemoveWorkspaceUser(ctx context.Context, workspaceID, targetUserID string) error
+	PullProjects(ctx context.Context, workspaceID string) ([]*domain.Project, error)
+	GetLocalProjects(ctx context.Context, workspaceID string) ([]*domain.Project, error)
+	CreateProject(ctx context.Context, workspaceID, name, description string) (*domain.Project, error)
+	UpdateProject(ctx context.Context, projectID, name, description string) error
+	DeleteProject(ctx context.Context, projectID string) error
+	GetUserProjectAccess(ctx context.Context, workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error)
+	SetUserProjectAccess(ctx context.Context, workspaceID, targetUserID string, assignments []domain.ProjectAccessAssignment) ([]*domain.MemberProjectAccess, error)
+	GetProjectMembers(ctx context.Context, workspaceID, projectID string) (*domain.ProjectMembersResult, error)
+	SetProjectMembers(ctx context.Context, workspaceID, projectID string, assignments []domain.ProjectMemberAssignment) ([]*domain.ProjectMemberDetail, error)
+	GetEnvironments(ctx context.Context, projectID string) ([]*domain.Environment, error)
+	SaveEnvironment(ctx context.Context, projectID string, env *domain.Environment) (*domain.Environment, error)
+	DeleteEnvironment(ctx context.Context, projectID, envID string) error
+	GetFolders(ctx context.Context, projectID string) ([]*domain.Folder, error)
+	SaveFolder(ctx context.Context, projectID string, folder *domain.Folder) (*domain.Folder, error)
+	DeleteFolder(ctx context.Context, projectID, folderID string) error
+	GetRequests(ctx context.Context, projectID string) ([]*domain.Request, error)
+	SaveRequest(ctx context.Context, projectID string, req *domain.Request) (*domain.Request, error)
+	DeleteRequest(ctx context.Context, projectID, requestID string) error
+	BatchImportCollection(ctx context.Context, projectID string, folders []*domain.Folder, requests []*domain.Request) error
+	SaveRequestHistory(ctx context.Context, projectID string, history *domain.RequestHistory) (*domain.RequestHistory, error)
+	GetRequestHistories(ctx context.Context, projectID string, limit int) ([]*domain.RequestHistory, error)
+	ClearRequestHistories(ctx context.Context, projectID string) error
+	DeleteRequestHistory(ctx context.Context, id string) error
+	GetTeams(ctx context.Context, workspaceID string) (*domain.WorkspaceTeamsResponse, error)
+	LookupUserByEmail(ctx context.Context, email string) (*domain.UserLookupResponse, error)
+	InviteMember(ctx context.Context, workspaceID, name, email, role string, projects []string) (*domain.TeamMember, error)
+	ListInvitations(ctx context.Context) ([]*domain.WorkspaceInvitation, error)
+	ResendInvitation(ctx context.Context, workspaceID, targetUserID string) (int64, error)
+	RevokeInvitation(ctx context.Context, workspaceID, targetUserID string) error
+	AcceptInvitation(ctx context.Context, invitationID string) (*domain.Workspace, error)
+	RejectInvitation(ctx context.Context, invitationID string) error
+	CreateInvoice(ctx context.Context, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error)
+	ListInvoices(ctx context.Context, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
+	GetPlans(ctx context.Context) ([]*domain.PlanPricing, error)
+	TriggerSync(ctx context.Context) error
+	StartAutoSync(ctx context.Context)
+	StopAutoSync()
+	CheckServerStatus(ctx context.Context) bool
+	SendChatMessage(ctx context.Context, projectID, content string, mentions []domain.ChatMention) error
+	GetChatMessages(ctx context.Context, projectID, cursor string, limit int) (*domain.ChatMessagesPage, error)
+	StartChatStream(ctx context.Context, projectID string) error
+	StopChatStream(projectID string)
+}
+
+
+

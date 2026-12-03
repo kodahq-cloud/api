@@ -1,0 +1,329 @@
+import React, { useEffect, useRef } from 'react';
+import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate, keymap } from '@codemirror/view';
+import { EditorState, Compartment, RangeSetBuilder } from '@codemirror/state';
+import { basicSetup } from 'codemirror';
+import { selectAll } from '@codemirror/commands';
+import { json } from '@codemirror/lang-json';
+import { xml } from '@codemirror/lang-xml';
+import { oneDark } from '@codemirror/theme-one-dark';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
+
+export interface CodeEditorProps {
+  value: string;
+  onChange?: (value: string) => void;
+  language?: 'json' | 'xml' | 'text' | 'html';
+  readOnly?: boolean;
+  placeholder?: string;
+  className?: string;
+  minHeight?: string;
+  height?: string;
+}
+
+const getLanguageExtension = (lang: string) => {
+  switch (lang) {
+    case 'json':
+      return [json(), jsonCommentHighlighter];
+    case 'xml':
+    case 'html':
+      return xml();
+    default:
+      return [];
+  }
+};
+
+const darkHighlightStyle = HighlightStyle.define([
+  { tag: t.propertyName, color: '#9cdcfe' }, // JSON keys / object properties
+  { tag: t.string, color: '#ce9178' }, // Strings
+  { tag: t.number, color: '#b5cea8' }, // Numbers
+  { tag: t.bool, color: '#569cd6', fontWeight: 'bold' }, // Booleans (true, false)
+  { tag: t.null, color: '#569cd6', fontWeight: 'bold' }, // null
+  { tag: t.keyword, color: '#569cd6' },
+  { tag: t.operator, color: '#d4d4d4' },
+  { tag: t.punctuation, color: '#d4d4d4' },
+  { tag: t.bracket, color: '#d4d4d4' },
+  { tag: t.tagName, color: '#569cd6', fontWeight: 'bold' }, // XML/HTML tags
+  { tag: t.attributeName, color: '#9cdcfe' }, // XML attribute names
+  { tag: t.attributeValue, color: '#ce9178' }, // XML attribute values
+  { tag: t.comment, color: '#7a828c' },
+]);
+
+const lightHighlightStyle = HighlightStyle.define([
+  { tag: t.propertyName, color: '#0550ae' }, // JSON keys / object properties
+  { tag: t.string, color: '#a31515' }, // Strings
+  { tag: t.number, color: '#098658' }, // Numbers
+  { tag: t.bool, color: '#005cc5', fontWeight: 'bold' }, // Booleans (true, false)
+  { tag: t.null, color: '#005cc5', fontWeight: 'bold' }, // null
+  { tag: t.keyword, color: '#005cc5' },
+  { tag: t.operator, color: '#383a42' },
+  { tag: t.punctuation, color: '#383a42' },
+  { tag: t.bracket, color: '#383a42' },
+  { tag: t.tagName, color: '#800000', fontWeight: 'bold' }, // XML/HTML tags
+  { tag: t.attributeName, color: '#cf222e' }, // XML attribute names
+  { tag: t.attributeValue, color: '#0a3069' }, // XML attribute values
+  { tag: t.comment, color: '#6e7781' },
+]);
+
+const getThemeExtensions = (isDark: boolean) =>
+  isDark
+    ? [oneDark, syntaxHighlighting(darkHighlightStyle)]
+    : [syntaxHighlighting(lightHighlightStyle)];
+
+const customTheme = EditorView.theme({
+  '&': {
+    height: '100%',
+    maxHeight: '100%',
+    fontSize: '12px',
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+    backgroundColor: 'rgb(var(--color-surface-container-lowest))',
+    color: 'rgb(var(--color-on-surface))',
+  },
+  '.cm-scroller': {
+    overflow: 'auto',
+    fontFamily: 'inherit',
+    lineHeight: '1.6',
+  },
+  '.cm-content': {
+    padding: '8px 0',
+    caretColor: 'rgb(var(--color-on-surface))',
+  },
+  '.cm-gutters': {
+    backgroundColor: 'rgb(var(--color-surface-container-low))',
+    color: 'rgb(var(--color-on-surface-variant) / 0.65)',
+    borderRight: '1px solid rgb(var(--color-outline-variant))',
+    paddingRight: '6px',
+    userSelect: 'none',
+  },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'rgb(var(--color-surface-container-high) / 0.6)',
+    color: 'rgb(var(--color-primary))',
+  },
+  '.cm-activeLine': {
+    backgroundColor: 'rgb(var(--color-surface-container-high) / 0.35)',
+  },
+  '&.cm-focused': {
+    outline: 'none',
+  },
+  '.cm-selectionBackground, ::selection': {
+    backgroundColor: 'rgb(var(--color-primary) / 0.22) !important',
+  },
+  '.cm-json-comment, .cm-json-comment *': {
+    color: '#6e7781 !important',
+    fontWeight: 'normal !important',
+    fontStyle: 'normal',
+    opacity: '0.85',
+  },
+});
+
+const jsonCommentMark = Decoration.mark({ class: 'cm-json-comment' });
+
+function buildJsonCommentDecorations(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const text = view.state.doc.toString();
+  let inString = false;
+  let escaped = false;
+  let inBlockComment = false;
+  let blockCommentStart = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (inBlockComment) {
+      if (ch === '*' && text[i + 1] === '/') {
+        builder.add(blockCommentStart, i + 2, jsonCommentMark);
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"' || ch === '\n' || ch === '\r') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+
+    if (ch === '/' && text[i + 1] === '/') {
+      const lineEnd = text.indexOf('\n', i);
+      const end = lineEnd === -1 ? text.length : lineEnd;
+      builder.add(i, end, jsonCommentMark);
+      i = end;
+      continue;
+    }
+
+    if (ch === '/' && text[i + 1] === '*') {
+      inBlockComment = true;
+      blockCommentStart = i;
+      i++;
+    }
+  }
+
+  if (inBlockComment) {
+    builder.add(blockCommentStart, text.length, jsonCommentMark);
+  }
+
+  return builder.finish();
+}
+
+const jsonCommentHighlighter = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = buildJsonCommentDecorations(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged) {
+        this.decorations = buildJsonCommentDecorations(update.view);
+      }
+    }
+  },
+  {
+    decorations: (v) => v.decorations,
+  }
+);
+
+export const CodeEditor: React.FC<CodeEditorProps> = ({
+  value,
+  onChange,
+  language = 'json',
+  readOnly = false,
+  placeholder = '',
+  className = '',
+  minHeight = '180px',
+  height,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const editorViewRef = useRef<EditorView | null>(null);
+  const langCompartmentRef = useRef<Compartment>(new Compartment());
+  const readOnlyCompartmentRef = useRef<Compartment>(new Compartment());
+  const themeCompartmentRef = useRef<Compartment>(new Compartment());
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const isDark = document.documentElement.classList.contains('dark');
+
+    const startState = EditorState.create({
+      doc: value || '',
+      extensions: [
+        basicSetup,
+        themeCompartmentRef.current.of(getThemeExtensions(isDark)),
+        customTheme,
+        langCompartmentRef.current.of(getLanguageExtension(language)),
+        readOnlyCompartmentRef.current.of(EditorState.readOnly.of(readOnly)),
+        keymap.of([
+          {
+            key: 'Mod-a',
+            run: (view) => {
+              selectAll(view);
+              return true;
+            },
+          },
+        ]),
+        EditorView.domEventHandlers({
+          keydown: (event, view) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+              selectAll(view);
+              event.preventDefault();
+              event.stopPropagation();
+              return true;
+            }
+            return false;
+          },
+        }),
+        EditorView.updateListener.of((update) => {
+          if (update.docChanged && onChangeRef.current) {
+            onChangeRef.current(update.state.doc.toString());
+          }
+        }),
+      ],
+    });
+
+    const view = new EditorView({
+      state: startState,
+      parent: containerRef.current,
+    });
+
+    editorViewRef.current = view;
+
+    const observer = new MutationObserver(() => {
+      const darkNow = document.documentElement.classList.contains('dark');
+      view.dispatch({
+        effects: themeCompartmentRef.current.reconfigure(getThemeExtensions(darkNow)),
+      });
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    return () => {
+      observer.disconnect();
+      view.destroy();
+      editorViewRef.current = null;
+    };
+  }, []);
+
+  // Update language when prop changes
+  useEffect(() => {
+    if (!editorViewRef.current) return;
+    editorViewRef.current.dispatch({
+      effects: langCompartmentRef.current.reconfigure(getLanguageExtension(language)),
+    });
+  }, [language]);
+
+  // Update readOnly when prop changes
+  useEffect(() => {
+    if (!editorViewRef.current) return;
+    editorViewRef.current.dispatch({
+      effects: readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(readOnly)),
+    });
+  }, [readOnly]);
+
+  // Sync value when prop changes from outside without losing cursor if same
+  useEffect(() => {
+    const view = editorViewRef.current;
+    if (!view) return;
+    const currentDoc = view.state.doc.toString();
+    if (value !== currentDoc) {
+      view.dispatch({
+        changes: {
+          from: 0,
+          to: currentDoc.length,
+          insert: value || '',
+        },
+      });
+    }
+  }, [value]);
+
+  return (
+    <div
+      ref={containerRef}
+      onClick={() => {
+        if (editorViewRef.current && !editorViewRef.current.hasFocus) {
+          editorViewRef.current.focus();
+        }
+      }}
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+          e.stopPropagation();
+          if (editorViewRef.current) {
+            selectAll(editorViewRef.current);
+            e.preventDefault();
+          }
+        }
+      }}
+      className={`overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest ${className}`}
+      style={{ minHeight: height ? undefined : minHeight, height: height || undefined }}
+    />
+  );
+};

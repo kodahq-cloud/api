@@ -1,0 +1,821 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"time"
+
+	"app/internal/adapters/wails"
+	"app/internal/domain"
+	"app/internal/infrastructure/config"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// App struct
+type App struct {
+	ctx            context.Context
+	wailsApp       *application.App
+	config         *config.Config
+	AuthHandler    *wails.AuthHandler
+	UpdateHandler  *wails.UpdateHandler
+	httpCancels    sync.Map
+	mockServer     *http.Server
+	mockServerPort int
+	mockProjectID  string
+	mockMu         sync.Mutex
+}
+
+// NewApp creates a new App application struct
+func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *wails.UpdateHandler) *App {
+	return &App{
+		config:        cfg,
+		AuthHandler:   authHandler,
+		UpdateHandler: updateHandler,
+	}
+}
+
+//wails:ignore
+// SetApplication stores the Wails application instance (used for dialogs and events)
+func (a *App) SetApplication(app *application.App) {
+	a.wailsApp = app
+}
+
+// GetConfig returns the application configuration
+func (a *App) GetConfig() *config.Config {
+	return a.config
+}
+
+// GetCurrentVersion returns the current desktop app version
+func (a *App) GetCurrentVersion() string {
+	return a.UpdateHandler.GetCurrentVersion()
+}
+
+// CheckForUpdate checks the backend via gRPC for a newer application release
+func (a *App) CheckForUpdate() (*domain.UpdateInfo, error) {
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return a.UpdateHandler.CheckForUpdate(ctx)
+}
+
+// DownloadAndInstallUpdate downloads the update from the S3 presigned URL, verifies SHA256, and launches the installer
+func (a *App) DownloadAndInstallUpdate(info domain.UpdateInfo) error {
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := a.UpdateHandler.DownloadAndInstallUpdate(ctx, info); err != nil {
+		return err
+	}
+	if a.wailsApp != nil {
+		go func() {
+			time.Sleep(600 * time.Millisecond)
+			a.wailsApp.Quit()
+		}()
+	}
+	return nil
+}
+
+// Login handles user authentication from frontend
+func (a *App) Login(email, password string) (*domain.AuthResponse, error) {
+	return a.AuthHandler.Login(a.ctx, email, password)
+}
+
+// LoginGuest handles offline guest authentication from frontend
+func (a *App) LoginGuest() (*domain.AuthResponse, error) {
+	return a.AuthHandler.LoginGuest(a.ctx)
+}
+
+// Register handles user registration from frontend
+func (a *App) Register(name, email, password string) (*domain.AuthResponse, error) {
+	return a.AuthHandler.Register(a.ctx, name, email, password)
+}
+
+// VerifyOTP handles email OTP verification from frontend
+func (a *App) VerifyOTP(email, otp string) error {
+	return a.AuthHandler.VerifyOTP(a.ctx, email, otp)
+}
+
+// ResendOTP handles resending email OTP from frontend
+func (a *App) ResendOTP(email string) error {
+	return a.AuthHandler.ResendOTP(a.ctx, email)
+}
+
+// ForgotPassword handles requesting password reset OTP from frontend
+func (a *App) ForgotPassword(email string) error {
+	return a.AuthHandler.ForgotPassword(a.ctx, email)
+}
+
+// ResetPassword handles resetting password with OTP from frontend
+func (a *App) ResetPassword(email, otp, newPassword, privateKeyPEM string) error {
+	return a.AuthHandler.ResetPassword(a.ctx, email, otp, newPassword, privateKeyPEM)
+}
+
+// GetLocalKeyPair checks and retrieves public and private key from local OS Keychain
+func (a *App) GetLocalKeyPair(email string) (map[string]string, error) {
+	return a.AuthHandler.GetLocalKeyPair(a.ctx, email)
+}
+
+// Logout handles user logout from frontend
+func (a *App) Logout() error {
+	return a.AuthHandler.Logout(a.ctx)
+}
+
+// RefreshToken requests a new access token using the stored refresh token
+func (a *App) RefreshToken() error {
+	return a.AuthHandler.RefreshToken(a.ctx)
+}
+
+// GetCurrentUser retrieves currently logged in user info
+func (a *App) GetCurrentUser() *domain.User {
+	return a.AuthHandler.GetCurrentUser()
+}
+
+// UpdateProfile updates the current user's name, timezone, language, and theme
+func (a *App) UpdateProfile(name, timezone, language, theme string) (*domain.User, error) {
+	return a.AuthHandler.UpdateProfile(a.ctx, name, timezone, language, theme)
+}
+
+// RequestChangeEmail requests an OTP code to be sent to the new email address
+func (a *App) RequestChangeEmail(newEmail string) error {
+	return a.AuthHandler.RequestChangeEmail(a.ctx, newEmail)
+}
+
+// VerifyChangeEmail verifies the OTP code and updates the user's email address
+func (a *App) VerifyChangeEmail(newEmail, otp string) (*domain.User, error) {
+	return a.AuthHandler.VerifyChangeEmail(a.ctx, newEmail, otp)
+}
+
+// ChangePassword updates the current user's password
+func (a *App) ChangePassword(oldPassword, newPassword string) error {
+	return a.AuthHandler.ChangePassword(a.ctx, oldPassword, newPassword)
+}
+
+// ListSessions lists all active sessions for the current user
+func (a *App) ListSessions() ([]*domain.UserSession, error) {
+	return a.AuthHandler.ListSessions(a.ctx)
+}
+
+// RevokeSession revokes a specific user session by ID
+func (a *App) RevokeSession(sessionID string) error {
+	return a.AuthHandler.RevokeSession(a.ctx, sessionID)
+}
+
+// RevokeAllOtherSessions revokes all active sessions except the current one
+func (a *App) RevokeAllOtherSessions() error {
+	return a.AuthHandler.RevokeAllOtherSessions(a.ctx)
+}
+
+// PullWorkspaces triggers workspace pull from server and updates local SQLite
+func (a *App) PullWorkspaces() ([]*domain.Workspace, error) {
+	return a.AuthHandler.PullWorkspaces(a.ctx)
+}
+
+// GetLocalWorkspaces retrieves workspaces from local SQLite
+func (a *App) GetLocalWorkspaces() ([]*domain.Workspace, error) {
+	return a.AuthHandler.GetLocalWorkspaces(a.ctx)
+}
+
+// UpdateWorkspaceName updates the workspace name locally and pushes to server
+func (a *App) UpdateWorkspaceName(workspaceID, name string) error {
+	return a.AuthHandler.UpdateWorkspaceName(a.ctx, workspaceID, name)
+}
+
+// PullProjects triggers project pull from server for workspace and updates local SQLite
+func (a *App) PullProjects(workspaceID string) ([]*domain.Project, error) {
+	return a.AuthHandler.PullProjects(a.ctx, workspaceID)
+}
+
+// GetLocalProjects retrieves projects for a workspace from local SQLite
+func (a *App) GetLocalProjects(workspaceID string) ([]*domain.Project, error) {
+	return a.AuthHandler.GetLocalProjects(a.ctx, workspaceID)
+}
+
+// CreateProject creates a project locally and pushes to server
+func (a *App) CreateProject(workspaceID, name, description string) (*domain.Project, error) {
+	return a.AuthHandler.CreateProject(a.ctx, workspaceID, name, description)
+}
+
+// UpdateProject updates a project locally and pushes to server
+func (a *App) UpdateProject(projectID, name, description string) error {
+	return a.AuthHandler.UpdateProject(a.ctx, projectID, name, description)
+}
+
+// DeleteProject deletes a project locally and pushes to server
+func (a *App) DeleteProject(projectID string) error {
+	return a.AuthHandler.DeleteProject(a.ctx, projectID)
+}
+
+// CreateWorkspace creates a workspace locally and pushes to server
+func (a *App) CreateWorkspace(name string) (*domain.Workspace, error) {
+	return a.AuthHandler.CreateWorkspace(a.ctx, name)
+}
+
+// DeleteWorkspace deletes a workspace locally and on server
+func (a *App) DeleteWorkspace(workspaceID, password string) error {
+	return a.AuthHandler.DeleteWorkspace(a.ctx, workspaceID, password)
+}
+
+// LeaveWorkspace leaves a workspace locally and on server
+func (a *App) LeaveWorkspace(workspaceID, password string) error {
+	return a.AuthHandler.LeaveWorkspace(a.ctx, workspaceID, password)
+}
+
+// DowngradeWorkspace downgrades workspace to Free plan
+func (a *App) DowngradeWorkspace(workspaceID string) (*domain.Workspace, error) {
+	return a.AuthHandler.DowngradeWorkspace(a.ctx, workspaceID)
+}
+
+// UpgradeWorkspace upgrades workspace to Pro plan with specified seats (min 3)
+func (a *App) UpgradeWorkspace(workspaceID string, seats int) (*domain.Workspace, error) {
+	return a.AuthHandler.UpgradeWorkspace(a.ctx, workspaceID, seats)
+}
+
+// RemoveWorkspaceUser removes a member from workspace
+func (a *App) RemoveWorkspaceUser(workspaceID, targetUserID string) error {
+	return a.AuthHandler.RemoveWorkspaceUser(a.ctx, workspaceID, targetUserID)
+}
+
+// GetTeams retrieves workspace team members directly from server API
+func (a *App) GetTeams(workspaceID string) (*domain.WorkspaceTeamsResponse, error) {
+	return a.AuthHandler.GetTeams(a.ctx, workspaceID)
+}
+
+// LookupUserByEmail looks up user status and public key by email
+func (a *App) LookupUserByEmail(email string) (*domain.UserLookupResponse, error) {
+	return a.AuthHandler.LookupUserByEmail(a.ctx, email)
+}
+
+// InviteMember invites a new or existing member to workspace
+func (a *App) InviteMember(workspaceID, name, email, role string, projects []string) (*domain.TeamMember, error) {
+	return a.AuthHandler.InviteMember(a.ctx, workspaceID, name, email, role, projects)
+}
+
+// ListInvitations lists all pending workspace invitations for the current user
+func (a *App) ListInvitations() ([]*domain.WorkspaceInvitation, error) {
+	return a.AuthHandler.ListInvitations(a.ctx)
+}
+
+// AcceptInvitation accepts an invitation and rejoins workspace
+func (a *App) AcceptInvitation(invitationID string) (*domain.Workspace, error) {
+	return a.AuthHandler.AcceptInvitation(a.ctx, invitationID)
+}
+
+// RejectInvitation declines a pending invitation
+func (a *App) RejectInvitation(invitationID string) error {
+	return a.AuthHandler.RejectInvitation(a.ctx, invitationID)
+}
+
+// CreateInvoice creates a new invoice for a workspace
+func (a *App) CreateInvoice(workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error) {
+	return a.AuthHandler.CreateInvoice(a.ctx, workspaceID, invType, seats, price, paymentMethod)
+}
+
+// ListInvoices lists invoices directly online from server
+func (a *App) ListInvoices(workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
+	return a.AuthHandler.ListInvoices(a.ctx, workspaceID, page, limit, statuses, search)
+}
+
+// GetPlans fetches available subscription plans and seat pricing online from server
+func (a *App) GetPlans() ([]*domain.PlanPricing, error) {
+	return a.AuthHandler.GetPlans(a.ctx)
+}
+
+// CreateWorkspaceWithBilling creates a workspace, generates a subscription invoice, and initiates payment with Duitku
+func (a *App) CreateWorkspaceWithBilling(name string, seats int, paymentMethod string) (*domain.CreateWorkspaceWithBillingResult, error) {
+	return a.AuthHandler.CreateWorkspaceWithBilling(a.ctx, name, seats, paymentMethod)
+}
+
+// GetPaymentMethods fetches active payment methods and fee structures from Duitku
+func (a *App) GetPaymentMethods(amount int64) (*domain.PaymentMethodResponse, error) {
+	return a.AuthHandler.GetPaymentMethods(a.ctx, amount)
+}
+
+// CreatePaymentTransaction initiates or retrieves an online payment transaction for an existing invoice
+func (a *App) CreatePaymentTransaction(invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error) {
+	return a.AuthHandler.CreatePaymentTransaction(a.ctx, invoiceID, paymentMethod)
+}
+
+// CheckPaymentStatus queries the payment gateway to verify transaction status
+func (a *App) CheckPaymentStatus(invoiceID string) (*domain.PaymentStatusResponse, error) {
+	return a.AuthHandler.CheckPaymentStatus(a.ctx, invoiceID)
+}
+
+// GetUserProjectAccess fetches member's project access details
+func (a *App) GetUserProjectAccess(workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error) {
+	return a.AuthHandler.GetUserProjectAccess(a.ctx, workspaceID, targetUserID)
+}
+
+// SetUserProjectAccess updates member's project assignments and roles
+func (a *App) SetUserProjectAccess(workspaceID, targetUserID string, assignments []domain.ProjectAccessAssignment) ([]*domain.MemberProjectAccess, error) {
+	return a.AuthHandler.SetUserProjectAccess(a.ctx, workspaceID, targetUserID, assignments)
+}
+
+// ResendInvitation resends invitation email and resets 48h expiration
+func (a *App) ResendInvitation(workspaceID, targetUserID string) (int64, error) {
+	return a.AuthHandler.ResendInvitation(a.ctx, workspaceID, targetUserID)
+}
+
+// RevokeInvitation cancels/deletes a pending invitation
+func (a *App) RevokeInvitation(workspaceID, targetUserID string) error {
+	return a.AuthHandler.RevokeInvitation(a.ctx, workspaceID, targetUserID)
+}
+
+// GetProjectMembers fetches all team members and their access status for a specific project
+func (a *App) GetProjectMembers(workspaceID, projectID string) (*domain.ProjectMembersResult, error) {
+	return a.AuthHandler.GetProjectMembers(a.ctx, workspaceID, projectID)
+}
+
+// SetProjectMembers updates member assignments and roles for a specific project
+func (a *App) SetProjectMembers(workspaceID, projectID string, assignments []domain.ProjectMemberAssignment) ([]*domain.ProjectMemberDetail, error) {
+	return a.AuthHandler.SetProjectMembers(a.ctx, workspaceID, projectID, assignments)
+}
+
+// TriggerSync forces an immediate sync of pending mutations and pulls fresh data
+func (a *App) TriggerSync() error {
+	return a.AuthHandler.TriggerSync(a.ctx)
+}
+
+// GetEnvironments retrieves all environments and variables for a project
+func (a *App) GetEnvironments(projectID string) ([]*domain.Environment, error) {
+	return a.AuthHandler.GetEnvironments(a.ctx, projectID)
+}
+
+// SaveEnvironment creates or updates an environment and its variables
+func (a *App) SaveEnvironment(projectID string, env *domain.Environment) (*domain.Environment, error) {
+	return a.AuthHandler.SaveEnvironment(a.ctx, projectID, env)
+}
+
+// DeleteEnvironment deletes an environment and its variables
+func (a *App) DeleteEnvironment(projectID, envID string) error {
+	return a.AuthHandler.DeleteEnvironment(a.ctx, projectID, envID)
+}
+
+// GetFolders retrieves folders for a project
+func (a *App) GetFolders(projectID string) ([]*domain.Folder, error) {
+	return a.AuthHandler.GetFolders(a.ctx, projectID)
+}
+
+// SaveFolder creates or updates a folder
+func (a *App) SaveFolder(projectID string, folder *domain.Folder) (*domain.Folder, error) {
+	return a.AuthHandler.SaveFolder(a.ctx, projectID, folder)
+}
+
+// DeleteFolder deletes a folder
+func (a *App) DeleteFolder(projectID, folderID string) error {
+	return a.AuthHandler.DeleteFolder(a.ctx, projectID, folderID)
+}
+
+// GetRequests retrieves requests for a project
+func (a *App) GetRequests(projectID string) ([]*domain.Request, error) {
+	return a.AuthHandler.GetRequests(a.ctx, projectID)
+}
+
+// SaveRequest creates or updates a request
+func (a *App) SaveRequest(projectID string, req *domain.Request) (*domain.Request, error) {
+	return a.AuthHandler.SaveRequest(a.ctx, projectID, req)
+}
+
+// DeleteRequest deletes a request
+func (a *App) DeleteRequest(projectID, requestID string) error {
+	return a.AuthHandler.DeleteRequest(a.ctx, projectID, requestID)
+}
+
+// BatchImportCollection batch saves folders and requests locally in 1 transaction and syncs to server asynchronously
+func (a *App) BatchImportCollection(projectID string, folders []*domain.Folder, requests []*domain.Request) error {
+	return a.AuthHandler.BatchImportCollection(a.ctx, projectID, folders, requests)
+}
+
+// SaveRequestHistory saves an encrypted request & response history record to local SQLite
+func (a *App) SaveRequestHistory(projectID string, history *domain.RequestHistory) (*domain.RequestHistory, error) {
+	return a.AuthHandler.SaveRequestHistory(a.ctx, projectID, history)
+}
+
+// GetRequestHistories retrieves decrypted request histories from local SQLite
+func (a *App) GetRequestHistories(projectID string, limit int) ([]*domain.RequestHistory, error) {
+	return a.AuthHandler.GetRequestHistories(a.ctx, projectID, limit)
+}
+
+// ClearRequestHistories clears all request histories for a project from local SQLite
+func (a *App) ClearRequestHistories(projectID string) error {
+	return a.AuthHandler.ClearRequestHistories(a.ctx, projectID)
+}
+
+// DeleteRequestHistory removes a single request history entry from local SQLite
+func (a *App) DeleteRequestHistory(id string) error {
+	return a.AuthHandler.DeleteRequestHistory(a.ctx, id)
+}
+
+// CheckServerStatus checks if the backend API server is reachable
+
+func (a *App) CheckServerStatus() bool {
+	return a.AuthHandler.CheckServerStatus(a.ctx)
+}
+
+// SendChatMessage sends an E2EE encrypted chat message to a project
+func (a *App) SendChatMessage(projectID, content string, mentions []domain.ChatMention) error {
+	return a.AuthHandler.SendChatMessage(a.ctx, projectID, content, mentions)
+}
+
+// GetChatMessages retrieves decrypted and paginated chat messages for a project
+func (a *App) GetChatMessages(projectID, cursor string, limit int) (*domain.ChatMessagesPage, error) {
+	return a.AuthHandler.GetChatMessages(a.ctx, projectID, cursor, limit)
+}
+
+// StartChatStream starts receiving real-time live chat messages via gRPC streaming
+func (a *App) StartChatStream(projectID string) error {
+	return a.AuthHandler.StartChatStream(a.ctx, projectID)
+}
+
+// StopChatStream stops active real-time chat stream for a project
+func (a *App) StopChatStream(projectID string) {
+	a.AuthHandler.StopChatStream(projectID)
+}
+
+// SavePrivateKeyFile prompts the user with a native save file dialog and saves the private key file
+func (a *App) SavePrivateKeyFile(defaultFilename, content string) (string, error) {
+	if defaultFilename == "" {
+		defaultFilename = "koda_api_key.txt"
+	}
+	if a.wailsApp == nil {
+		return "", fmt.Errorf("failed to open save file dialog: application not initialised")
+	}
+	dialog := a.wailsApp.Dialog.SaveFile().
+		SetMessage("Save RSA Private Key").
+		SetFilename(defaultFilename).
+		AddFilter("Text Files (*.txt;*.pem)", "*.txt;*.pem").
+		AddFilter("All Files (*.*)", "*.*")
+	if w := a.wailsApp.Window.Current(); w != nil {
+		dialog.AttachToWindow(w)
+	}
+	filePath, err := dialog.PromptForSingleSelection()
+	if err != nil {
+		return "", fmt.Errorf("failed to open save file dialog: %w", err)
+	}
+	if filePath == "" {
+		// User cancelled dialog
+		return "", nil
+	}
+
+	err = os.WriteFile(filePath, []byte(content), 0600)
+	if err != nil {
+		return "", fmt.Errorf("failed to write private key file: %w", err)
+	}
+
+	return filePath, nil
+}
+
+// ServiceStartup is called by Wails v3 when the application starts.
+// The context is valid for the lifetime of the application.
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+	a.ctx = ctx
+	go checkAndPromptMoveToApplications(a.wailsApp)
+	return nil
+}
+
+// Greet returns a greeting for the given name
+func (a *App) Greet(name string) string {
+	return fmt.Sprintf("Hello %s, It's show time!", name)
+}
+
+// ExecuteHttpRequest executes an HTTP request natively in Go without CORS or browser fetch restrictions
+func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpResponsePayload, error) {
+	methodUpper := strings.ToUpper(strings.TrimSpace(req.Method))
+	if methodUpper == "__CANCEL__" {
+		if req.RequestID != "" && req.RequestID != "*" {
+			if val, ok := a.httpCancels.LoadAndDelete(req.RequestID); ok {
+				if cancelFn, ok := val.(context.CancelFunc); ok {
+					cancelFn()
+				}
+			}
+		} else {
+			a.httpCancels.Range(func(key, value any) bool {
+				if cancelFn, ok := value.(context.CancelFunc); ok {
+					cancelFn()
+				}
+				a.httpCancels.Delete(key)
+				return true
+			})
+		}
+		return &domain.HttpResponsePayload{
+			Status:     0,
+			StatusText: "Cancelled",
+			TimeMs:     0,
+			SizeBytes:  0,
+			Headers:    map[string]string{},
+			Cookies:    map[string]string{},
+			Body:       "Request cancelled by user",
+		}, nil
+	}
+
+	if methodUpper == "GRAPHQL" || methodUpper == "" {
+		methodUpper = "POST"
+	}
+
+	var bodyReader io.Reader
+	if methodUpper != "GET" && methodUpper != "HEAD" && req.Body != "" {
+		if req.IsBase64Body {
+			if decoded, err := base64.StdEncoding.DecodeString(req.Body); err == nil {
+				bodyReader = bytes.NewReader(decoded)
+			} else {
+				bodyReader = strings.NewReader(req.Body)
+			}
+		} else {
+			bodyReader = strings.NewReader(req.Body)
+		}
+	}
+
+	timeout := 60 * time.Second
+	if req.TimeoutMs > 0 {
+		timeout = time.Duration(req.TimeoutMs) * time.Millisecond
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	reqKey := req.RequestID
+	if reqKey == "" {
+		reqKey = "__latest__"
+	}
+	a.httpCancels.Store(reqKey, cancel)
+	defer func() {
+		a.httpCancels.Delete(reqKey)
+		cancel()
+	}()
+
+	httpReq, err := http.NewRequestWithContext(ctx, methodUpper, req.URL, bodyReader)
+	if err != nil {
+		return &domain.HttpResponsePayload{
+			Status:     0,
+			StatusText: "Invalid Request",
+			TimeMs:     0,
+			SizeBytes:  0,
+			Headers:    map[string]string{},
+			Cookies:    map[string]string{},
+			Body:       err.Error(),
+		}, nil
+	}
+
+	for k, v := range req.Headers {
+		if strings.EqualFold(k, "host") {
+			httpReq.Host = v
+		} else {
+			httpReq.Header.Set(k, v)
+		}
+	}
+
+	insecureSkipVerify := true
+	if req.VerifySSL != nil {
+		insecureSkipVerify = !*req.VerifySSL
+	}
+
+	tr := &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureSkipVerify},
+	}
+	if strings.TrimSpace(req.ProxyURL) != "" {
+		if parsedProxy, err := url.Parse(strings.TrimSpace(req.ProxyURL)); err == nil {
+			tr.Proxy = http.ProxyURL(parsedProxy)
+		}
+	}
+
+	client := &http.Client{
+		Transport: tr,
+		Timeout:   timeout,
+	}
+	if req.FollowRedirects != nil && !*req.FollowRedirects {
+		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+	}
+
+	startTime := time.Now()
+	resp, err := client.Do(httpReq)
+	elapsedMs := time.Since(startTime).Milliseconds()
+
+	if err != nil {
+		return &domain.HttpResponsePayload{
+			Status:     0,
+			StatusText: "Network Error",
+			TimeMs:     elapsedMs,
+			SizeBytes:  0,
+			Headers:    map[string]string{},
+			Cookies:    map[string]string{},
+			Body:       err.Error(),
+		}, nil
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		bodyBytes = []byte(fmt.Sprintf("Failed to read response body: %v", err))
+	}
+
+	resHeaders := make(map[string]string)
+	for k, vals := range resp.Header {
+		if strings.EqualFold(k, "set-cookie") {
+			resHeaders[k] = strings.Join(vals, "\n")
+		} else {
+			resHeaders[k] = strings.Join(vals, ", ")
+		}
+	}
+
+	resCookies := make(map[string]string)
+	for _, c := range resp.Cookies() {
+		resCookies[c.Name] = c.Value
+	}
+
+	statusText := http.StatusText(resp.StatusCode)
+	if statusText == "" {
+		statusText = strings.TrimSpace(strings.TrimPrefix(resp.Status, fmt.Sprintf("%d", resp.StatusCode)))
+	}
+	if statusText == "" {
+		statusText = "OK"
+	}
+
+	return &domain.HttpResponsePayload{
+		Status:     resp.StatusCode,
+		StatusText: statusText,
+		TimeMs:     elapsedMs,
+		SizeBytes:  int64(len(bodyBytes)),
+		Headers:    resHeaders,
+		Cookies:    resCookies,
+		Body:       string(bodyBytes),
+	}, nil
+}
+
+// SendHttpRequest is an alias for ExecuteHttpRequest
+func (a *App) SendHttpRequest(req domain.HttpRequestPayload) (*domain.HttpResponsePayload, error) {
+	return a.ExecuteHttpRequest(req)
+}
+
+// StartMockServer starts a local HTTP mock server matching endpoints of a project
+func (a *App) StartMockServer(projectID string, port int) error {
+	a.mockMu.Lock()
+	defer a.mockMu.Unlock()
+
+	if a.mockServer != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		_ = a.mockServer.Shutdown(ctx)
+		cancel()
+		a.mockServer = nil
+	}
+
+	if port <= 0 {
+		port = 9999
+	}
+
+	// Fetch current project requests
+	reqs, err := a.GetRequests(projectID)
+	if err != nil {
+		return fmt.Errorf("failed to load project requests: %w", err)
+	}
+
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Set permissive CORS headers for local testing
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD")
+		w.Header().Set("Access-Control-Allow-Headers", "*")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		reqPath := r.URL.Path
+
+		// Match against project requests
+		for _, req := range reqs {
+			if req == nil {
+				continue
+			}
+
+			var reqCfg struct {
+				Method      string `json:"method"`
+				URL         string `json:"url"`
+				BodyContent string `json:"bodyContent"`
+				Body        struct {
+					Raw  string `json:"raw"`
+					JSON string `json:"json"`
+				} `json:"body"`
+			}
+			if req.Config != "" {
+				_ = json.Unmarshal([]byte(req.Config), &reqCfg)
+			}
+
+			expectedMethod := strings.ToUpper(reqCfg.Method)
+			if expectedMethod != "" && expectedMethod != r.Method {
+				continue
+			}
+
+			targetURL := reqCfg.URL
+			if targetURL == "" {
+				targetURL = "/"
+			}
+
+			// Parse stored request URL to match path
+			parsedUrl, err := url.Parse(targetURL)
+			matchPath := targetURL
+			if err == nil && parsedUrl.Path != "" {
+				matchPath = parsedUrl.Path
+			} else {
+				// Strip scheme and host if present
+				if idx := strings.Index(matchPath, "://"); idx != -1 {
+					matchPath = matchPath[idx+3:]
+					if slashIdx := strings.Index(matchPath, "/"); slashIdx != -1 {
+						matchPath = matchPath[slashIdx:]
+					}
+				}
+			}
+
+			// Clean query strings
+			if qIdx := strings.Index(matchPath, "?"); qIdx != -1 {
+				matchPath = matchPath[:qIdx]
+			}
+
+			// Simple path matching: exact or prefix
+			if matchPath == reqPath || strings.TrimSuffix(matchPath, "/") == strings.TrimSuffix(reqPath, "/") {
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("X-Koda-API-Mock", "true")
+				w.Header().Set("X-Koda-API-Endpoint", req.Name)
+				w.WriteHeader(http.StatusOK)
+
+				respBody := reqCfg.BodyContent
+				if respBody == "" {
+					respBody = reqCfg.Body.JSON
+				}
+				if respBody == "" {
+					respBody = reqCfg.Body.Raw
+				}
+				if respBody == "" {
+					respBody = fmt.Sprintf(`{"status":"success","mock":true,"endpoint":"%s","method":"%s","path":"%s"}`, req.Name, reqCfg.Method, reqPath)
+				}
+				w.Write([]byte(respBody))
+				return
+			}
+		}
+
+		// Fallback: No matching endpoint
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Koda-API-Mock", "fallback")
+		w.WriteHeader(http.StatusNotFound)
+		w.Write([]byte(fmt.Sprintf(`{"error":"Not Found","message":"No matching mock endpoint for %s %s"}`, r.Method, reqPath)))
+	})
+
+	srv := &http.Server{
+		Addr:    fmt.Sprintf("127.0.0.1:%d", port),
+		Handler: handler,
+	}
+
+	a.mockServer = srv
+	a.mockServerPort = port
+	a.mockProjectID = projectID
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("Mock server error: %v\n", err)
+		}
+	}()
+
+	return nil
+}
+
+// StopMockServer stops the running local mock server
+func (a *App) StopMockServer() error {
+	a.mockMu.Lock()
+	defer a.mockMu.Unlock()
+
+	if a.mockServer == nil {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	err := a.mockServer.Shutdown(ctx)
+	a.mockServer = nil
+	a.mockServerPort = 0
+	a.mockProjectID = ""
+	return err
+}
+
+// GetMockServerStatus returns the status of the local HTTP mock server
+func (a *App) GetMockServerStatus() (map[string]interface{}, error) {
+	a.mockMu.Lock()
+	defer a.mockMu.Unlock()
+
+	running := a.mockServer != nil
+	return map[string]interface{}{
+		"running":    running,
+		"port":       a.mockServerPort,
+		"project_id": a.mockProjectID,
+	}, nil
+}

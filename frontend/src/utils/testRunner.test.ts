@@ -1,0 +1,119 @@
+import { describe, it, expect } from 'vitest';
+import { runTestScript } from './testRunner';
+import { Environment } from '../types/request';
+
+describe('runTestScript', () => {
+  const mockEnv: Environment = {
+    id: 'env-1',
+    name: 'Production',
+    color: '#10b981',
+    variables: [
+      { id: 'v-1', key: 'base_url', value: 'https://api.example.com', enabled: true },
+      { id: 'v-2', key: 'token', value: 'old_secret_token', enabled: true },
+    ],
+  };
+
+  it('runs status code and json body assertions', () => {
+    const script = `
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Checks JSON property", function () {
+        var data = pm.response.json();
+        pm.expect(data.user.name).to.equal("Alice");
+        pm.expect(data.user.roles).to.include("admin");
+      });
+    `;
+
+    const res = {
+      status: 200,
+      body: JSON.stringify({ user: { name: 'Alice', roles: ['admin', 'editor'] } }),
+      headers: { 'content-type': 'application/json' },
+    };
+
+    const output = runTestScript(script, res, mockEnv);
+    expect(output.totalCount).toBe(2);
+    expect(output.passedCount).toBe(2);
+    expect(output.results[0].passed).toBe(true);
+    expect(output.results[1].passed).toBe(true);
+  });
+
+  it('allows accessing and mutating environment variables with pm.environment.get and pm.environment.set', () => {
+    const script = `
+      pm.test("Read and write env vars", function () {
+        var prevToken = pm.environment.get("token");
+        pm.expect(prevToken).to.equal("old_secret_token");
+
+        var data = pm.response.json();
+        pm.environment.set("token", data.new_token);
+        pm.environment.set("user_id", data.id);
+      });
+    `;
+
+    const res = {
+      status: 200,
+      body: JSON.stringify({ new_token: 'new_jwt_123', id: 42 }),
+      headers: {},
+    };
+
+    const output = runTestScript(script, res, mockEnv);
+    expect(output.passedCount).toBe(1);
+    expect(output.updatedVariables).toBeDefined();
+
+    const tokenVar = output.updatedVariables?.find((v) => v.key === 'token');
+    const userIdVar = output.updatedVariables?.find((v) => v.key === 'user_id');
+    expect(tokenVar?.value).toBe('new_jwt_123');
+    expect(userIdVar?.value).toBe('42');
+  });
+
+  it('supports ph syntax for assertions, response helpers, and environment variables', () => {
+    const script = `
+      ph.test("Status code is 200 via ph", function () {
+        ph.response.to.have.status(200);
+      });
+      ph.test("Read and write env vars via ph", function () {
+        var prevBase = ph.environment.get("base_url");
+        ph.expect(prevBase).to.equal("https://api.example.com");
+
+        var data = ph.response.json();
+        ph.expect(data.user.name).to.equal("Alice");
+        ph.environment.set("auth_token", "ph_jwt_999");
+      });
+    `;
+
+    const res = {
+      status: 200,
+      body: JSON.stringify({ user: { name: 'Alice', roles: ['admin'] } }),
+      headers: { 'content-type': 'application/json' },
+    };
+
+    const output = runTestScript(script, res, mockEnv);
+    expect(output.totalCount).toBe(2);
+    expect(output.passedCount).toBe(2);
+    expect(output.results[0].passed).toBe(true);
+    expect(output.results[1].passed).toBe(true);
+
+    const authVar = output.updatedVariables?.find((v) => v.key === 'auth_token');
+    expect(authVar?.value).toBe('ph_jwt_999');
+  });
+
+  it('correctly catches and reports failed assertions', () => {
+    const script = `
+      ph.test("Should fail status check", function () {
+        ph.response.to.have.status(200);
+      });
+    `;
+
+    const res = {
+      status: 404,
+      body: 'Not Found',
+      headers: {},
+    };
+
+    const output = runTestScript(script, res, mockEnv);
+    expect(output.totalCount).toBe(1);
+    expect(output.passedCount).toBe(0);
+    expect(output.results[0].passed).toBe(false);
+    expect(output.results[0].error).toContain('404');
+  });
+});
