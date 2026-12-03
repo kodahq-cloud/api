@@ -159,9 +159,9 @@ export function parsePostmanCollection(
 }
 
 /**
- * Parse Koda API Backup JSON (.koda.json / .pihub.json) into Koda API Folders and Requests
+ * Parse Koda API Backup JSON (.koda.json) into Koda API Folders and Requests
  */
-export function parsePihubCollection(
+export function parseKodaCollection(
   jsonContent: string | object,
   projectId: string
 ): { projectName: string; folders: ApiFolder[]; requests: ApiRequestItem[]; environments: Environment[] } {
@@ -239,13 +239,13 @@ export function parsePihubCollection(
 }
 
 /**
- * Universal collection parser for Postman (v2.0, v2.1), Koda API (.koda.json / .pihub.json), and OpenAPI 3.x / Swagger 2.0
+ * Universal collection parser for Postman (v2.0, v2.1), Koda API (.koda.json), and OpenAPI 3.x / Swagger 2.0
  */
 export function parseAnyCollection(
   jsonContent: string | object,
   projectId: string
 ): {
-  format: 'postman' | 'pihub' | 'openapi';
+  format: 'postman' | 'koda' | 'openapi';
   projectName: string;
   folders: ApiFolder[];
   requests: ApiRequestItem[];
@@ -273,11 +273,11 @@ export function parseAnyCollection(
     throw new Error('Invalid collection file.');
   }
 
-  // Check if PiHub format
+  // Check if Koda API format
   if (Array.isArray(data.folders) || Array.isArray(data.requests) || (data.version && data.project)) {
-    const result = parsePihubCollection(data, projectId);
+    const result = parseKodaCollection(data, projectId);
     return {
-      format: 'pihub',
+      format: 'koda',
       ...result,
       environment: result.environments[0],
     };

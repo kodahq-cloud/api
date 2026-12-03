@@ -17,7 +17,7 @@ import (
 	"app/internal/infrastructure/database"
 	"app/internal/infrastructure/security"
 	"app/internal/ports"
-	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -715,7 +715,7 @@ func (s *auth) getAllCandidatePrivateKeys(ctx context.Context) []string {
 		}
 	}
 
-	// 2. All private keys stored in ~/.pihub/keys/
+	// 2. All private keys stored in the local keys directory
 	if s.keyManager != nil {
 		if diskKeys, err := s.keyManager.GetAllPrivateKeys(); err == nil {
 			for _, k := range diskKeys {

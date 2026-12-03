@@ -271,9 +271,9 @@ export function parseOpenApi(
 
       // Format URL with {{baseUrl}}
       const cleanPath = pathKey.startsWith('/') ? pathKey : `/${pathKey}`;
-      // Replace {param} with :param in PiHub path format
-      const pihubPath = cleanPath.replace(/\{([^}]+)\}/g, ':$1');
-      const url = `{{baseUrl}}${pihubPath}`;
+      // Replace {param} with :param in Koda API path format
+      const kodaPath = cleanPath.replace(/\{([^}]+)\}/g, ':$1');
+      const url = `{{baseUrl}}${kodaPath}`;
 
       // Extract Parameters (query, path, headers)
       const allParams = [...(pathItem.parameters || []), ...(op.parameters || [])];

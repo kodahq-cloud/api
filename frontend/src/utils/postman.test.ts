@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePostmanCollection, parsePihubCollection, parseAnyCollection, exportToPostmanCollection, parseCurlCommand } from './postman';
+import { parsePostmanCollection, parseKodaCollection, parseAnyCollection, exportToPostmanCollection, parseCurlCommand } from './postman';
 import { ApiFolder, ApiRequestItem } from '../types/request';
 
 describe('Postman & cURL Utilities', () => {
@@ -169,13 +169,13 @@ describe('Postman & cURL Utilities', () => {
     });
 
     it('parses cURL with Basic Auth, query parameters, and path variables', () => {
-      const curl = `curl -u "admin:secret123" "https://api.example.com/items/:itemId?q=pihub&limit=10"`;
+      const curl = `curl -u "admin:secret123" "https://api.example.com/items/:itemId?q=koda&limit=10"`;
 
       const req = parseCurlCommand(curl, 'proj-1');
 
       expect(req.method).toBe('GET');
-      expect(req.url).toBe('https://api.example.com/items/:itemId?q=pihub&limit=10');
-      expect(req.params.some((p) => p.key === 'q' && p.value === 'pihub')).toBe(true);
+      expect(req.url).toBe('https://api.example.com/items/:itemId?q=koda&limit=10');
+      expect(req.params.some((p) => p.key === 'q' && p.value === 'koda')).toBe(true);
       expect(req.params.some((p) => p.key === 'limit' && p.value === '10')).toBe(true);
       expect(req.pathParams).toHaveLength(1);
       expect(req.pathParams![0].key).toBe('itemId');
@@ -199,13 +199,13 @@ describe('Postman & cURL Utilities', () => {
     });
   });
 
-  describe('parsePihubCollection & parseAnyCollection', () => {
-    it('parses native PiHub backup file (.pihub.json)', () => {
-      const pihubJson = {
+  describe('parseKodaCollection & parseAnyCollection', () => {
+    it('parses native Koda API backup file (.koda.json)', () => {
+      const kodaJson = {
         version: '1.0',
         exportedAt: '2026-09-03T10:00:00.000Z',
         project: {
-          name: 'My PiHub Project',
+          name: 'My Koda API Project',
         },
         folders: [
           { id: 'old-f1', name: 'Users Folder', parent_id: '', sort: 0 },
@@ -216,7 +216,7 @@ describe('Postman & cURL Utilities', () => {
             id: 'old-r1',
             name: 'Get Users',
             method: 'GET',
-            url: 'https://api.pihub.dev/users',
+            url: 'https://api.kodahq.cloud/users',
             folder_id: 'old-f1',
             protocol: 'rest',
           },
@@ -224,7 +224,7 @@ describe('Postman & cURL Utilities', () => {
             id: 'old-r2',
             name: 'Root Health',
             method: 'GET',
-            url: 'https://api.pihub.dev/health',
+            url: 'https://api.kodahq.cloud/health',
             protocol: 'rest',
           },
         ],
@@ -240,9 +240,9 @@ describe('Postman & cURL Utilities', () => {
         ],
       };
 
-      const result = parsePihubCollection(pihubJson, 'proj-dest-100');
+      const result = parseKodaCollection(kodaJson, 'proj-dest-100');
 
-      expect(result.projectName).toBe('My PiHub Project');
+      expect(result.projectName).toBe('My Koda API Project');
       expect(result.folders).toHaveLength(2);
       expect(result.requests).toHaveLength(2);
       expect(result.environments).toHaveLength(1);
@@ -267,10 +267,10 @@ describe('Postman & cURL Utilities', () => {
       expect(healthReq.folder_id).toBeUndefined();
     });
 
-    it('parseAnyCollection auto-detects PiHub format vs Postman format', () => {
-      const pihubBackup = {
+    it('parseAnyCollection auto-detects Koda API format vs Postman format', () => {
+      const kodaBackup = {
         version: '1.0',
-        project: { name: 'Auto PiHub' },
+        project: { name: 'Auto Koda API' },
         folders: [{ id: 'f-1', name: 'Auth' }],
         requests: [{ id: 'r-1', name: 'Login', method: 'POST', url: 'https://api.com/login' }],
       };
@@ -279,10 +279,10 @@ describe('Postman & cURL Utilities', () => {
         item: [{ name: 'Test Req', request: { method: 'GET', url: 'https://api.com' } }],
       };
 
-      const parsedPihub = parseAnyCollection(pihubBackup, 'proj-1');
-      expect(parsedPihub.format).toBe('pihub');
-      expect(parsedPihub.projectName).toBe('Auto PiHub');
-      expect(parsedPihub.folders).toHaveLength(1);
+      const parsedKoda = parseAnyCollection(kodaBackup, 'proj-1');
+      expect(parsedKoda.format).toBe('koda');
+      expect(parsedKoda.projectName).toBe('Auto Koda API');
+      expect(parsedKoda.folders).toHaveLength(1);
 
       const parsedPostman = parseAnyCollection(postmanBackup, 'proj-1');
       expect(parsedPostman.format).toBe('postman');

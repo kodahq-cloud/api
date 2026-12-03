@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"app/internal/domain"
-	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
 

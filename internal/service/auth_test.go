@@ -10,7 +10,7 @@ import (
 	"app/internal/domain"
 	"app/internal/infrastructure/security"
 	"app/internal/service"
-	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
 
@@ -2375,7 +2375,7 @@ func TestAuth_TransparentRetryOnTokenExpired(t *testing.T) {
 	ctx := context.Background()
 	testUser := &domain.User{
 		ID:        "user-1",
-		Email:     "retry@pihub.dev",
+		Email:     "retry@kodaapi.dev",
 		Name:      "Retry User",
 		CreatedAt: "2026-01-01T00:00:00Z",
 	}
@@ -2572,7 +2572,7 @@ func TestAuth_GetRequests_EmptyLocal_FallbackPull(t *testing.T) {
 	syncLatestRepo := newMockSyncLatestRepo()
 	sessionStore := &mockSessionStore{
 		accessToken: "valid-session-token",
-		user:        &domain.User{ID: "usr-1", Email: "test@pihub.com"},
+		user:        &domain.User{ID: "usr-1", Email: "test@kodaapi.com"},
 	}
 
 

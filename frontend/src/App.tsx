@@ -48,7 +48,7 @@ export const App: React.FC = () => {
           if (user.language) {
             setLanguage(user.language as Language);
           }
-          const storedTheme = localStorage.getItem('koda_api_theme') || localStorage.getItem('pihub_theme');
+          const storedTheme = localStorage.getItem('koda_api_theme');
           if (user.theme && (!storedTheme || (!user.is_guest && user.theme !== 'system'))) {
             applyTheme(user.theme as ThemeMode);
           }
@@ -122,7 +122,7 @@ export const App: React.FC = () => {
             if (user?.language) {
               setLanguage(user.language as Language);
             }
-            const storedTheme = localStorage.getItem('koda_api_theme') || localStorage.getItem('pihub_theme');
+            const storedTheme = localStorage.getItem('koda_api_theme');
             if (user?.theme && (!storedTheme || (!user?.is_guest && user.theme !== 'system'))) {
               applyTheme(user.theme as ThemeMode);
             }

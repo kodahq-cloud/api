@@ -21,7 +21,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
   onClose,
 }) => {
   const { t } = useI18n();
-  const [format, setFormat] = useState<'postman' | 'pihub'>('postman');
+  const [format, setFormat] = useState<'postman' | 'koda'>('postman');
   const [includeEnvironments, setIncludeEnvironments] = useState(true);
 
   if (!isOpen) return null;
@@ -108,16 +108,16 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
 
               <button
                 type="button"
-                onClick={() => setFormat('pihub')}
+                onClick={() => setFormat('koda')}
                 className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
-                  format === 'pihub'
+                  format === 'koda'
                     ? 'border-primary bg-primary/10 text-primary font-bold shadow-xs'
                     : 'border-outline-variant hover:border-outline bg-surface-container-lowest text-on-surface'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs">Koda API Backup</span>
-                  {format === 'pihub' && (
+                  {format === 'koda' && (
                     <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
                   )}
                 </div>
@@ -129,7 +129,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
           </div>
 
           {/* Options */}
-          {format === 'pihub' && environments.length > 0 && (
+          {format === 'koda' && environments.length > 0 && (
             <label className="flex items-center gap-2 text-on-surface cursor-pointer pt-1">
               <input
                 type="checkbox"
@@ -152,7 +152,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               <div className="font-bold text-sm text-emerald-500">{requests.length}</div>
               <div className="text-[10px] text-on-surface-variant">Requests</div>
             </div>
-            {format === 'pihub' && (
+            {format === 'koda' && (
               <>
                 <div className="h-6 border-r border-outline-variant/60" />
                 <div className="text-center">

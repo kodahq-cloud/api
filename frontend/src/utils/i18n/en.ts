@@ -76,7 +76,7 @@ export const en: Record<string, string> = {
   'settings.updatePassword': 'Update Password',
   'settings.verified': 'Verified',
   'settings.unverified': 'Unverified',
-  'settings.aboutPiHub': 'About Koda API',
+  'settings.aboutKodaApi': 'About Koda API',
   'settings.desktopApp': 'Koda API Desktop',
   'settings.applicationDetails': 'Application Details',
   'settings.sessions': 'Sessions',

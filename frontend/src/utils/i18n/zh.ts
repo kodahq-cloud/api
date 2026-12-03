@@ -76,7 +76,7 @@ export const zh: Record<string, string> = {
   'settings.updatePassword': '更新密码',
   'settings.verified': '已验证',
   'settings.unverified': '未验证',
-  'settings.aboutPiHub': '关于 Koda API',
+  'settings.aboutKodaApi': '关于 Koda API',
   'settings.desktopApp': 'Koda API 桌面客户端',
   'settings.applicationDetails': '应用程序详情',
   'settings.sessions': '会话',

@@ -76,7 +76,7 @@ export const ja: Record<string, string> = {
   'settings.updatePassword': 'パスワードを更新',
   'settings.verified': '認証済み',
   'settings.unverified': '未認証',
-  'settings.aboutPiHub': 'Koda APIについて',
+  'settings.aboutKodaApi': 'Koda APIについて',
   'settings.desktopApp': 'Koda API デスクトップ',
   'settings.applicationDetails': 'アプリケーション詳細',
   'settings.sessions': 'セッション',

@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
-	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
 type releaseGRPCClient struct {

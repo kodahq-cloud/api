@@ -18,7 +18,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	pb "github.com/kodahq-cloud/api-proto/gen/go/pihub/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
 type grpcClient struct {

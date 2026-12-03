@@ -76,7 +76,7 @@ export const id: Record<string, string> = {
   'settings.updatePassword': 'Perbarui Kata Sandi',
   'settings.verified': 'Terverifikasi',
   'settings.unverified': 'Belum Terverifikasi',
-  'settings.aboutPiHub': 'Tentang Koda API',
+  'settings.aboutKodaApi': 'Tentang Koda API',
   'settings.desktopApp': 'Koda API Desktop',
   'settings.applicationDetails': 'Detail Aplikasi',
   'settings.sessions': 'Sesi',

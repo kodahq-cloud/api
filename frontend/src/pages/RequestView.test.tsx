@@ -420,12 +420,12 @@ describe('RequestView Component', () => {
     // Click to switch to horizontal / side-by-side
     fireEvent.click(toggleBtn);
     expect(toggleBtn).toHaveTextContent('splitscreen_top');
-    expect(localStorage.getItem('pihub_request_layout')).toBe('horizontal');
+    expect(localStorage.getItem('koda_api_request_layout')).toBe('horizontal');
 
     // Click back to vertical
     fireEvent.click(toggleBtn);
     expect(toggleBtn).toHaveTextContent('splitscreen_left');
-    expect(localStorage.getItem('pihub_request_layout')).toBe('vertical');
+    expect(localStorage.getItem('koda_api_request_layout')).toBe('vertical');
   });
 
 
@@ -457,7 +457,7 @@ describe('RequestView Component', () => {
 
     // Double click to reset split ratio
     fireEvent.doubleClick(splitter);
-    expect(localStorage.getItem('pihub_split_ratio_v')).toBe('50');
+    expect(localStorage.getItem('koda_api_split_ratio_v')).toBe('50');
   });
 
   it('clicking add button opens dropdown and allows creating Folder, REST, GraphQL, gRPC, and WebSocket items', async () => {
@@ -820,8 +820,8 @@ describe('RequestView Component', () => {
   });
 
   it('restores last active request and open tabs from localStorage on startup', async () => {
-    localStorage.setItem('pihub_open_tabs_proj-1', JSON.stringify(['req-get-profile']));
-    localStorage.setItem('pihub_active_req_proj-1', 'req-get-profile');
+    localStorage.setItem('koda_api_open_tabs_proj-1', JSON.stringify(['req-get-profile']));
+    localStorage.setItem('koda_api_active_req_proj-1', 'req-get-profile');
 
     render(
       <RequestView
@@ -1307,7 +1307,7 @@ describe('RequestView Component', () => {
 
     // Test double-click reset
     fireEvent.doubleClick(splitter);
-    expect(localStorage.getItem('pihub_sidebar_width')).toBe('22');
+    expect(localStorage.getItem('koda_api_sidebar_width')).toBe('22');
   });
 
   it('handles Ctrl+Enter shortcut to execute the active request', async () => {
@@ -1338,12 +1338,12 @@ describe('RequestView Component', () => {
 
     // Sidebar and splitter should now be collapsed (not rendered)
     expect(screen.queryByTestId('sidebar-splitter')).not.toBeInTheDocument();
-    expect(localStorage.getItem('pihub_sidebar_collapsed')).toBe('true');
+    expect(localStorage.getItem('koda_api_sidebar_collapsed')).toBe('true');
 
     // Clicking again should expand sidebar
     fireEvent.click(toggleBtn);
     expect(screen.getByTestId('sidebar-splitter')).toBeInTheDocument();
-    expect(localStorage.getItem('pihub_sidebar_collapsed')).toBe('false');
+    expect(localStorage.getItem('koda_api_sidebar_collapsed')).toBe('false');
   });
 
   it('renders request history button on response pane and opens history dropdown', async () => {
@@ -1374,13 +1374,13 @@ describe('RequestView Component', () => {
 
     // Verify localStorage has expanded folders saved for proj-1
     await waitFor(() => {
-      const savedFolders = localStorage.getItem('pihub_expanded_folders_proj-1');
+      const savedFolders = localStorage.getItem('koda_api_expanded_folders_proj-1');
       expect(savedFolders).toBeTruthy();
       expect(JSON.parse(savedFolders!)['folder-users']).toBe(true);
     });
 
     // Verify open tabs saved for proj-1
-    const savedTabs = localStorage.getItem('pihub_open_tabs_proj-1');
+    const savedTabs = localStorage.getItem('koda_api_open_tabs_proj-1');
     expect(savedTabs).toBeTruthy();
     expect(JSON.parse(savedTabs!)).toContain('req-get-profile');
 

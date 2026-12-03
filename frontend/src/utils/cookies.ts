@@ -5,7 +5,7 @@ import { useUserStore } from '../stores/userStore';
 export const getProjectCookiesStorageKey = (projId?: string) => {
   const userId = useUserStore.getState().user?.id;
   const userPrefix = userId ? `${userId}_` : '';
-  return `pihub_cookies_${userPrefix}${projId || 'default'}`;
+  return `koda_api_cookies_${userPrefix}${projId || 'default'}`;
 };
 
 /**

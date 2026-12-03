@@ -190,7 +190,7 @@ describe('Workspace Component', () => {
   });
 
   it('restores last opened workspace from storage on startup', async () => {
-    localStorage.setItem('pihub_last_ws_usr-1', 'ws-2');
+    localStorage.setItem('koda_api_last_ws_usr-1', 'ws-2');
 
     render(<Workspace user={mockUser} onLogout={vi.fn()} />);
 
@@ -198,7 +198,7 @@ describe('Workspace Component', () => {
       expect(screen.getAllByText('Beta Workspace').length).toBeGreaterThan(0);
     });
 
-    localStorage.removeItem('pihub_last_ws_usr-1');
+    localStorage.removeItem('koda_api_last_ws_usr-1');
   });
 
   it('opens Request view when clicking on a project and returns to projects on back', async () => {

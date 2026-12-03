@@ -74,9 +74,9 @@ const getUserKeyPrefix = () => {
   return userId ? `${userId}_` : '';
 };
 
-const getRequestTabsStorageKey = (projId?: string) => `pihub_open_tabs_${getUserKeyPrefix()}${projId || 'default'}`;
-const getActiveRequestStorageKey = (projId?: string) => `pihub_active_req_${getUserKeyPrefix()}${projId || 'default'}`;
-const getDraftRequestsStorageKey = (projId?: string) => `pihub_draft_requests_${getUserKeyPrefix()}${projId || 'default'}`;
+const getRequestTabsStorageKey = (projId?: string) => `koda_api_open_tabs_${getUserKeyPrefix()}${projId || 'default'}`;
+const getActiveRequestStorageKey = (projId?: string) => `koda_api_active_req_${getUserKeyPrefix()}${projId || 'default'}`;
+const getDraftRequestsStorageKey = (projId?: string) => `koda_api_draft_requests_${getUserKeyPrefix()}${projId || 'default'}`;
 
 export const buildSaveRequestPayload = (req: ApiRequestItem, projectId?: string): any => {
   const configObj = {
@@ -136,14 +136,14 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   // Layout Splitter State (Default to vertical: Request on top, Response at bottom)
   const [layout, setLayout] = useState<'horizontal' | 'vertical'>(() => {
-    const key = `pihub_request_layout_${getUserKeyPrefix()}`.replace(/_$/, '');
+    const key = `koda_api_request_layout_${getUserKeyPrefix()}`.replace(/_$/, '');
     return (localStorage.getItem(key) as 'horizontal' | 'vertical') || 'vertical';
   });
   const [splitRatio, setSplitRatio] = useState<number>(() => {
-    const layoutKey = `pihub_request_layout_${getUserKeyPrefix()}`.replace(/_$/, '');
+    const layoutKey = `koda_api_request_layout_${getUserKeyPrefix()}`.replace(/_$/, '');
     const currentLayout = (localStorage.getItem(layoutKey) as 'horizontal' | 'vertical') || 'vertical';
     const ratioKey =
-      (currentLayout === 'horizontal' ? 'pihub_split_ratio_h' : 'pihub_split_ratio_v') +
+      (currentLayout === 'horizontal' ? 'koda_api_split_ratio_h' : 'koda_api_split_ratio_v') +
       (getUserKeyPrefix() ? `_${getUserKeyPrefix().slice(0, -1)}` : '');
     return Number(localStorage.getItem(ratioKey)) || 50;
   });
@@ -151,21 +151,21 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   // Sidebar Resizing & Collapse State
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    const key = `pihub_sidebar_width_${getUserKeyPrefix()}`.replace(/_$/, '');
+    const key = `koda_api_sidebar_width_${getUserKeyPrefix()}`.replace(/_$/, '');
     const saved = Number(localStorage.getItem(key));
     if (saved && saved >= 10 && saved <= 60) return saved;
     return 22;
   });
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    const key = `pihub_sidebar_collapsed_${getUserKeyPrefix()}`.replace(/_$/, '');
+    const key = `koda_api_sidebar_collapsed_${getUserKeyPrefix()}`.replace(/_$/, '');
     return localStorage.getItem(key) === 'true';
   });
 
   const handleToggleSidebar = () => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
-      const key = `pihub_sidebar_collapsed_${getUserKeyPrefix()}`.replace(/_$/, '');
+      const key = `koda_api_sidebar_collapsed_${getUserKeyPrefix()}`.replace(/_$/, '');
       localStorage.setItem(key, String(next));
       return next;
     });
@@ -1179,8 +1179,8 @@ export const RequestView: React.FC<RequestViewProps> = ({
     const nextLayout = layout === 'horizontal' ? 'vertical' : 'horizontal';
     setLayout(nextLayout);
     const suffix = getUserKeyPrefix() ? `_${getUserKeyPrefix().slice(0, -1)}` : '';
-    localStorage.setItem(`pihub_request_layout${suffix}`, nextLayout);
-    const ratioKey = (nextLayout === 'horizontal' ? 'pihub_split_ratio_h' : 'pihub_split_ratio_v') + suffix;
+    localStorage.setItem(`koda_api_request_layout${suffix}`, nextLayout);
+    const ratioKey = (nextLayout === 'horizontal' ? 'koda_api_split_ratio_h' : 'koda_api_split_ratio_v') + suffix;
     setSplitRatio(Number(localStorage.getItem(ratioKey)) || 50);
   };
 
@@ -1193,7 +1193,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
       const ratio = Math.max(10, Math.min(60, (moveEvt.clientX / window.innerWidth) * 100));
       setSidebarWidth(ratio);
       const suffix = getUserKeyPrefix() ? `_${getUserKeyPrefix().slice(0, -1)}` : '';
-      localStorage.setItem(`pihub_sidebar_width${suffix}`, ratio.toString());
+      localStorage.setItem(`koda_api_sidebar_width${suffix}`, ratio.toString());
     };
 
     const onMouseUp = () => {
@@ -1209,7 +1209,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
   const handleResetSidebarWidth = () => {
     setSidebarWidth(22);
     const suffix = getUserKeyPrefix() ? `_${getUserKeyPrefix().slice(0, -1)}` : '';
-    localStorage.setItem(`pihub_sidebar_width${suffix}`, '22');
+    localStorage.setItem(`koda_api_sidebar_width${suffix}`, '22');
   };
 
   // Splitter Drag Resizing (Horizontal / Vertical)
@@ -1225,7 +1225,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
       const ratio = Math.max(20, Math.min(80, (currentPos / startDim) * 100));
       setSplitRatio(ratio);
       const suffix = getUserKeyPrefix() ? `_${getUserKeyPrefix().slice(0, -1)}` : '';
-      localStorage.setItem((isH ? 'pihub_split_ratio_h' : 'pihub_split_ratio_v') + suffix, ratio.toString());
+      localStorage.setItem((isH ? 'koda_api_split_ratio_h' : 'koda_api_split_ratio_v') + suffix, ratio.toString());
     };
 
     const onMouseUp = () => {
@@ -1241,7 +1241,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
   const handleResetSplitRatio = () => {
     setSplitRatio(50);
     const suffix = getUserKeyPrefix() ? `_${getUserKeyPrefix().slice(0, -1)}` : '';
-    localStorage.setItem((layout === 'horizontal' ? 'pihub_split_ratio_h' : 'pihub_split_ratio_v') + suffix, '50');
+    localStorage.setItem((layout === 'horizontal' ? 'koda_api_split_ratio_h' : 'koda_api_split_ratio_v') + suffix, '50');
   };
 
   // Clear All History
@@ -1354,7 +1354,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
           setActiveRailTab(tab);
           if (isSidebarCollapsed) {
             setIsSidebarCollapsed(false);
-            localStorage.setItem('pihub_sidebar_collapsed', 'false');
+            localStorage.setItem('koda_api_sidebar_collapsed', 'false');
           }
         }}
         onBackHome={onBack || (() => { })}

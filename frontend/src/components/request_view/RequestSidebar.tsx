@@ -90,7 +90,7 @@ export const RequestSidebar: React.FC<RequestSidebarProps> = ({
 const getExpandedFoldersStorageKey = (projId?: string) => {
   const userId = useUserStore.getState().user?.id;
   const userPrefix = userId ? `${userId}_` : '';
-  return `pihub_expanded_folders_${userPrefix}${projId || 'default'}`;
+  return `koda_api_expanded_folders_${userPrefix}${projId || 'default'}`;
 };
 
   const { t } = useI18n();

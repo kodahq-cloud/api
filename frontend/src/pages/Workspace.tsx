@@ -41,39 +41,39 @@ export type { LocalWorkspace, LocalProject, WorkspaceProps };
 // Cookie & Storage helpers for last active workspace, project, and tab
 const getWorkspaceCookie = (userId?: string): string | null => {
   if (userId) {
-    const cookieName = `pihub_last_ws_${userId}`;
+    const cookieName = `koda_api_last_ws_${userId}`;
     const match = document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)'));
     if (match) return decodeURIComponent(match[2]);
     const stored = localStorage.getItem(cookieName);
     if (stored) return stored;
   }
-  return localStorage.getItem('pihub_last_ws');
+  return localStorage.getItem('koda_api_last_ws');
 };
 
 const setWorkspaceCookie = (userId: string | undefined, workspaceId: string) => {
   if (!workspaceId) {
     if (userId) {
-      const cookieName = `pihub_last_ws_${userId}`;
+      const cookieName = `koda_api_last_ws_${userId}`;
       document.cookie = `${cookieName}=; path=/; max-age=0; SameSite=Lax`;
       localStorage.removeItem(cookieName);
     }
-    localStorage.removeItem('pihub_last_ws');
+    localStorage.removeItem('koda_api_last_ws');
     return;
   }
   if (userId) {
-    const cookieName = `pihub_last_ws_${userId}`;
+    const cookieName = `koda_api_last_ws_${userId}`;
     document.cookie = `${cookieName}=${encodeURIComponent(workspaceId)}; path=/; max-age=31536000; SameSite=Lax`;
     localStorage.setItem(cookieName, workspaceId);
   }
-  localStorage.setItem('pihub_last_ws', workspaceId);
+  localStorage.setItem('koda_api_last_ws', workspaceId);
 };
 
 const getProjectStorageKey = (userId?: string, wsId?: string) => {
-  return `pihub_last_project_${userId || 'default'}_${wsId || 'default'}`;
+  return `koda_api_last_project_${userId || 'default'}_${wsId || 'default'}`;
 };
 
 const getTabStorageKey = (userId?: string) => {
-  return `pihub_last_tab_${userId || 'default'}`;
+  return `koda_api_last_tab_${userId || 'default'}`;
 };
 
 export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, onUserUpdated }) => {

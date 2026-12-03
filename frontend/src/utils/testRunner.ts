@@ -679,7 +679,6 @@ export function runPreRequestScript(
   const pi = contextObj;
   const pm = contextObj;
   const ph = contextObj;
-  const pihub = contextObj;
 
   let executionError: string | undefined;
 
@@ -688,7 +687,6 @@ export function runPreRequestScript(
       'pi',
       'ph',
       'pm',
-      'pihub',
       'CryptoJS',
       'console',
       script
@@ -698,7 +696,7 @@ export function runPreRequestScript(
       warn: (...args: any[]) => logs.push('[WARN] ' + args.map((a) => String(a)).join(' ')),
       error: (...args: any[]) => logs.push('[ERROR] ' + args.map((a) => String(a)).join(' ')),
     };
-    executor(pi, ph, pm, pihub, contextObj.CryptoJS, mockConsole);
+    executor(pi, ph, pm, contextObj.CryptoJS, mockConsole);
     if (piRequest.url !== mutatedUrl) {
       mutatedUrl = piRequest.url;
     }
@@ -874,16 +872,15 @@ export function runTestScript(
 
   const pi = pm;
   const ph = pm;
-  const pihub = pm;
 
   try {
-    const executor = new Function('pi', 'ph', 'pm', 'pihub', 'CryptoJS', 'console', script);
+    const executor = new Function('pi', 'ph', 'pm', 'CryptoJS', 'console', script);
     const mockConsole = {
       log: (...args: any[]) => logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ')),
       warn: (...args: any[]) => logs.push('[WARN] ' + args.map((a) => String(a)).join(' ')),
       error: (...args: any[]) => logs.push('[ERROR] ' + args.map((a) => String(a)).join(' ')),
     };
-    executor(pi, ph, pm, pihub, pm.CryptoJS, mockConsole);
+    executor(pi, ph, pm, pm.CryptoJS, mockConsole);
   } catch (err: any) {
     results.push({
       name: 'Script Execution',

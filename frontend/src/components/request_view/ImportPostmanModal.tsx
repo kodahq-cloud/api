@@ -53,7 +53,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
   const [isFolderPickerOpen, setIsFolderPickerOpen] = useState<boolean>(false);
 
   const [preview, setPreview] = useState<{
-    format: 'postman' | 'pihub' | 'openapi';
+    format: 'postman' | 'koda' | 'openapi';
     collectionName: string;
     folders: ApiFolder[];
     requests: ApiRequestItem[];
@@ -287,7 +287,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
-              accept=".json,.koda.json,.pihub.json,.yaml,.yml,application/json,application/x-yaml,text/yaml"
+              accept=".json,.koda.json,.yaml,.yml,application/json,application/x-yaml,text/yaml"
               className="hidden"
             />
             <span className="material-symbols-outlined text-[36px] text-primary/80 mb-1.5">
@@ -297,7 +297,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               {fileName ? fileName : 'Click to upload or drag & drop collection/spec file'}
             </p>
             <p className="text-[11px] text-on-surface-variant mt-1">
-              Supports Postman (v2.0, v2.1), OpenAPI 3.x / Swagger 2.0 (JSON/YAML), and Koda API (.koda.json / .pihub.json)
+              Supports Postman (v2.0, v2.1), OpenAPI 3.x / Swagger 2.0 (JSON/YAML), and Koda API (.koda.json)
             </p>
           </div>
 
@@ -431,13 +431,13 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                   <span className="font-bold text-primary">{preview.collectionName}</span>
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                  preview.format === 'pihub'
+                  preview.format === 'koda'
                     ? 'bg-primary/10 text-primary border border-primary/20'
                     : preview.format === 'openapi'
                       ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
                       : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
                 }`}>
-                  {preview.format === 'pihub'
+                  {preview.format === 'koda'
                     ? 'Koda API Backup'
                     : preview.format === 'openapi'
                       ? 'OpenAPI / Swagger'
