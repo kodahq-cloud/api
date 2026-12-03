@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ApiFolder, ApiRequestItem } from '../../types/request';
+import { ApiFolder, ApiRequestItem, Environment } from '../../types/request';
 import { parseAnyCollection } from '../../utils/postman';
+import {
+  resolveImportTargets,
+  applyConflictResolutions,
+  ConflictResolution,
+  ImportConflictItem,
+} from '../../utils/importConflict';
 import { useI18n } from '../../utils/i18n';
 import { FolderPickerModal, getFolderPathString } from './FolderPickerModal';
 
@@ -14,12 +20,14 @@ interface ImportPostmanModalProps {
   isOpen: boolean;
   activeProjectId: string;
   folders?: ApiFolder[];
+  requests?: ApiRequestItem[];
   onClose: () => void;
   onImport: (
     folders: ApiFolder[],
     requests: ApiRequestItem[],
     collectionName: string,
-    targetOption?: ImportTargetOption
+    targetOption?: ImportTargetOption,
+    environments?: Environment[]
   ) => Promise<void>;
 }
 
@@ -27,6 +35,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
   isOpen,
   activeProjectId,
   folders = [],
+  requests = [],
   onClose,
   onImport,
 }) => {
@@ -48,7 +57,17 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
     collectionName: string;
     folders: ApiFolder[];
     requests: ApiRequestItem[];
+    environments: Environment[];
   } | null>(null);
+
+  const [conflictState, setConflictState] = useState<{
+    foldersToCreate: ApiFolder[];
+    nonConflictingRequests: ApiRequestItem[];
+    conflicts: ImportConflictItem[];
+    currentIndex: number;
+    decisions: ConflictResolution[];
+  } | null>(null);
+  const [applyToAll, setApplyToAll] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -59,6 +78,8 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
       setFileName(null);
       setError(null);
       setPreview(null);
+      setConflictState(null);
+      setApplyToAll(false);
       setTargetType('root');
       setNewFolderName('');
     }
@@ -99,6 +120,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
         collectionName: parsed.projectName,
         folders: parsed.folders,
         requests: parsed.requests,
+        environments: parsed.environments || (parsed.environment ? [parsed.environment] : []),
       });
       if (!newFolderName) {
         setNewFolderName(parsed.projectName || 'Imported Collection');
@@ -118,6 +140,31 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
     }
   };
 
+  const finalizeImport = async (
+    foldersToCreate: ApiFolder[],
+    finalRequests: ApiRequestItem[]
+  ) => {
+    if (!preview) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      await onImport(
+        foldersToCreate,
+        finalRequests,
+        preview.collectionName,
+        undefined,
+        preview.environments
+      );
+      setConflictState(null);
+      setApplyToAll(false);
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to import collection');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleExecuteImport = async () => {
     if (!preview) return;
     if (targetType === 'existing_folder' && folders.length > 0 && !selectedFolderId) {
@@ -129,19 +176,63 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
-    try {
-      await onImport(preview.folders, preview.requests, preview.collectionName, {
-        type: targetType,
-        folderId: targetType === 'existing_folder' ? (selectedFolderId || folders[0]?.id) : undefined,
-        newFolderName: targetType === 'new_folder' ? (newFolderName.trim() || preview.collectionName) : undefined,
+    const targetOption: ImportTargetOption = {
+      type: targetType,
+      folderId: targetType === 'existing_folder' ? (selectedFolderId || folders[0]?.id) : undefined,
+      newFolderName: targetType === 'new_folder' ? (newFolderName.trim() || preview.collectionName) : undefined,
+    };
+
+    const resolved = resolveImportTargets({
+      importedFolders: preview.folders,
+      importedRequests: preview.requests,
+      existingFolders: folders,
+      existingRequests: requests,
+      projectId: activeProjectId,
+      collectionName: preview.collectionName,
+      targetOption,
+    });
+
+    if (resolved.conflicts.length > 0) {
+      setApplyToAll(false);
+      setConflictState({
+        foldersToCreate: resolved.foldersToCreate,
+        nonConflictingRequests: resolved.nonConflictingRequests,
+        conflicts: resolved.conflicts,
+        currentIndex: 0,
+        decisions: [],
       });
-      onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Failed to import collection');
-    } finally {
-      setIsLoading(false);
+      return;
+    }
+
+    await finalizeImport(resolved.foldersToCreate, resolved.nonConflictingRequests);
+  };
+
+  const handleConflictDecision = async (decision: ConflictResolution) => {
+    if (!conflictState) return;
+    const { foldersToCreate, nonConflictingRequests, conflicts, currentIndex, decisions } = conflictState;
+
+    if (applyToAll) {
+      const allDecisions = [...decisions];
+      for (let i = currentIndex; i < conflicts.length; i++) {
+        allDecisions[i] = decision;
+      }
+      const finalRequests = applyConflictResolutions(nonConflictingRequests, conflicts, allDecisions);
+      await finalizeImport(foldersToCreate, finalRequests);
+      return;
+    }
+
+    const nextDecisions = [...decisions];
+    nextDecisions[currentIndex] = decision;
+
+    if (currentIndex + 1 < conflicts.length) {
+      setConflictState({
+        ...conflictState,
+        currentIndex: currentIndex + 1,
+        decisions: nextDecisions,
+      });
+    } else {
+      const finalRequests = applyConflictResolutions(nonConflictingRequests, conflicts, nextDecisions);
+      await finalizeImport(foldersToCreate, finalRequests);
     }
   };
 
@@ -362,44 +453,143 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                   <span className="material-symbols-outlined text-[15px] text-emerald-500">http</span>
                   <span><strong>{preview.requests.length}</strong> Requests</span>
                 </div>
+                {preview.environments.length > 0 && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[15px] text-primary">tune</span>
+                    <span><strong>{preview.environments.length}</strong> Environments</span>
+                  </div>
+                )}
               </div>
             </div>
           )}
+
+          {/* Conflict Resolution Alert */}
+          {conflictState && conflictState.conflicts[conflictState.currentIndex] && (() => {
+            const currentConflict = conflictState.conflicts[conflictState.currentIndex];
+            const remainingCount = conflictState.conflicts.length - conflictState.currentIndex;
+            return (
+              <div
+                data-testid="import-conflict-alert"
+                className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-3 animate-fade-in"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 text-amber-500 font-bold text-xs">
+                    <span className="material-symbols-outlined text-[18px]">warning</span>
+                    <span>Duplicate Request Found</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
+                    {conflictState.currentIndex + 1} / {conflictState.conflicts.length}
+                  </span>
+                </div>
+
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[10px] font-bold">
+                      {currentConflict.importedRequest.method}
+                    </span>
+                    <span className="font-semibold text-on-surface truncate">
+                      {currentConflict.importedRequest.name}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-on-surface-variant flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[13px]">folder</span>
+                    <span className="truncate">{currentConflict.folderPath}</span>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-on-surface-variant">
+                  A request with the same name and method already exists in this folder. Choose how to handle it:
+                </p>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    data-testid="conflict-skip-btn"
+                    disabled={isLoading}
+                    onClick={() => handleConflictDecision('skip')}
+                    className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Skip
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="conflict-duplicate-btn"
+                    disabled={isLoading}
+                    onClick={() => handleConflictDecision('duplicate')}
+                    className="px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="conflict-replace-btn"
+                    disabled={isLoading}
+                    onClick={() => handleConflictDecision('replace')}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Replace
+                  </button>
+                </div>
+
+                {remainingCount > 1 && (
+                  <label className="flex items-center gap-2 pt-1 text-[11px] text-on-surface cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      data-testid="conflict-apply-all-checkbox"
+                      checked={applyToAll}
+                      onChange={(e) => setApplyToAll(e.target.checked)}
+                      className="rounded border-outline-variant text-primary focus:ring-primary cursor-pointer"
+                    />
+                    <span>Apply to all remaining conflicts ({remainingCount})</span>
+                  </label>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Footer */}
         <div className="p-4 border-t border-outline-variant/60 flex items-center justify-end gap-2 bg-surface-container">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (conflictState) {
+                setConflictState(null);
+                setApplyToAll(false);
+              } else {
+                onClose();
+              }
+            }}
             disabled={isLoading}
             className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
           >
-            {t('common.cancel', 'Cancel')}
+            {conflictState ? 'Back' : t('common.cancel', 'Cancel')}
           </button>
-          <button
-            type="button"
-            data-testid="confirm-import-btn"
-            disabled={!preview || isLoading}
-            onClick={handleExecuteImport}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              preview && !isLoading
-                ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
-                : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
-            }`}
-          >
-            {isLoading ? (
-              <>
-                <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
-                <span>Importing...</span>
-              </>
-            ) : (
-              <>
-                <span className="material-symbols-outlined text-[14px]">download</span>
-                <span>Import Collection</span>
-              </>
-            )}
-          </button>
+          {!conflictState && (
+            <button
+              type="button"
+              data-testid="confirm-import-btn"
+              disabled={!preview || isLoading}
+              onClick={handleExecuteImport}
+              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                preview && !isLoading
+                  ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
+                  : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
+              }`}
+            >
+              {isLoading ? (
+                <>
+                  <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+                  <span>Importing...</span>
+                </>
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-[14px]">download</span>
+                  <span>Import Collection</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

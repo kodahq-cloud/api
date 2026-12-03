@@ -1,0 +1,162 @@
+.PHONY: help dev dev-app app desktop build build-app \
+	build\:all build-all build\:windows build-windows build\:macos build-macos build\:deb build-deb build\:rpm build-rpm \
+	migrate\:up migrate\:down migrate\:reset migrate\:force \
+	migrate-up migrate-down migrate-reset migrate-force \
+	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
+	app-migrate-up app-migrate-down app-migrate-reset app-migrate-force \
+	wire tidy bindings reset\:sqlite reset-sqlite db\:reset reset-db clean
+
+STEPS ?= 1
+WAILS ?= wails3
+APP_NAME ?= koda-api
+BIN_DIR ?= bin
+
+# Default target
+all: help
+
+help:
+	@echo "Available commands:"
+	@echo "  make dev                 - Run desktop app with live reload (wails3 dev)"
+	@echo "  make build               - Build desktop application (wails3 build)"
+	@echo "  make build:all           - Build desktop app for all OS (Windows, macOS, Linux deb/rpm)"
+	@echo "  make build:windows       - Build desktop app for Windows (per-user NSIS installer)"
+	@echo "  make build:macos         - Build desktop app for macOS (universal binary)"
+	@echo "  make build:deb           - Build desktop app for Linux (.deb package)"
+	@echo "  make build:rpm           - Build desktop app for Linux (.rpm package)"
+	@echo "  make wire                - Generate dependency injection (Google Wire)"
+	@echo "  make tidy                - Run go mod tidy"
+	@echo "  make bindings            - Generate Go-TypeScript bindings (wails3 task common:generate:bindings)"
+	@echo "  make reset:sqlite        - Reset local SQLite database (~/.koda-api/)"
+	@echo "  make clean               - Remove temporary build files"
+	@echo "  make migrate:up          - Run SQLite migrations up"
+	@echo "  make migrate:down        - Rollback SQLite migrations (default: STEPS=1, e.g. STEPS=2)"
+	@echo "  make migrate:reset       - Reset SQLite migrations (rollback all and re-run up)"
+	@echo "  make migrate:force       - Force SQLite migration version (e.g. VERSION=1)"
+
+## Development
+dev-app:
+	@echo "Starting desktop application with Wails..."
+	@WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 $(WAILS) dev
+
+dev: dev-app
+app: dev-app
+desktop: dev-app
+
+## Build
+build-app:
+	@echo "Building desktop app with Wails..."
+	@$(WAILS) build
+
+build: build-app
+
+build-all: build\:all
+build\:all:
+	@echo "Building desktop app for all platforms..."
+	@$(MAKE) build:windows
+	@$(MAKE) build:macos
+	@$(MAKE) build:deb
+	@$(MAKE) build:rpm
+	@echo "All builds completed! Artifacts saved in builds/"
+
+build-windows: build\:windows
+build\:windows:
+	@echo "Building desktop app for Windows (per-user NSIS installer)..."
+	@mkdir -p builds/windows
+	@$(WAILS) task windows:package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
+	@cp -r $(BIN_DIR)/* builds/windows/ 2>/dev/null || true
+	@echo "Windows build saved to builds/windows/"
+
+build-macos: build\:macos
+build\:macos:
+	@echo "Building desktop app for macOS (universal)..."
+	@mkdir -p builds/macos
+	@$(WAILS) task darwin:package:universal
+	@cp -r $(BIN_DIR)/* builds/macos/ 2>/dev/null || true
+	@echo "macOS build saved to builds/macos/"
+
+build-deb: build\:deb
+build\:deb:
+	@echo "Building desktop app for Linux (deb package)..."
+	@mkdir -p builds/linux
+	@if [ "$$(uname -s)" = "Linux" ]; then \
+		$(WAILS) task linux:create:deb && \
+		cp -f $(BIN_DIR)/*.deb builds/linux/ && \
+		echo "Linux .deb package created in builds/linux/"; \
+	else \
+		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+build-rpm: build\:rpm
+build\:rpm:
+	@echo "Building desktop app for Linux (rpm package)..."
+	@mkdir -p builds/linux
+	@if [ "$$(uname -s)" = "Linux" ]; then \
+		$(WAILS) task linux:create:rpm && \
+		cp -f $(BIN_DIR)/*.rpm builds/linux/ && \
+		echo "Linux .rpm package created in builds/linux/"; \
+	else \
+		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+## Database Migrations
+migrate\:up:
+	@echo "Running SQLite migrations (up)..."
+	@go run ./cmd/migrate up
+
+migrate\:down:
+	@echo "Running SQLite migrations (down, steps=$(STEPS))..."
+	@go run ./cmd/migrate -steps=$(STEPS) down
+
+migrate\:reset:
+	@echo "Resetting SQLite migrations (down all -> up)..."
+	@go run ./cmd/migrate reset
+
+migrate\:force:
+	@echo "Forcing SQLite migration version to $(VERSION)..."
+	@go run ./cmd/migrate -version=$(VERSION) force
+
+# Aliases with hyphens & app: prefix
+migrate-up: migrate\:up
+migrate-down: migrate\:down
+migrate-reset: migrate\:reset
+migrate-force: migrate\:force
+
+app\:migrate\:up: migrate\:up
+app\:migrate\:down: migrate\:down
+app\:migrate\:reset: migrate\:reset
+app\:migrate\:force: migrate\:force
+
+app-migrate-up: migrate\:up
+app-migrate-down: migrate\:down
+app-migrate-reset: migrate\:reset
+app-migrate-force: migrate\:force
+
+## Code Generation & Tooling
+wire:
+	@echo "Running wire..."
+	@wire
+
+tidy:
+	@echo "Tidying Go dependencies..."
+	@go mod tidy
+
+bindings:
+	@echo "==> Generating Wails bindings..."
+	@$(WAILS) task common:generate:bindings
+
+## Utilities
+reset\:sqlite:
+	@echo "==> Resetting local SQLite database..."
+	@rm -f "$$HOME/.koda-api/"*.db "$$HOME/.koda-api/"*.db-wal "$$HOME/.koda-api/"*.db-shm \
+		"$$HOME/.koda-api/users/"*.db "$$HOME/.koda-api/users/"*.db-wal "$$HOME/.koda-api/users/"*.db-shm \
+		"$$HOME/.koda-api/users/"*/*.db "$$HOME/.koda-api/users/"*/*.db-wal "$$HOME/.koda-api/users/"*/*.db-shm
+	@echo "==> SQLite database reset complete."
+
+reset-sqlite: reset\:sqlite
+db\:reset: reset\:sqlite
+reset-db: reset\:sqlite
+
+## Cleanup
+clean:
+	@echo "Cleaning temporary files..."
+	@rm -rf $(BIN_DIR) builds

@@ -7,6 +7,7 @@ import {
   SaveRequest,
   BatchImportCollection,
   GetEnvironments,
+  SaveEnvironment,
   GetRequestHistories,
   ClearRequestHistories,
   DeleteRequestHistory,
@@ -26,6 +27,7 @@ import {
   HistoryItem,
 } from '../types/request';
 import { generateUUID } from '../utils/uuid';
+import { mergeImportedEnvironments } from '../utils/importConflict';
 import { getProjectCookiesStorageKey } from '../utils/cookies';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../utils/i18n';
@@ -800,7 +802,8 @@ export const RequestView: React.FC<RequestViewProps> = ({
     importedFolders: ApiFolder[],
     importedRequests: ApiRequestItem[],
     collectionName?: string,
-    targetOption?: ImportTargetOption
+    targetOption?: ImportTargetOption,
+    importedEnvironments?: Environment[]
   ) => {
     if (!activeProjectId) return;
     try {
@@ -859,15 +862,53 @@ export const RequestView: React.FC<RequestViewProps> = ({
       for (const r of finalRequests) {
         setPristineSnapshot(r.id, r as any);
       }
-      setFolders((prev) => [...prev, ...finalFolders]);
-      setRequests((prev) => [...prev, ...finalRequests]);
+      if (finalFolders.length > 0) {
+        setFolders((prev) => {
+          const map = new Map(prev.map((f) => [f.id, f]));
+          for (const f of finalFolders) {
+            map.set(f.id, f);
+          }
+          return Array.from(map.values());
+        });
+      }
+      if (finalRequests.length > 0) {
+        setRequests((prev) => {
+          const map = new Map(prev.map((r) => [r.id, r]));
+          for (const r of finalRequests) {
+            map.set(r.id, r);
+          }
+          return Array.from(map.values());
+        });
+      }
+
+      const validImportedEnvs = mergeImportedEnvironments(
+        environments,
+        (importedEnvironments || []).filter(Boolean),
+        activeProjectId
+      );
+      if (validImportedEnvs.length > 0) {
+        setEnvironments((prev) => {
+          const map = new Map(prev.map((e) => [e.id, e]));
+          for (const e of validImportedEnvs) {
+            map.set(e.id, e);
+          }
+          return Array.from(map.values());
+        });
+        setActiveEnvironmentId((prev) => prev || validImportedEnvs[0].id);
+      }
 
       if (finalRequests.length > 0) {
         const first = finalRequests[0];
         setOpenTabs((prev) => (prev.includes(first.id) ? prev : [...prev, first.id]));
         setActiveRequestId(first.id);
       }
-      showToast(`Imported ${finalRequests.length} requests successfully`, 'success');
+      const envToastSuffix =
+        validImportedEnvs.length > 0 ? ` and ${validImportedEnvs.length} environment(s)` : '';
+      if (finalRequests.length === 0 && finalFolders.length === 0 && validImportedEnvs.length === 0) {
+        showToast('Import completed (all conflicting requests skipped)', 'info');
+      } else {
+        showToast(`Imported ${finalRequests.length} requests${envToastSuffix} successfully`, 'success');
+      }
       setActiveRailTab('request');
 
       // 2. Batch persist
@@ -879,14 +920,35 @@ export const RequestView: React.FC<RequestViewProps> = ({
       }));
       const requestPayloads = finalRequests.map((r) => buildSaveRequestPayload(r, activeProjectId));
 
-      if (typeof BatchImportCollection === 'function') {
-        await BatchImportCollection(activeProjectId, folderPayloads as any, requestPayloads as any);
-      } else {
-        // Fallback for test environment without Wails runtime
-        await Promise.all([
-          ...folderPayloads.map((f) => SaveFolder(activeProjectId, f as any)),
-          ...requestPayloads.map((r) => SaveRequest(activeProjectId, r as any)),
-        ]);
+      if (folderPayloads.length > 0 || requestPayloads.length > 0) {
+        if (typeof BatchImportCollection === 'function') {
+          await BatchImportCollection(activeProjectId, folderPayloads as any, requestPayloads as any);
+        } else {
+          // Fallback for test environment without Wails runtime
+          await Promise.all([
+            ...folderPayloads.map((f) => SaveFolder(activeProjectId, f as any)),
+            ...requestPayloads.map((r) => SaveRequest(activeProjectId, r as any)),
+          ]);
+        }
+      }
+
+      if (validImportedEnvs.length > 0 && typeof SaveEnvironment === 'function') {
+        await Promise.all(
+          validImportedEnvs.map((env) =>
+            SaveEnvironment(activeProjectId, {
+              id: env.id,
+              project_id: activeProjectId,
+              name: env.name,
+              color: env.color || '#3b82f6',
+              values: (env.variables || []).map((v) => ({
+                id: v.id,
+                env_id: env.id,
+                name: v.key,
+                value: v.value,
+              })),
+            } as any)
+          )
+        );
       }
     } catch (err: any) {
       showToast(err?.message || 'Failed to import collection', 'error');

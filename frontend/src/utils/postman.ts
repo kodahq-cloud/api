@@ -164,7 +164,7 @@ export function parsePostmanCollection(
 export function parsePihubCollection(
   jsonContent: string | object,
   projectId: string
-): { projectName: string; folders: ApiFolder[]; requests: ApiRequestItem[] } {
+): { projectName: string; folders: ApiFolder[]; requests: ApiRequestItem[]; environments: Environment[] } {
   let data: any;
   if (typeof jsonContent === 'string') {
     data = JSON.parse(jsonContent);
@@ -219,7 +219,23 @@ export function parsePihubCollection(
     };
   });
 
-  return { projectName, folders, requests };
+  // Clone environments with new UUIDs to prevent collisions
+  const environments: Environment[] = Array.isArray(data.environments)
+    ? data.environments.map((env: any) => ({
+        id: generateUUID(),
+        project_id: projectId,
+        name: env.name || 'Imported Environment',
+        color: env.color || '#3b82f6',
+        variables: (env.variables || env.values || []).map((v: any) => ({
+          id: generateUUID(),
+          key: v.key || v.name || '',
+          value: v.value !== undefined && v.value !== null ? String(v.value) : '',
+          enabled: v.enabled !== false,
+        })),
+      }))
+    : [];
+
+  return { projectName, folders, requests, environments };
 }
 
 /**
@@ -234,6 +250,7 @@ export function parseAnyCollection(
   folders: ApiFolder[];
   requests: ApiRequestItem[];
   environment?: Environment;
+  environments?: Environment[];
 } {
   let data: any;
   if (typeof jsonContent === 'string') {
@@ -242,7 +259,11 @@ export function parseAnyCollection(
     } catch {
       // Might be OpenAPI YAML
       const openApiResult = parseOpenApi(jsonContent, projectId);
-      return { format: 'openapi', ...openApiResult };
+      return {
+        format: 'openapi',
+        ...openApiResult,
+        environments: openApiResult.environment ? [openApiResult.environment] : [],
+      };
     }
   } else {
     data = jsonContent;
@@ -255,19 +276,31 @@ export function parseAnyCollection(
   // Check if PiHub format
   if (Array.isArray(data.folders) || Array.isArray(data.requests) || (data.version && data.project)) {
     const result = parsePihubCollection(data, projectId);
-    return { format: 'pihub', ...result };
+    return {
+      format: 'pihub',
+      ...result,
+      environment: result.environments[0],
+    };
   }
 
   // Check if Postman format
   if (data.info && Array.isArray(data.item)) {
     const result = parsePostmanCollection(data, projectId);
-    return { format: 'postman', ...result };
+    return {
+      format: 'postman',
+      ...result,
+      environments: result.environment ? [result.environment] : [],
+    };
   }
 
   // Check if OpenAPI 3.x or Swagger 2.0 format
   if (data.openapi || data.swagger || data.paths) {
     const result = parseOpenApi(data, projectId);
-    return { format: 'openapi', ...result };
+    return {
+      format: 'openapi',
+      ...result,
+      environments: result.environment ? [result.environment] : [],
+    };
   }
 
   throw new Error('Unrecognized format. Please provide a valid Postman Collection, OpenAPI/Swagger spec, or Koda API JSON file.');

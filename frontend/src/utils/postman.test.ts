@@ -228,6 +228,16 @@ describe('Postman & cURL Utilities', () => {
             protocol: 'rest',
           },
         ],
+        environments: [
+          {
+            id: 'old-env-1',
+            name: 'local',
+            color: '#00d85e',
+            variables: [
+              { id: 'old-var-1', key: 'url', value: 'http://localhost:5000/v1', enabled: true },
+            ],
+          },
+        ],
       };
 
       const result = parsePihubCollection(pihubJson, 'proj-dest-100');
@@ -235,6 +245,13 @@ describe('Postman & cURL Utilities', () => {
       expect(result.projectName).toBe('My PiHub Project');
       expect(result.folders).toHaveLength(2);
       expect(result.requests).toHaveLength(2);
+      expect(result.environments).toHaveLength(1);
+      expect(result.environments[0].id).not.toBe('old-env-1');
+      expect(result.environments[0].project_id).toBe('proj-dest-100');
+      expect(result.environments[0].name).toBe('local');
+      expect(result.environments[0].variables[0].id).not.toBe('old-var-1');
+      expect(result.environments[0].variables[0].key).toBe('url');
+      expect(result.environments[0].variables[0].value).toBe('http://localhost:5000/v1');
 
       // Verify IDs are regenerated to prevent collision
       expect(result.folders[0].id).not.toBe('old-f1');

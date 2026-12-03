@@ -83,7 +83,8 @@ interface RequestViewModalsProps {
     folders: ApiFolder[],
     requests: ApiRequestItem[],
     collectionName?: string,
-    targetOption?: any
+    targetOption?: any,
+    environments?: Environment[]
   ) => Promise<void>;
   handleImportCurlAsNew: (curlReq: ApiRequestItem, targetOption?: any) => Promise<void>;
   handleApplyCurlToCurrent: (curlReq: ApiRequestItem) => void;
@@ -272,6 +273,7 @@ export const RequestViewModals: React.FC<RequestViewModalsProps> = ({
         isOpen={isImportPostmanOpen}
         activeProjectId={activeProjectId}
         folders={folders}
+        requests={requests}
         onClose={() => setIsImportPostmanOpen(false)}
         onImport={handleImportPostman}
       />
