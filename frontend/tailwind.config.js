@@ -38,7 +38,7 @@ export default {
         "outline": withOpacity('--color-outline'),
         "outline-variant": withOpacity('--color-outline-variant'),
 
-        // Primary Accent: Koda API Vibrant Violet (#A855F7)
+        // Primary Accent: Koda API Vibrant Blue (#3B82F6)
         "surface-tint": withOpacity('--color-surface-tint'),
         "primary": withOpacity('--color-primary'),
         "on-primary": withOpacity('--color-on-primary'),

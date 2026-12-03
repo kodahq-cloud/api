@@ -24,16 +24,16 @@
     --color-outline: 205 210 217;
     --color-outline-variant: 218 222 227;
 
-    --color-surface-tint: 168 85 247;
-    --color-primary: 147 51 234;
+    --color-surface-tint: 59 130 246;
+    --color-primary: 37 99 235;
     --color-on-primary: 255 255 255;
-    --color-primary-container: 243 232 255;
-    --color-on-primary-container: 107 33 168;
-    --color-inverse-primary: 168 85 247;
-    --color-primary-fixed: 168 85 247;
-    --color-primary-fixed-dim: 147 51 234;
+    --color-primary-container: 219 234 254;
+    --color-on-primary-container: 30 64 175;
+    --color-inverse-primary: 59 130 246;
+    --color-primary-fixed: 59 130 246;
+    --color-primary-fixed-dim: 37 99 235;
     --color-on-primary-fixed: 255 255 255;
-    --color-on-primary-fixed-variant: 107 33 168;
+    --color-on-primary-fixed-variant: 30 64 175;
 
     --color-secondary: 113 113 122;
     --color-on-secondary: 255 255 255;
@@ -67,7 +67,7 @@
 
   .dark {
     color-scheme: dark;
-    /* Dark Mode (Koda API Dark Theme - #0A0F1D / #111827 / #1A2234 / #A855F7) */
+    /* Dark Mode (Koda API Dark Theme - #0A0F1D / #111827 / #1A2234 / #3B82F6) */
     --color-surface: 17 24 39;
     --color-surface-dim: 10 15 29;
     --color-surface-bright: 26 34 52;
@@ -86,16 +86,16 @@
     --color-outline: 55 65 81;
     --color-outline-variant: 36 46 66;
 
-    --color-surface-tint: 168 85 247;
-    --color-primary: 168 85 247;
+    --color-surface-tint: 59 130 246;
+    --color-primary: 59 130 246;
     --color-on-primary: 255 255 255;
-    --color-primary-container: 147 51 234;
-    --color-on-primary-container: 243 232 255;
-    --color-inverse-primary: 168 85 247;
-    --color-primary-fixed: 192 132 252;
-    --color-primary-fixed-dim: 147 51 234;
+    --color-primary-container: 37 99 235;
+    --color-on-primary-container: 219 234 254;
+    --color-inverse-primary: 59 130 246;
+    --color-primary-fixed: 96 165 250;
+    --color-primary-fixed-dim: 37 99 235;
     --color-on-primary-fixed: 10 15 29;
-    --color-on-primary-fixed-variant: 107 33 168;
+    --color-on-primary-fixed-variant: 30 64 175;
 
     --color-secondary: 156 163 175;
     --color-on-secondary: 10 15 29;
