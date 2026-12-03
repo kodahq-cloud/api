@@ -1,7 +1,7 @@
 import { compact } from '../lib/compact';
 import React, { useState, useEffect } from 'react';
-import { GetProjectMembers, SetProjectMembers } from '../../bindings/app/app';
-import * as domain from '../../bindings/app/internal/domain/models';
+import { GetProjectMembers, SetProjectMembers } from '../../bindings/github.com/kodahq-cloud/api/app';
+import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { useI18n } from '../utils/i18n';
 
 interface ProjectMembersModalProps {

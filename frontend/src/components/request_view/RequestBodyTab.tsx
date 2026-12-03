@@ -6,7 +6,7 @@ import { generateUUID } from '../../utils/uuid';
 import { useI18n } from '../../utils/i18n';
 import { stripJsonComments } from '../../utils/jsonComments';
 import { GRAPHQL_INTROSPECTION_QUERY, parseGraphQLSchema, formatGraphQLQuery, ParsedGraphQLSchema } from '../../utils/graphql';
-import { ExecuteHttpRequest } from '../../../bindings/app/app';
+import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 interface RequestBodyTabProps {
   body: BodyConfig;

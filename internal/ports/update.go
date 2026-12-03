@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"app/internal/domain"
+	"github.com/kodahq-cloud/api/internal/domain"
 )
 
 // ReleaseClient communicates with the backend ReleaseService over gRPC.

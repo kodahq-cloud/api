@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ProjectsView } from './ProjectsView';
 import { LocalProject, LocalWorkspace } from './Workspace';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetProjectMembers: vi.fn().mockResolvedValue({
     project_id: 'proj-1',
     project_name: 'Alpha API',

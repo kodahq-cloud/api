@@ -11,7 +11,7 @@ import {
   GetRequestHistories,
   ClearRequestHistories,
   DeleteRequestHistory,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { EventsOn } from '../lib/wails';
 import { LocalWorkspace, LocalProject } from '../types/workspace';
 import {

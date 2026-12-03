@@ -1,15 +1,16 @@
 .PHONY: help dev dev-app app desktop build build-app \
-	build\:all build-all build\:windows build-windows build\:macos build-macos build\:deb build-deb build\:rpm build-rpm \
+	build\:all build-all build\:windows build-windows build\:macos build-macos build\:mac build-mac build\:mac\:dmg build-mac-dmg build\:deb build-deb build\:rpm build-rpm build\:appimage build-appimage \
 	migrate\:up migrate\:down migrate\:reset migrate\:force \
 	migrate-up migrate-down migrate-reset migrate-force \
 	app\:migrate\:up app\:migrate\:down app\:migrate\:reset app\:migrate\:force \
 	app-migrate-up app-migrate-down app-migrate-reset app-migrate-force \
-	wire tidy bindings reset\:sqlite reset-sqlite db\:reset reset-db clean
+	wire tidy bindings update-assets update-asset sync-version reset\:sqlite reset-sqlite db\:reset reset-db clean
 
 STEPS ?= 1
 WAILS ?= wails3
 APP_NAME ?= koda-api
 BIN_DIR ?= bin
+INSTALL_SCOPE ?= user
 
 # Default target
 all: help
@@ -21,11 +22,15 @@ help:
 	@echo "  make build:all           - Build desktop app for all OS (Windows, macOS, Linux deb/rpm)"
 	@echo "  make build:windows       - Build desktop app for Windows (per-user NSIS installer)"
 	@echo "  make build:macos         - Build desktop app for macOS (universal binary)"
+	@echo "  make build:mac:dmg       - Build desktop app for macOS (DMG installer)"
 	@echo "  make build:deb           - Build desktop app for Linux (.deb package)"
 	@echo "  make build:rpm           - Build desktop app for Linux (.rpm package)"
+	@echo "  make build:appimage      - Build desktop app for Linux (AppImage)"
 	@echo "  make wire                - Generate dependency injection (Google Wire)"
 	@echo "  make tidy                - Run go mod tidy"
 	@echo "  make bindings            - Generate Go-TypeScript bindings (wails3 task common:generate:bindings)"
+	@echo "  make update-assets       - Update build assets & sync version everywhere"
+	@echo "  make sync-version        - Sync version from build/config.yml across project"
 	@echo "  make reset:sqlite        - Reset local SQLite database (~/.koda-api/)"
 	@echo "  make clean               - Remove temporary build files"
 	@echo "  make migrate:up          - Run SQLite migrations up"
@@ -62,7 +67,7 @@ build-windows: build\:windows
 build\:windows:
 	@echo "Building desktop app for Windows (per-user NSIS installer)..."
 	@mkdir -p builds/windows
-	@$(WAILS) task windows:package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
+	@$(WAILS) task windows:package GOOS=windows ARCH=amd64 INSTALL_SCOPE=$(INSTALL_SCOPE)
 	@cp -r $(BIN_DIR)/* builds/windows/ 2>/dev/null || true
 	@echo "Windows build saved to builds/windows/"
 
@@ -73,6 +78,14 @@ build\:macos:
 	@$(WAILS) task darwin:package:universal
 	@cp -r $(BIN_DIR)/* builds/macos/ 2>/dev/null || true
 	@echo "macOS build saved to builds/macos/"
+
+build-mac: build\:macos
+build\:mac: build\:macos
+
+build-mac-dmg: build\:mac\:dmg
+build\:mac\:dmg:
+	@echo "Building macOS DMG package..."
+	@$(WAILS) task darwin:package:dmg
 
 build-deb: build\:deb
 build\:deb:
@@ -96,6 +109,18 @@ build\:rpm:
 		echo "Linux .rpm package created in builds/linux/"; \
 	else \
 		echo "ℹ️  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
+	fi
+
+build-appimage: build\:appimage
+build\:appimage:
+	@echo "Building desktop app for Linux (AppImage)..."
+	@mkdir -p builds/linux
+	@if [ "$$(uname -s)" = "Linux" ]; then \
+		$(WAILS) task linux:create:appimage && \
+		cp -f $(BIN_DIR)/*.AppImage builds/linux/ 2>/dev/null || true; \
+		echo "Linux AppImage created in builds/linux/"; \
+	else \
+		echo "ℹ  Catatan: Wails memerlukan OS Linux / CGO Linux untuk meng-compile binary Linux."; \
 	fi
 
 ## Database Migrations
@@ -144,6 +169,17 @@ bindings:
 	@echo "==> Generating Wails bindings..."
 	@$(WAILS) task common:generate:bindings
 
+update-assets:
+	@echo "==> Updating build assets from build/config.yml..."
+	@$(WAILS) task common:update:build-assets
+	@echo "==> Syncing version across frontend and packaging manifests..."
+	@./scripts/sync-version.sh
+
+update-asset: update-assets
+
+sync-version:
+	@./scripts/sync-version.sh
+
 ## Utilities
 reset\:sqlite:
 	@echo "==> Resetting local SQLite database..."
@@ -159,4 +195,4 @@ reset-db: reset\:sqlite
 ## Cleanup
 clean:
 	@echo "Cleaning temporary files..."
-	@rm -rf $(BIN_DIR) builds
+	@rm -rf $(BIN_DIR) builds *.syso frontend/dist build/linux/appimage/build

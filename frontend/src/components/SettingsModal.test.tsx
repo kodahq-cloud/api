@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SettingsModal } from './SettingsModal';
 import { I18nProvider } from '../utils/i18n';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   UpdateProfile: vi.fn().mockResolvedValue({ id: 'usr-1', name: 'Jane Updated' }),
   RequestChangeEmail: vi.fn().mockResolvedValue(undefined),
   VerifyChangeEmail: vi.fn().mockResolvedValue({ id: 'usr-1', email: 'jane.new@example.com' }),

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"app/internal/domain"
+	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/rs/zerolog/log"
 )
 

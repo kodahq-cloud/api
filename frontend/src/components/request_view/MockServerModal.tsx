@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ApiRequestItem } from '../../types/request';
-import { StartMockServer, StopMockServer, GetMockServerStatus } from '../../../bindings/app/app';
+import { StartMockServer, StopMockServer, GetMockServerStatus } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 interface MockServerModalProps {
   isOpen: boolean;

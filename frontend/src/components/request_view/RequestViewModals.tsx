@@ -19,7 +19,7 @@ import { ExportCollectionModal } from './ExportCollectionModal';
 import { ApiDocsModal } from './ApiDocsModal';
 import { MockServerModal } from './MockServerModal';
 import { VariableHoverPopup } from './VariableHoverPopup';
-import { SaveEnvironment } from '../../../bindings/app/app';
+import { SaveEnvironment } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { generateUUID } from '../../utils/uuid';
 import { useToast } from '../Toast';
 

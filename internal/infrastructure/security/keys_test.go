@@ -8,7 +8,7 @@ import (
 	"encoding/pem"
 	"testing"
 
-	"app/internal/infrastructure/security"
+	"github.com/kodahq-cloud/api/internal/infrastructure/security"
 	"github.com/zalando/go-keyring"
 )
 

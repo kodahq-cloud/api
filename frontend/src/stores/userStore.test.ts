@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useUserStore } from './userStore';
-import * as appBindings from '../../bindings/app/app';
+import * as appBindings from '../../bindings/github.com/kodahq-cloud/api/app';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetCurrentUser: vi.fn(),
   UpdateProfile: vi.fn(),
   Logout: vi.fn(),

@@ -3,8 +3,8 @@ package wails
 import (
 	"context"
 
-	"app/internal/domain"
-	"app/internal/ports"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/ports"
 )
 
 // UpdateHandler exposes app update methods for Wails bindings.

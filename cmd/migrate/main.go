@@ -6,9 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"app/database/migration"
-	"app/internal/infrastructure/config"
-	"app/internal/infrastructure/logger"
+	"github.com/kodahq-cloud/api/database/migration"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/infrastructure/logger"
 
 	"github.com/rs/zerolog/log"
 )

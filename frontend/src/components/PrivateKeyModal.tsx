@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SavePrivateKeyFile } from '../../bindings/app/app';
+import { SavePrivateKeyFile } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { useI18n } from '../utils/i18n';
 
 interface PrivateKeyModalProps {

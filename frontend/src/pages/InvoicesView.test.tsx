@@ -2,9 +2,9 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { InvoicesView } from './InvoicesView';
-import { ListInvoices } from '../../bindings/app/app';
+import { ListInvoices } from '../../bindings/github.com/kodahq-cloud/api/app';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   ListInvoices: vi.fn(),
   GetPaymentMethods: vi.fn().mockResolvedValue({
     payment_fee: [{ payment_method: 'BC', payment_name: 'BCA VA', total_fee: '1000' }],

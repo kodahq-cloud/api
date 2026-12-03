@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AuthConfig, AuthType, Environment, OAuth2Config, OAuth2GrantType, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { useI18n } from '../../utils/i18n';
-import { ExecuteHttpRequest } from '../../../bindings/app/app';
+import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 interface RequestAuthTabProps {
   auth: AuthConfig;

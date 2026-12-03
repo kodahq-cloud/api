@@ -3,7 +3,7 @@ import { Environment, EnvironmentVariable } from '../../types/request';
 import { LocalProject } from '../../types/workspace';
 import { generateUUID } from '../../utils/uuid';
 import { ENV_COLOR_PRESETS } from '../../constants/headers';
-import { SaveEnvironment, DeleteEnvironment } from '../../../bindings/app/app';
+import { SaveEnvironment, DeleteEnvironment } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 export interface EnvironmentModalProps {
   isOpen: boolean;

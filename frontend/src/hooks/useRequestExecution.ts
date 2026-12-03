@@ -15,7 +15,7 @@ import {
   ExecuteHttpRequest,
   SaveRequestHistory,
   SaveEnvironment,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 
 interface UseRequestExecutionOptions {
   currentRequest: ApiRequestItem | null;

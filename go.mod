@@ -1,4 +1,4 @@
-module app
+module github.com/kodahq-cloud/api
 
 go 1.26.0
 

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"app/database/migration"
-	"app/internal/domain"
-	"app/internal/infrastructure/database"
+	"github.com/kodahq-cloud/api/database/migration"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 
 	_ "modernc.org/sqlite"
 )

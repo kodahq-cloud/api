@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ApiFolder, ApiRequestItem, Environment, VariableHoverState } from '../types/request';
 import { generateUUID } from '../utils/uuid';
-import { DeleteFolder, DeleteRequest, SaveRequest } from '../../bindings/app/app';
+import { DeleteFolder, DeleteRequest, SaveRequest } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { buildSaveRequestPayload } from '../pages/RequestView';
 import { UnsavedClosingTabState } from '../components/request_view/RequestViewModals';
 

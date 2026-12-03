@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CreateWorkspaceModal } from './CreateWorkspaceModal';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetLocalWorkspaces: vi.fn().mockResolvedValue([]),
   GetPlans: vi.fn().mockResolvedValue([
     {
@@ -116,7 +116,7 @@ describe('CreateWorkspaceModal Component', () => {
   });
 
   it('submits form, transitions to payment instructions, and verifies status', async () => {
-    const { CreateWorkspaceWithBilling, CheckPaymentStatus } = await import('../../bindings/app/app');
+    const { CreateWorkspaceWithBilling, CheckPaymentStatus } = await import('../../bindings/github.com/kodahq-cloud/api/app');
     const onSuccess = vi.fn();
 
     render(<CreateWorkspaceModal isOpen={true} onClose={vi.fn()} onSuccess={onSuccess} />);
@@ -167,7 +167,7 @@ describe('CreateWorkspaceModal Component', () => {
   });
 
   it('selects Free Plan and creates workspace directly without payment step', async () => {
-    const { CreateWorkspace } = await import('../../bindings/app/app');
+    const { CreateWorkspace } = await import('../../bindings/github.com/kodahq-cloud/api/app');
     const onSuccess = vi.fn();
 
     render(<CreateWorkspaceModal isOpen={true} onClose={vi.fn()} onSuccess={onSuccess} />);
@@ -195,7 +195,7 @@ describe('CreateWorkspaceModal Component', () => {
   });
 
   it('rejects selecting Free Plan if user already has an active Free workspace', async () => {
-    const { GetLocalWorkspaces } = await import('../../bindings/app/app');
+    const { GetLocalWorkspaces } = await import('../../bindings/github.com/kodahq-cloud/api/app');
     (GetLocalWorkspaces as any).mockResolvedValueOnce([
       {
         id: 'ws-existing-free',

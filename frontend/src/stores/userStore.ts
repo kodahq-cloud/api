@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { User } from '../../bindings/app/internal/domain/models';
-import { GetCurrentUser, UpdateProfile, Logout } from '../../bindings/app/app';
+import type { User } from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
+import { GetCurrentUser, UpdateProfile, Logout } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { setSentryUser, clearSentryUser } from '../utils/sentry';
 
 export interface UserStoreState {

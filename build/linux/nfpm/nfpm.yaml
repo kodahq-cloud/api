@@ -6,23 +6,21 @@
 name: "koda-api"
 arch: ${GOARCH}
 platform: "linux"
-version: "1.0.0"
+version: "0.1.0"
 section: "default"
 priority: "extra"
-maintainer: "Triyana Suryapraja Sukmana <me@tss.web.id>"
+maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
 description: "Koda API - Unified API Development, Mocking & Testing Suite"
 vendor: "Koda"
-homepage: "https://api.kodahq.cloud"
+homepage: "https://wails.io"
 license: "MIT"
 release: "1"
 
 contents:
   - src: "./bin/koda-api"
-    dst: "/usr/bin/koda-api"
-    file_info:
-      mode: 0755
+    dst: "/usr/local/bin/koda-api"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/256x256/apps/koda-api.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/koda-api.png"
   - src: "./build/linux/koda-api.desktop"
     dst: "/usr/share/applications/koda-api.desktop"
 

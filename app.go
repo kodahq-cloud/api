@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"app/internal/adapters/wails"
-	"app/internal/domain"
-	"app/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/adapters/wails"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )

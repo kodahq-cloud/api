@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react';
-import type { User } from '../../bindings/app/internal/domain/models';
+import type { User } from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 
 /**
  * Initializes Sentry for crash and error reporting.

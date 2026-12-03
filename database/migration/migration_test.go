@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"app/database/migration"
+	"github.com/kodahq-cloud/api/database/migration"
 )
 
 func TestMigrate_Lifecycle(t *testing.T) {

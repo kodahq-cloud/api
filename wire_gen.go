@@ -7,12 +7,12 @@
 package main
 
 import (
-	"app/internal/adapters/wails"
-	"app/internal/infrastructure/config"
-	"app/internal/infrastructure/database"
-	"app/internal/infrastructure/security"
-	"app/internal/infrastructure/server"
-	"app/internal/service"
+	"github.com/kodahq-cloud/api/internal/adapters/wails"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/infrastructure/database"
+	"github.com/kodahq-cloud/api/internal/infrastructure/security"
+	"github.com/kodahq-cloud/api/internal/infrastructure/server"
+	"github.com/kodahq-cloud/api/internal/service"
 )
 
 // Injectors from wire.go:

@@ -5,9 +5,9 @@ import (
 	"os"
 	"runtime"
 
-	"app/internal/infrastructure/config"
-	"app/internal/infrastructure/logger"
-	"app/internal/service"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/infrastructure/logger"
+	"github.com/kodahq-cloud/api/internal/service"
 	"time"
 
 	"github.com/getsentry/sentry-go"

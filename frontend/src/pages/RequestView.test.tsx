@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { RequestView, buildSaveRequestPayload } from './RequestView';
 import { LocalWorkspace, LocalProject } from './Workspace';
-import { GetEnvironments, GetFolders, GetRequests } from '../../bindings/app/app';
+import { GetEnvironments, GetFolders, GetRequests } from '../../bindings/github.com/kodahq-cloud/api/app';
 
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetEnvironments: vi.fn().mockImplementation(() =>
     Promise.resolve([
       {
@@ -837,7 +837,7 @@ describe('RequestView Component', () => {
   });
 
   it('marks request as dirty with yellow dot on edit and saves on Ctrl+S / Cmd+S', async () => {
-    const { SaveRequest } = await import('../../bindings/app/app');
+    const { SaveRequest } = await import('../../bindings/github.com/kodahq-cloud/api/app');
 
     render(
       <RequestView
@@ -870,7 +870,7 @@ describe('RequestView Component', () => {
   });
 
   it('clicking (+) tab button opens protocol dropdown and creates unsaved draft tab not in explorer until saved', async () => {
-    const { SaveRequest } = await import('../../bindings/app/app');
+    const { SaveRequest } = await import('../../bindings/github.com/kodahq-cloud/api/app');
 
     render(
       <RequestView
@@ -1311,7 +1311,7 @@ describe('RequestView Component', () => {
   });
 
   it('handles Ctrl+Enter shortcut to execute the active request', async () => {
-    const { ExecuteHttpRequest } = await import('../../bindings/app/app');
+    const { ExecuteHttpRequest } = await import('../../bindings/github.com/kodahq-cloud/api/app');
     render(<RequestView currentWorkspace={mockWorkspace} projects={mockProjects} activeProjectId="proj-1" />);
 
     await waitFor(() => {

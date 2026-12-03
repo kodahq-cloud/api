@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"app/internal/domain"
-	"app/internal/infrastructure/security"
-	"app/internal/service"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/security"
+	"github.com/kodahq-cloud/api/internal/service"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 

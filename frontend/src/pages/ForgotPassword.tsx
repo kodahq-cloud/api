@@ -3,7 +3,7 @@ import {
   ForgotPassword as apiForgotPassword,
   ResetPassword as apiResetPassword,
   GetLocalKeyPair as apiGetLocalKeyPair,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
 

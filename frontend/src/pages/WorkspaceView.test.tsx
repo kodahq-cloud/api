@@ -2,14 +2,14 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { WorkspaceView } from './WorkspaceView';
-import { GetTeams, GetPlans, InviteMember, CreateInvoice, CreatePaymentTransaction, ResendInvitation, RevokeInvitation } from '../../bindings/app/app';
+import { GetTeams, GetPlans, InviteMember, CreateInvoice, CreatePaymentTransaction, ResendInvitation, RevokeInvitation } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { BrowserOpenURL } from '../lib/wails';
 
 vi.mock('../lib/wails', () => ({
   BrowserOpenURL: vi.fn(),
 }));
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetTeams: vi.fn(),
   GetPlans: vi.fn().mockResolvedValue([
     {

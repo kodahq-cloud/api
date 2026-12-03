@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"app/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 )
 
 func TestLoadConfig_DefaultsAndEnvFile(t *testing.T) {

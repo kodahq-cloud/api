@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"app/internal/domain"
+	"github.com/kodahq-cloud/api/internal/domain"
 )
 
 func TestExecuteHttpRequest_Success(t *testing.T) {

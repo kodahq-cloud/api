@@ -3,9 +3,9 @@ import {
   ListInvoices,
   CreatePaymentTransaction,
   CheckPaymentStatus,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { BrowserOpenURL } from '../lib/wails';
-import * as domain from '../../bindings/app/internal/domain/models';
+import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { useI18n } from '../utils/i18n';
 import { formatPaymentMethod } from '../utils/payment';
 

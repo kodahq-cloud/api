@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"app/internal/domain"
-	"app/internal/infrastructure/config"
-	"app/internal/ports"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/ports"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"

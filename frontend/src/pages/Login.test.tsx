@@ -4,14 +4,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Login } from './Login';
 
 // Mock Wails bindings
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   Login: vi.fn(),
   LoginGuest: vi.fn(),
   VerifyOTP: vi.fn(),
   ResendOTP: vi.fn(),
 }));
 
-import { Login as mockApiLogin, LoginGuest as mockApiLoginGuest } from '../../bindings/app/app';
+import { Login as mockApiLogin, LoginGuest as mockApiLoginGuest } from '../../bindings/github.com/kodahq-cloud/api/app';
 
 describe('Login Component', () => {
   beforeEach(() => {

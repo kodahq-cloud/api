@@ -1,8 +1,8 @@
 import { compact } from '../lib/compact';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useChatStore } from '../stores/chatStore';
-import * as domain from '../../bindings/app/internal/domain/models';
-import { GetProjectMembers, GetRequests, GetFolders } from '../../bindings/app/app';
+import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
+import { GetProjectMembers, GetRequests, GetFolders } from '../../bindings/github.com/kodahq-cloud/api/app';
 
 interface ProjectChatPanelProps {
   isOpen: boolean;

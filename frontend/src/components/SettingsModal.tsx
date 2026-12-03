@@ -10,8 +10,8 @@ import {
   RevokeSession,
   RevokeAllOtherSessions,
   CheckForUpdate,
-} from '../../bindings/app/app';
-import * as domain from '../../bindings/app/internal/domain/models';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
+import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { UpdateModal } from './UpdateModal';
 import logoImg from '../assets/images/logo.png';
 import { APP_VERSION } from '../constants/headers';

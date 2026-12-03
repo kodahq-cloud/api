@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"app/internal/domain"
-	"app/internal/infrastructure/database"
-	"app/internal/infrastructure/security"
-	"app/internal/ports"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/database"
+	"github.com/kodahq-cloud/api/internal/infrastructure/security"
+	"github.com/kodahq-cloud/api/internal/ports"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 
 	"github.com/google/uuid"

@@ -1,12 +1,12 @@
 import { compact } from '../lib/compact';
 import { create } from 'zustand';
-import * as domain from '../../bindings/app/internal/domain/models';
+import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import {
   GetChatMessages,
   SendChatMessage,
   StartChatStream,
   StopChatStream,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { EventsOn, EventsOff } from '../lib/wails';
 
 interface ChatStoreState {

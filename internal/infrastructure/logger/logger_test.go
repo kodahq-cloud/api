@@ -3,7 +3,7 @@ package logger_test
 import (
 	"testing"
 
-	"app/internal/infrastructure/logger"
+	"github.com/kodahq-cloud/api/internal/infrastructure/logger"
 	"github.com/rs/zerolog"
 )
 

@@ -9,8 +9,8 @@ import (
 	"os"
 	"testing"
 
-	"app/internal/domain"
-	"app/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 )
 
 type mockReleaseClient struct {

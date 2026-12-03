@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Login as apiLogin, LoginGuest as apiLoginGuest } from '../../bindings/app/app';
+import { Login as apiLogin, LoginGuest as apiLoginGuest } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';

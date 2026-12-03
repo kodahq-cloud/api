@@ -3,7 +3,7 @@ import { ApiRequestItem, Environment, KeyValuePair, VariableHoverState } from '.
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { CodeEditor } from '../CodeEditor';
 import { useI18n } from '../../utils/i18n';
-import { ExecuteHttpRequest } from '../../../bindings/app/app';
+import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { generateUUID } from '../../utils/uuid';
 
 interface GrpcPaneProps {

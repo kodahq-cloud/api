@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"app/internal/adapters/wails"
-	"app/internal/domain"
+	"github.com/kodahq-cloud/api/internal/adapters/wails"
+	"github.com/kodahq-cloud/api/internal/domain"
 )
 
 type mockAuthService struct {

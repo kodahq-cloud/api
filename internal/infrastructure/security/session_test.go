@@ -3,8 +3,8 @@ package security_test
 import (
 	"testing"
 
-	"app/internal/domain"
-	"app/internal/infrastructure/security"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/security"
 	"github.com/zalando/go-keyring"
 )
 

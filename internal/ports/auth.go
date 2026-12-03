@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"app/internal/domain"
+	"github.com/kodahq-cloud/api/internal/domain"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 

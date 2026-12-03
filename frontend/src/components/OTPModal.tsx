@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { VerifyOTP, ResendOTP } from '../../bindings/app/app';
+import { VerifyOTP, ResendOTP } from '../../bindings/github.com/kodahq-cloud/api/app';
 import logoImg from '../assets/images/logo.png';
 import { getErrorMessage } from '../utils/error';
 

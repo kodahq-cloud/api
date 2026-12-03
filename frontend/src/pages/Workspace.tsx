@@ -14,7 +14,7 @@ import {
   CreateProject,
   UpdateProject,
   DeleteProject,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { Sidebar, TabType } from '../components/Sidebar';
 import { TopBar } from '../components/TopBar';
 import { ProjectsView } from './ProjectsView';
@@ -26,7 +26,7 @@ import { HelpModal } from '../components/HelpModal';
 import { ProjectChatPanel } from '../components/ProjectChatPanel';
 import { useChatStore } from '../stores/chatStore';
 import { useRequestStore } from '../stores/requestStore';
-import { CheckServerStatus } from '../../bindings/app/app';
+import { CheckServerStatus } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { WorkspaceConfirmModal, WorkspaceActionType } from '../components/WorkspaceConfirmModal';
 import { CreateWorkspaceModal } from '../components/CreateWorkspaceModal';
 import { ToastProvider } from '../components/Toast';

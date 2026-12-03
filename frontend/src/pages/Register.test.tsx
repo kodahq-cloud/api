@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Register } from './Register';
 
 // Mock Wails bindings
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   Register: vi.fn(),
   Login: vi.fn(),
   GetLocalKeyPair: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('../../bindings/app/app', () => ({
 import {
   Register as mockApiRegister,
   GetLocalKeyPair as mockApiGetLocalKeyPair,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 
 describe('Register Component', () => {
   beforeEach(() => {

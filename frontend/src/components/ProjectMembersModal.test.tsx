@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { ProjectMembersModal } from './ProjectMembersModal';
-import * as AppBindings from '../../bindings/app/app';
+import * as AppBindings from '../../bindings/github.com/kodahq-cloud/api/app';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetProjectMembers: vi.fn(),
   SetProjectMembers: vi.fn(),
 }));

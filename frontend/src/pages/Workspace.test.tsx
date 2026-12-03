@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Workspace } from './Workspace';
 
 // Mock Wails bindings
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   Logout: vi.fn().mockResolvedValue(undefined),
   GetLocalWorkspaces: vi.fn().mockResolvedValue([
     { id: 'ws-1', name: 'Alpha Workspace', status: 'active', role: 'owner' },
@@ -119,7 +119,7 @@ describe('Workspace Component', () => {
   }, 15000);
 
   it('opens workspace switcher modal and creates new workspace', async () => {
-    const { CreateWorkspaceWithBilling } = await import('../../bindings/app/app');
+    const { CreateWorkspaceWithBilling } = await import('../../bindings/github.com/kodahq-cloud/api/app');
 
     render(<Workspace user={mockUser} onLogout={vi.fn()} />);
 
@@ -147,7 +147,7 @@ describe('Workspace Component', () => {
   });
 
   it('deletes workspace when delete button is clicked with password confirmation', async () => {
-    const { DeleteWorkspace } = await import('../../bindings/app/app');
+    const { DeleteWorkspace } = await import('../../bindings/github.com/kodahq-cloud/api/app');
 
     render(<Workspace user={mockUser} onLogout={vi.fn()} />);
 
@@ -177,7 +177,7 @@ describe('Workspace Component', () => {
   });
 
   it('renders blank state when there are no workspaces', async () => {
-    const { GetLocalWorkspaces, PullWorkspaces } = await import('../../bindings/app/app');
+    const { GetLocalWorkspaces, PullWorkspaces } = await import('../../bindings/github.com/kodahq-cloud/api/app');
     (GetLocalWorkspaces as any).mockResolvedValueOnce([]);
     (PullWorkspaces as any).mockResolvedValueOnce([]);
 

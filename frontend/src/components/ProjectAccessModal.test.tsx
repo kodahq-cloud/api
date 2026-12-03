@@ -2,9 +2,9 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { ProjectAccessModal } from './ProjectAccessModal';
-import { GetUserProjectAccess, SetUserProjectAccess } from '../../bindings/app/app';
+import { GetUserProjectAccess, SetUserProjectAccess } from '../../bindings/github.com/kodahq-cloud/api/app';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetUserProjectAccess: vi.fn(),
   SetUserProjectAccess: vi.fn(),
 }));

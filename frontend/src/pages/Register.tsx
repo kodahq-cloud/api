@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Register as apiRegister,
   GetLocalKeyPair as apiGetLocalKeyPair,
-} from '../../bindings/app/app';
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
 import { PrivateKeyModal } from '../components/PrivateKeyModal';
 import { getErrorMessage } from '../utils/error';

@@ -4,11 +4,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PrivateKeyModal } from './PrivateKeyModal';
 
 // Mock Wails bindings
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   SavePrivateKeyFile: vi.fn(),
 }));
 
-import { SavePrivateKeyFile as mockSavePrivateKeyFile } from '../../bindings/app/app';
+import { SavePrivateKeyFile as mockSavePrivateKeyFile } from '../../bindings/github.com/kodahq-cloud/api/app';
 
 describe('PrivateKeyModal Component', () => {
   const mockPrivateKey = '-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----';

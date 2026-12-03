@@ -2,9 +2,9 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { TopBar } from './TopBar';
-import { ListInvitations, AcceptInvitation, RejectInvitation, CheckServerStatus } from '../../bindings/app/app';
+import { ListInvitations, AcceptInvitation, RejectInvitation, CheckServerStatus } from '../../bindings/github.com/kodahq-cloud/api/app';
 
-vi.mock('../../bindings/app/app', () => ({
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   ListInvitations: vi.fn(),
   AcceptInvitation: vi.fn(),
   RejectInvitation: vi.fn(),

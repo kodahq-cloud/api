@@ -1,8 +1,8 @@
 import { compact } from '../lib/compact';
 import React, { useState, useEffect, useCallback } from 'react';
-import { GetTeams, GetPlans, InviteMember, DowngradeWorkspace, CreateInvoice, CreatePaymentTransaction, RemoveWorkspaceUser, DeleteWorkspace, LeaveWorkspace, ResendInvitation, RevokeInvitation } from '../../bindings/app/app';
+import { GetTeams, GetPlans, InviteMember, DowngradeWorkspace, CreateInvoice, CreatePaymentTransaction, RemoveWorkspaceUser, DeleteWorkspace, LeaveWorkspace, ResendInvitation, RevokeInvitation } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { BrowserOpenURL } from '../lib/wails';
-import * as domain from '../../bindings/app/internal/domain/models';
+import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { LocalWorkspace } from '../types/workspace';
 import { getErrorMessage } from '../utils/error';
 import { WorkspaceConfirmModal, WorkspaceActionType } from '../components/WorkspaceConfirmModal';

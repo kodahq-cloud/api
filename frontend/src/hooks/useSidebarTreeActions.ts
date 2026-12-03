@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { ApiFolder, ApiRequestItem, RequestProtocol } from '../types/request';
 import { generateUUID } from '../utils/uuid';
-import { SaveFolder, SaveRequest } from '../../bindings/app/app';
+import { SaveFolder, SaveRequest } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { buildSaveRequestPayload } from '../pages/RequestView';
 
 interface UseSidebarTreeActionsOptions {
