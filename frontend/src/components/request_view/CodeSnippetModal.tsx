@@ -124,7 +124,7 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
             </div>
 
             {/* Code Box */}
-            <div className="flex-1 p-4 overflow-auto bg-[#18181b] text-gray-200 font-mono text-xs leading-relaxed select-text">
+            <div className="flex-1 p-4 overflow-auto bg-[#0A0F1D] text-gray-200 font-mono text-xs leading-relaxed select-text">
               <pre className="whitespace-pre">
                 <code>{snippetCode}</code>
               </pre>

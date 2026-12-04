@@ -564,7 +564,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="h-24 rounded-lg bg-[#eeeff2] border border-[#cdd2d9] p-2 flex flex-col justify-between overflow-hidden shadow-inner">
                         <div className="flex items-center justify-between border-b border-[#dadee3] pb-1">
                           <div className="w-12 h-2 rounded bg-[#d8dbe1]"></div>
-                          <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                          <div className="w-3 h-3 rounded-full bg-primary"></div>
                         </div>
                         <div className="flex gap-1.5">
                           <div className="w-1/3 h-10 rounded bg-[#ebecf0]"></div>
@@ -592,20 +592,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'border-outline-variant hover:border-outline bg-surface-container hover:bg-surface-container-high'
                       }`}
                     >
-                      <div className="h-24 rounded-lg bg-[#212121] border border-[#404040] p-2 flex flex-col justify-between overflow-hidden shadow-inner">
-                        <div className="flex items-center justify-between border-b border-[#343434] pb-1">
-                          <div className="w-12 h-2 rounded bg-[#313131]"></div>
+                      <div className="h-24 rounded-lg bg-[#0A0F1D] border border-[#242E42] p-2 flex flex-col justify-between overflow-hidden shadow-inner">
+                        <div className="flex items-center justify-between border-b border-[#242E42] pb-1">
+                          <div className="w-12 h-2 rounded bg-[#242E42]"></div>
                           <div className="w-3 h-3 rounded-full bg-blue-500"></div>
                         </div>
                         <div className="flex gap-1.5">
-                          <div className="w-1/3 h-10 rounded bg-[#242424]"></div>
-                          <div className="w-2/3 h-10 rounded bg-[#282828] border border-[#343434]"></div>
+                          <div className="w-1/3 h-10 rounded bg-[#111827]"></div>
+                          <div className="w-2/3 h-10 rounded bg-[#1A2234] border border-[#242E42]"></div>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[18px] text-indigo-400">dark_mode</span>
+                          <span className="material-symbols-outlined text-[18px] text-primary">dark_mode</span>
                           <span className="font-label-xs text-xs font-semibold text-on-surface">{t('settings.dark', 'Dark')}</span>
                         </div>
                         {currentTheme === 'dark' && (
@@ -623,7 +623,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'border-outline-variant hover:border-outline bg-surface-container hover:bg-surface-container-high'
                       }`}
                     >
-                      <div className="h-24 rounded-lg bg-gradient-to-r from-[#ffffff] to-[#141517] border border-outline-variant p-2 flex flex-col justify-between overflow-hidden shadow-inner">
+                      <div className="h-24 rounded-lg bg-gradient-to-r from-[#ffffff] to-[#0A0F1D] border border-outline-variant p-2 flex flex-col justify-between overflow-hidden shadow-inner">
                         <div className="flex items-center justify-between border-b border-gray-400/20 pb-1">
                           <div className="w-12 h-2 rounded bg-gray-400/40"></div>
                           <div className="w-3 h-3 rounded-full bg-blue-500"></div>

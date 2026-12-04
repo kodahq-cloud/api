@@ -22,7 +22,7 @@ export const HistoryRailPanel: React.FC<HistoryRailPanelProps> = ({
 
   const getStatusBadgeColor = (status: number) => {
     if (status >= 200 && status < 300) return 'text-emerald-400';
-    if (status >= 300 && status < 400) return 'text-blue-400';
+    if (status >= 300 && status < 400) return 'text-sky-400';
     if (status >= 400 && status < 500) return 'text-amber-400';
     return 'text-red-400';
   };

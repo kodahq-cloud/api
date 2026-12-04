@@ -100,7 +100,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 const statusColor = isItemSuccess
                   ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
                   : item.status >= 400
-                  ? 'text-error bg-error/10 border-error/30'
+                  ? 'text-red-400 bg-red-500/10 border-red-500/30'
                   : 'text-on-surface-variant bg-surface-container border-outline-variant';
 
                 return (
@@ -204,11 +204,11 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
   const statusColorClass = isSuccess
     ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
     : isRedirect
-    ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+    ? 'bg-sky-400/15 text-sky-400 border-sky-400/30'
     : isClientError
     ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
     : isServerError
-    ? 'bg-error/15 text-error border-error/30'
+    ? 'bg-red-500/15 text-red-400 border-red-500/30'
     : 'bg-surface-container-high text-on-surface-variant border-outline-variant';
 
   const formatSize = (bytes: number) => {

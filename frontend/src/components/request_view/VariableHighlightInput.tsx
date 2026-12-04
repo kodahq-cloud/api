@@ -96,7 +96,7 @@ export const VariableHighlightInput: React.FC<VariableHighlightInputProps> = Rea
           }`}
           style={{
             ...sharedTextStyle,
-            caretColor: '#6366f1',
+            caretColor: '#3b82f6',
           }}
         />
 

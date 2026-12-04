@@ -207,7 +207,7 @@ export const HeaderAutocompleteInput = React.memo(
             className={`${className} ${hasVars ? '!text-transparent' : ''}`}
             style={{
               ...sharedTextStyle,
-              caretColor: '#6366f1',
+              caretColor: '#3b82f6',
             }}
           />
 

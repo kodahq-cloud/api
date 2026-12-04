@@ -33,19 +33,19 @@ const getLanguageExtension = (lang: string) => {
 };
 
 const darkHighlightStyle = HighlightStyle.define([
-  { tag: t.propertyName, color: '#9cdcfe' }, // JSON keys / object properties
-  { tag: t.string, color: '#ce9178' }, // Strings
-  { tag: t.number, color: '#b5cea8' }, // Numbers
-  { tag: t.bool, color: '#569cd6', fontWeight: 'bold' }, // Booleans (true, false)
-  { tag: t.null, color: '#569cd6', fontWeight: 'bold' }, // null
-  { tag: t.keyword, color: '#569cd6' },
-  { tag: t.operator, color: '#d4d4d4' },
-  { tag: t.punctuation, color: '#d4d4d4' },
-  { tag: t.bracket, color: '#d4d4d4' },
-  { tag: t.tagName, color: '#569cd6', fontWeight: 'bold' }, // XML/HTML tags
-  { tag: t.attributeName, color: '#9cdcfe' }, // XML attribute names
-  { tag: t.attributeValue, color: '#ce9178' }, // XML attribute values
-  { tag: t.comment, color: '#7a828c' },
+  { tag: t.propertyName, color: '#93C5FD' }, // JSON keys / object properties
+  { tag: t.string, color: '#FBBF24' }, // Strings
+  { tag: t.number, color: '#34D399' }, // Numbers
+  { tag: t.bool, color: '#60A5FA', fontWeight: 'bold' }, // Booleans (true, false)
+  { tag: t.null, color: '#60A5FA', fontWeight: 'bold' }, // null
+  { tag: t.keyword, color: '#60A5FA' },
+  { tag: t.operator, color: '#9CA3AF' },
+  { tag: t.punctuation, color: '#9CA3AF' },
+  { tag: t.bracket, color: '#9CA3AF' },
+  { tag: t.tagName, color: '#60A5FA', fontWeight: 'bold' }, // XML/HTML tags
+  { tag: t.attributeName, color: '#93C5FD' }, // XML attribute names
+  { tag: t.attributeValue, color: '#FBBF24' }, // XML attribute values
+  { tag: t.comment, color: '#6B7280' },
 ]);
 
 const lightHighlightStyle = HighlightStyle.define([

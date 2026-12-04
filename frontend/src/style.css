@@ -155,8 +155,8 @@
 
   .dark select {
     color-scheme: dark;
-    background-color: #282828;
-    color: #e5e5e5;
+    background-color: #111827;
+    color: #f9fafb;
   }
 
   select option {
@@ -168,8 +168,8 @@
 
   .dark select option {
     color-scheme: dark;
-    background-color: #282828;
-    color: #e5e5e5;
+    background-color: #111827;
+    color: #f9fafb;
   }
 
   select option:checked,

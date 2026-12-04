@@ -155,7 +155,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               sandbox="allow-same-origin allow-scripts"
             />
           ) : (
-            <div className="p-4 bg-[#18181b] text-gray-200 font-mono text-xs leading-relaxed select-text min-h-full">
+            <div className="p-4 bg-[#0A0F1D] text-gray-200 font-mono text-xs leading-relaxed select-text min-h-full">
               <pre className="whitespace-pre-wrap">
                 <code>{markdownDocs}</code>
               </pre>

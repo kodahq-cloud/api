@@ -3,7 +3,7 @@ import { HeaderSuggestion, HttpMethod, ApiFolder, ApiRequestItem, HistoryItem } 
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.1.10';
 export const DEFAULT_USER_AGENT = `KodaAPIRuntime/${APP_VERSION}`;
 
-export const ENV_COLOR_PRESETS = ['#00d85e', '#38bdf8', '#fbbf24', '#f43f5e', '#a855f7', '#ec4899', '#10b981', '#6366f1'];
+export const ENV_COLOR_PRESETS = ['#10b981', '#38bdf8', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#6b7280'];
 
 export const COMMON_HEADER_KEYS: HeaderSuggestion[] = [
   { value: 'Accept', description: 'Media types acceptable for response' },
@@ -151,14 +151,14 @@ export const COMMON_HEADER_VALUES: Record<string, string[]> = {
 };
 
 export const METHOD_COLORS: Record<HttpMethod, { text: string; bg: string; border: string }> = {
-  GET: { text: 'text-emerald-500 dark:text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30' },
-  POST: { text: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/30' },
-  PUT: { text: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/30' },
-  PATCH: { text: 'text-purple-500 dark:text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/30' },
+  GET: { text: 'text-emerald-500 dark:text-emerald-400', bg: 'bg-emerald-500/15', border: 'border-emerald-500/30' },
+  POST: { text: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-500/15', border: 'border-blue-500/30' },
+  PUT: { text: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/15', border: 'border-amber-500/30' },
+  PATCH: { text: 'text-violet-500 dark:text-violet-400', bg: 'bg-violet-500/15', border: 'border-purple-500/30' },
   QUERY: { text: 'text-teal-500 dark:text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/30' },
-  DELETE: { text: 'text-rose-500 dark:text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/30' },
-  HEAD: { text: 'text-cyan-500 dark:text-cyan-400', bg: 'bg-cyan-500/10', border: 'border-cyan-500/30' },
-  OPTIONS: { text: 'text-pink-500 dark:text-pink-400', bg: 'bg-pink-500/10', border: 'border-pink-500/30' },
+  DELETE: { text: 'text-red-500 dark:text-red-400', bg: 'bg-red-500/15', border: 'border-red-500/30' },
+  HEAD: { text: 'text-gray-500', bg: 'bg-gray-500/15', border: 'border-gray-500/30' },
+  OPTIONS: { text: 'text-gray-500', bg: 'bg-gray-500/15', border: 'border-gray-500/30' },
 };
 
 export const getMethodColor = (method?: string): { text: string; bg: string; border: string } => {

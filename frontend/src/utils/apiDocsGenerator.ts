@@ -159,14 +159,14 @@ export function generateHtmlDocs(
   <title>${safeTitle} - API Documentation</title>
   <style>
     :root {
-      --bg: #09090b;
-      --card-bg: #18181b;
-      --text: #f4f4f5;
-      --text-muted: #a1a1aa;
-      --border: #27272a;
-      --primary: #6366f1;
-      --primary-light: #818cf8;
-      --code-bg: #1e1e24;
+      --bg: #0A0F1D;
+      --card-bg: #111827;
+      --text: #F9FAFB;
+      --text-muted: #9CA3AF;
+      --border: #242E42;
+      --primary: #3B82F6;
+      --primary-light: #60A5FA;
+      --code-bg: #1A2234;
       --badge-get: #10b981;
       --badge-post: #3b82f6;
       --badge-put: #f59e0b;
@@ -225,7 +225,7 @@ export function generateHtmlDocs(
       color: var(--text);
       font-weight: 600;
     }
-    td { background-color: rgba(24, 24, 27, 0.4); }
+    td { background-color: rgba(17, 24, 39, 0.4); }
     hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
     .badge {
       display: inline-block;
@@ -266,7 +266,7 @@ export function generateHtmlDocs(
         <h1 style="border:none; margin:0; padding:0;">${safeTitle}</h1>
         <p style="color:#a1a1aa; margin:4px 0 0 0;">${projectDescription || 'Interactive API Reference & Documentation'}</p>
       </div>
-      <button onclick="window.print()" style="padding:8px 16px; background:#6366f1; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">Print / Save PDF</button>
+      <button onclick="window.print()" style="padding:8px 16px; background:#2563EB; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">Print / Save PDF</button>
     </div>
 
     <div style="margin-top: 32px;">
