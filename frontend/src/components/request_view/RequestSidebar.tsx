@@ -999,7 +999,12 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 <div
                   draggable={editingItemId !== folder.id}
                   onDragStart={(e) => handleDragStart(folder.id, e)}
-                  onClick={(e) => handleItemClick(folder.id, 'folder', e)}
+                  onClick={(e) => {
+                    handleItemClick(folder.id, 'folder', e);
+                    if (editingItemId !== folder.id && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                      setExpandedFolders((prev) => ({ ...prev, [folder.id]: !prev[folder.id] }));
+                    }
+                  }}
                   onContextMenu={(e) => handleContextMenu(e, folder.id, 'folder', folder)}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
