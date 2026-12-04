@@ -362,10 +362,7 @@ describe('RequestView Component', () => {
     fireEvent.click(homeBtn);
     expect(mockBack).toHaveBeenCalled();
 
-    // 2. History rail icon and panel
-    const histBtn = screen.getByRole('button', { name: /Request History/i });
-    fireEvent.click(histBtn);
-    expect(screen.getAllByText('Request History').length).toBeGreaterThan(0);
+    // 2. Request History moved into the request header (needs an open request)
 
     // 3. Import rail icon and panel
     const importBtn = screen.getByRole('button', { name: /Import & Export/i });

@@ -1378,7 +1378,6 @@ export const RequestView: React.FC<RequestViewProps> = ({
         createPortal(
           <>
             {([
-              ['history', 'Request History', 'history', undefined],
               ['activity', 'Project Activity', 'manage_history', 'activity-rail-btn'],
               ['import', 'Import & Export', 'import_export', undefined],
             ] as const).map(([tab, label, icon, testId]) => (
@@ -1671,6 +1670,13 @@ export const RequestView: React.FC<RequestViewProps> = ({
                     onSend={handleSend}
                     onCancel={handleCancel}
                     onSave={handleSaveRequest}
+                    onOpenHistory={() => {
+                      setActiveRailTab('history');
+                      if (isSidebarCollapsed) {
+                        setIsSidebarCollapsed(false);
+                        localStorage.setItem('koda_api_sidebar_collapsed', 'false');
+                      }
+                    }}
                     onHoverVar={handleHoverVar}
                     substituteVariables={substituteVariables}
                     activeSubtab={activeBuilderSubtab}

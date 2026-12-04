@@ -29,6 +29,7 @@ interface RequestBuilderPaneProps {
   onSend: () => void;
   onCancel: () => void;
   onSave: () => void;
+  onOpenHistory?: () => void;
   onHoverVar: (hover: VariableHoverState | null) => void;
   substituteVariables: (str: string) => string;
   activeSubtab?: RequestSubtabType;
@@ -46,6 +47,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
   onSend,
   onCancel,
   onSave,
+  onOpenHistory,
   onHoverVar,
   substituteVariables,
   activeSubtab,
@@ -119,6 +121,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
         onSend={onSend}
         onCancel={onCancel}
         onSave={onSave}
+        onOpenHistory={onOpenHistory}
         onOpenCodeSnippet={() => setIsSnippetModalOpen(true)}
         onHoverVar={onHoverVar}
       />

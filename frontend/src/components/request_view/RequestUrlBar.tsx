@@ -18,6 +18,7 @@ interface RequestUrlBarProps {
   onCancel: () => void;
   onSave: () => void;
   onOpenCodeSnippet?: () => void;
+  onOpenHistory?: () => void;
   onHoverVar: (hover: VariableHoverState | null) => void;
 }
 
@@ -37,6 +38,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
   onCancel,
   onSave,
   onOpenCodeSnippet,
+  onOpenHistory,
   onHoverVar,
 }) => {
   const { t } = useI18n();
@@ -54,9 +56,9 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
 
   return (
     <div className="flex flex-col bg-surface border-b border-outline-variant/60">
-      {/* Request Name Bar */}
-      {name !== undefined && (
-        <div className="px-3 pt-2.5 pb-1 flex items-center gap-2">
+      {/* Request Name Bar + History / Save / Code Snippet */}
+      <div className="px-3 pt-2.5 pb-1 flex items-center gap-2">
+        {name !== undefined && (
           <input
             type="text"
             value={name}
@@ -64,9 +66,45 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             placeholder="Request Name"
             className="w-full max-w-sm bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary text-xs font-bold text-on-surface outline-none px-1 py-0.5 transition-colors"
           />
-        </div>
-      )}
+        )}
+        <div className="ml-auto flex items-center gap-1.5 shrink-0">
+        {/* Request History Button */}
+        {onOpenHistory && (
+          <button
+            type="button"
+            aria-label="Request History"
+            onClick={onOpenHistory}
+            className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
+            title="Request History"
+          >
+            <span className="material-symbols-outlined text-[16px]">history</span>
+          </button>
+        )}
+        {/* Save Button */}
+        <button
+          type="button"
+          aria-label="Save"
+          onClick={onSave}
+          className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
+          title={t('request.save', 'Save Request (Ctrl+S)')}
+        >
+          <span className="material-symbols-outlined text-[16px]">save</span>
+        </button>
 
+        {/* Code Snippet Button */}
+        {onOpenCodeSnippet && (
+          <button
+            type="button"
+            aria-label="Code Snippet"
+            onClick={onOpenCodeSnippet}
+            className="p-1.5 border border-outline-variant hover:border-primary/50 hover:bg-primary/10 rounded-lg text-on-surface-variant hover:text-primary transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
+            title="Generate Code Snippet"
+          >
+            <span className="material-symbols-outlined text-[16px]">code</span>
+          </button>
+        )}
+        </div>
+      </div>
       {/* URL & Actions Bar */}
       <div className="flex items-center gap-2 p-3 pt-1">
         {/* Method Dropdown */}
@@ -148,29 +186,6 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
           </button>
         )}
 
-        {/* Save Button */}
-        <button
-          type="button"
-          aria-label="Save"
-          onClick={onSave}
-          className="p-2 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-xl text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
-          title={t('request.save', 'Save Request (Ctrl+S)')}
-        >
-          <span className="material-symbols-outlined text-[18px]">save</span>
-        </button>
-
-        {/* Code Snippet Button */}
-        {onOpenCodeSnippet && (
-          <button
-            type="button"
-            aria-label="Code Snippet"
-            onClick={onOpenCodeSnippet}
-            className="p-2 border border-outline-variant hover:border-primary/50 hover:bg-primary/10 rounded-xl text-on-surface-variant hover:text-primary transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
-            title="Generate Code Snippet"
-          >
-            <span className="material-symbols-outlined text-[18px]">code</span>
-          </button>
-        )}
       </div>
     </div>
   );
