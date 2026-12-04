@@ -146,6 +146,11 @@ describe('RequestView Component', () => {
   ];
 
   beforeEach(() => {
+    if (!document.getElementById("topbar-request-tools")) {
+      const slot = document.createElement("div");
+      slot.id = "topbar-request-tools";
+      document.body.appendChild(slot);
+    }
     vi.clearAllMocks();
     localStorage.clear();
     (GetEnvironments as any).mockResolvedValue([
@@ -368,10 +373,8 @@ describe('RequestView Component', () => {
     expect(screen.getAllByText('Import & Export').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Import cURL/i })).toBeInTheDocument();
 
-    // 4. Settings icon
-    const settingsBtn = screen.getByRole('button', { name: /Settings/i });
-    fireEvent.click(settingsBtn);
-    expect(mockSettings).toHaveBeenCalled();
+    // 4. Settings icon is no longer in the rail
+    expect(screen.queryByRole('button', { name: /^Settings$/i })).not.toBeInTheDocument();
   });
 
   it('clicking project name opens switcher dropdown and clicking edit icon opens edit modal', async () => {

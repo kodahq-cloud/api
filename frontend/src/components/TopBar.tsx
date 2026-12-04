@@ -210,33 +210,23 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Center Search / Command Palette */}
-      <div className="flex-1 max-w-xs sm:max-w-sm md:max-w-md min-w-0 flex items-center justify-center" style={noDragStyle}>
-        {onOpenCommandPalette ? (
+      {/* Center: search icon + request tools (history, activity, import/export, cookies) */}
+      <div className="flex items-center justify-center gap-1 min-w-0" style={noDragStyle}>
+        {onOpenCommandPalette && (
           <button
             type="button"
             aria-label="Command Palette Search"
+            title={`${t('topbar.searchPlaceholder', 'Search workspace, projects, teams...')} (${
+              typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+P' : 'Ctrl+P'
+            })`}
             onClick={onOpenCommandPalette}
-            className="w-full flex items-center justify-between px-3 py-1.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant hover:border-outline rounded-xl text-xs text-on-surface-variant transition-all cursor-pointer shadow-2xs group"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary transition-colors shrink-0">
-                search
-              </span>
-              <span className="text-[11px] font-medium group-hover:text-on-surface transition-colors truncate">
-                {t('topbar.searchPlaceholder', 'Search workspace, projects, teams...')}
-              </span>
-            </div>
-            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-surface-container-highest rounded border border-outline-variant text-on-surface-variant group-hover:text-on-surface shrink-0 ml-1">
-              {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+P' : 'Ctrl+P'}
-            </kbd>
+            <span className="material-symbols-outlined text-[20px]">search</span>
           </button>
-        ) : (
-          <div />
         )}
+        <div id="topbar-request-tools" className="flex items-center gap-1" />
       </div>
-
-
       {/* Right Actions & Profile (+ Windows Window Controls) */}
       <div
         className="flex-1 basis-0 flex items-center justify-end gap-1.5 sm:gap-2.5 shrink-0 h-full"

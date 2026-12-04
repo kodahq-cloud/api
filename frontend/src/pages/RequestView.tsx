@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUserStore } from '../stores/userStore';
 import {
@@ -139,6 +140,10 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   // Activity Rail State (request, history, import)
   const [activeRailTab, setActiveRailTab] = useState<RailTabType>('request');
+  const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setTopbarSlot(document.getElementById('topbar-request-tools'));
+  }, []);
 
   // Collections & Environments State
   const [folders, setFolders] = useState<ApiFolder[]>([]);
@@ -1368,6 +1373,50 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   return (
     <div className="flex-1 flex h-full bg-background overflow-hidden relative">
+      {/* Request tools rendered into the TopBar slot */}
+      {topbarSlot &&
+        createPortal(
+          <>
+            {([
+              ['history', 'Request History', 'history', undefined],
+              ['activity', 'Project Activity', 'manage_history', 'activity-rail-btn'],
+              ['import', 'Import & Export', 'import_export', undefined],
+            ] as const).map(([tab, label, icon, testId]) => (
+              <button
+                key={tab}
+                type="button"
+                data-testid={testId}
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                  setActiveRailTab(tab);
+                  if (isSidebarCollapsed) {
+                    setIsSidebarCollapsed(false);
+                    localStorage.setItem('koda_api_sidebar_collapsed', 'false');
+                  }
+                }}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                  activeRailTab === tab
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[20px]">{icon}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              data-testid="manage-cookies-btn"
+              aria-label="Cookies Management"
+              title="Cookies Management"
+              onClick={() => setShowCookieJarModal(true)}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[20px]">cookie</span>
+            </button>
+          </>,
+          topbarSlot,
+        )}
       {/* Activity Icon Rail */}
       <ActivityRail
         activeTab={activeRailTab}
@@ -1381,8 +1430,6 @@ export const RequestView: React.FC<RequestViewProps> = ({
           }
         }}
         onBackHome={onBack || (() => { })}
-        onOpenSettings={onOpenSettings || (() => { })}
-        onOpenCookieJar={() => setShowCookieJarModal(true)}
         onToggleLayout={handleToggleLayout}
         onToggleSidebar={handleToggleSidebar}
       />

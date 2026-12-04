@@ -7,8 +7,6 @@ interface ActivityRailProps {
   isSidebarCollapsed?: boolean;
   onSelectTab: (tab: RailTabType) => void;
   onBackHome: () => void;
-  onOpenSettings: () => void;
-  onOpenCookieJar?: () => void;
   onToggleLayout?: () => void;
   onToggleSidebar?: () => void;
 }
@@ -70,8 +68,6 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
   isSidebarCollapsed = false,
   onSelectTab,
   onBackHome,
-  onOpenSettings,
-  onOpenCookieJar,
   onToggleLayout,
   onToggleSidebar,
 }) => {
@@ -93,44 +89,10 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
           <span className="material-symbols-outlined text-[18px]">folder_copy</span>
         </RailButton>
 
-        <RailButton
-          label="Request History"
-          active={activeTab === 'history'}
-          onClick={() => onSelectTab('history')}
-        >
-          <span className="material-symbols-outlined text-[18px]">history</span>
-        </RailButton>
-
-        <RailButton
-          label="Project Activity"
-          testId="activity-rail-btn"
-          active={activeTab === 'activity'}
-          onClick={() => onSelectTab('activity')}
-        >
-          <span className="material-symbols-outlined text-[18px]">manage_history</span>
-        </RailButton>
-
-        <RailButton
-          label="Import & Export"
-          active={activeTab === 'import'}
-          onClick={() => onSelectTab('import')}
-        >
-          <span className="material-symbols-outlined text-[18px]">import_export</span>
-        </RailButton>
       </div>
 
-      {/* Bottom Icons (Cookie Jar, Toggle Sidebar, Switch Layout, Settings) */}
+      {/* Bottom Icons (Toggle Sidebar, Switch Layout) */}
       <div className="flex flex-col items-center gap-2">
-        {onOpenCookieJar && (
-          <RailButton
-            label="Cookies Management"
-            testId="manage-cookies-btn"
-            onClick={onOpenCookieJar}
-          >
-            <span className="material-symbols-outlined text-[18px]">cookie</span>
-          </RailButton>
-        )}
-
         {onToggleSidebar && (
           <RailButton
             label={isSidebarCollapsed ? 'Expand Request Sidebar' : 'Collapse Request Sidebar'}
@@ -156,9 +118,6 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
           </RailButton>
         )}
 
-        <RailButton label="Settings" onClick={onOpenSettings}>
-          <span className="material-symbols-outlined text-[18px]">settings</span>
-        </RailButton>
       </div>
     </div>
   );
