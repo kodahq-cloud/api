@@ -1,13 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../utils/i18n';
 
-export type HelpTab =
-  | 'quickstart'
-  | 'protocols'
-  | 'environments'
-  | 'importexport'
-  | 'shortcuts'
-  | 'faq';
+import { HELP_TABS, HELP_TOPICS, HelpTab, getHelpLocale, getHelpShortcuts } from './help';
+
+export type { HelpTab } from './help';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -15,225 +11,24 @@ interface HelpModalProps {
   onClose: () => void;
 }
 
-interface HelpTopic {
-  id: string;
-  tab: HelpTab;
-  title: string;
-  summary: string;
-  bullets?: string[];
-  code?: string;
-  keywords: string[];
-}
-
 const isMac =
   typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
 const modKey = isMac ? '⌘' : 'Ctrl';
 
-const HELP_TABS: Array<{ id: HelpTab; label: string; icon: string }> = [
-  { id: 'quickstart', label: 'Quick Start', icon: 'rocket_launch' },
-  { id: 'protocols', label: 'Protocols & Requests', icon: 'http' },
-  { id: 'environments', label: 'Environments & Variables', icon: 'tune' },
-  { id: 'importexport', label: 'Import & Export', icon: 'import_export' },
-  { id: 'shortcuts', label: 'Keyboard Shortcuts', icon: 'keyboard' },
-  { id: 'faq', label: 'FAQ & Tips', icon: 'help' },
-];
-
-const HELP_TOPICS: HelpTopic[] = [
-  {
-    id: 'qs-overview',
-    tab: 'quickstart',
-    title: 'Getting Started with Koda API',
-    summary:
-      'Koda API is a Unified API Development, Mocking & Testing Suite for organizing, testing, and automating REST, GraphQL, gRPC, and WebSocket APIs.',
-    bullets: [
-      'Create or select a Project from Projects Overview to open the API Request Workspace.',
-      'Use the left Activity Rail to switch between Collections, Request History, and Import & Export.',
-      'Press ' + modKey + '+P anytime to open the Command Palette and jump quickly to any request or project.',
-    ],
-    keywords: ['start', 'overview', 'project', 'workspace', 'intro', 'koda', 'koda-api'],
-  },
-  {
-    id: 'qs-guest',
-    tab: 'quickstart',
-    title: 'Guest Mode vs Signed-In Account',
-    summary:
-      'You can use Koda API immediately in Guest Mode without an account. All collections, requests, environments, and history are stored locally in SQLite.',
-    bullets: [
-      'Guest Mode works 100% offline with full support for REST, GraphQL, gRPC, WebSocket, Environments, Cookies, and Import/Export.',
-      'Sign in with an account to enable Cloud Sync, Team Workspaces, Project Chat, and Member Invitations.',
-    ],
-    keywords: ['guest', 'offline', 'account', 'sync', 'sqlite', 'local'],
-  },
-  {
-    id: 'qs-organize',
-    tab: 'quickstart',
-    title: 'Organizing Folders & Requests',
-    summary:
-      'Keep your API collections clean using nested folders, drag-and-drop ordering, and multi-select actions.',
-    bullets: [
-      'Click the + button in the sidebar or right-click any folder to create REST, GraphQL, gRPC, or WebSocket requests.',
-      'Drag and drop requests or folders to reorder them or move items into another folder.',
-      'Hold ' + modKey + ' (or Shift) to multi-select items, then right-click to batch move or batch delete.',
-      'Unsaved edits show a yellow indicator dot on the tab. Press ' + modKey + '+S to save.',
-    ],
-    keywords: ['folder', 'drag', 'drop', 'multi-select', 'organize', 'save', 'tab'],
-  },
-  {
-    id: 'proto-rest',
-    tab: 'protocols',
-    title: 'REST / HTTP Requests',
-    summary:
-      'Send GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS requests with full control over query params, headers, auth, and body.',
-    bullets: [
-      'Params: Add URL query parameters interactively; they stay synced with the URL bar.',
-      'Authorization: Supports Bearer Token, Basic Auth, API Key, and OAuth/custom headers.',
-      'Body: Supports JSON (with CodeMirror syntax highlighting & formatting), Form Data, URL-Encoded, XML, and Raw text.',
-      'Pre-request & Tests: Write JavaScript pre-request scripts and response assertions.',
-    ],
-    keywords: ['rest', 'http', 'get', 'post', 'put', 'delete', 'json', 'headers', 'auth', 'bearer'],
-  },
-  {
-    id: 'proto-graphql',
-    tab: 'protocols',
-    title: 'GraphQL Requests',
-    summary:
-      'Write GraphQL queries and mutations alongside structured JSON variables.',
-    bullets: [
-      'Create a GraphQL request from the + menu or new tab protocol selector.',
-      'Enter your GraphQL endpoint URL, write the query in the Query editor, and pass variables in the Variables JSON pane.',
-    ],
-    keywords: ['graphql', 'query', 'mutation', 'variables'],
-  },
-  {
-    id: 'proto-grpc',
-    tab: 'protocols',
-    title: 'gRPC Requests',
-    summary:
-      'Invoke unary gRPC services with JSON payloads and metadata headers.',
-    bullets: [
-      'Configure your gRPC server host/port (e.g. localhost:50051) and select or load your .proto service & method.',
-      'Send JSON request messages and inspect structured gRPC responses and status codes.',
-    ],
-    keywords: ['grpc', 'proto', 'protobuf', 'rpc'],
-  },
-  {
-    id: 'proto-ws',
-    tab: 'protocols',
-    title: 'WebSocket Connections',
-    summary:
-      'Connect to ws:// or wss:// endpoints and exchange real-time messages.',
-    bullets: [
-      'Click Connect to open a live WebSocket session.',
-      'Send text or JSON messages and monitor incoming/outgoing message logs in real time.',
-    ],
-    keywords: ['websocket', 'ws', 'wss', 'realtime', 'stream'],
-  },
-  {
-    id: 'env-vars',
-    tab: 'environments',
-    title: 'Using Environments & {{variables}}',
-    summary:
-      'Define reusable variables (like base_url, token, api_key) per environment such as local, staging, or production.',
-    bullets: [
-      'Select the active environment from the dropdown at the top of the Request Sidebar.',
-      'Click the tune icon next to the dropdown to create, edit, or delete environments and key-value variables.',
-      'Reference any variable using double curly braces: {{base_url}}/users.',
-      'Hover over any {{variable}} in the URL bar to preview its resolved value from the active environment.',
-    ],
-    code: '{{base_url}}/api/v1/users\nAuthorization: Bearer {{access_token}}',
-    keywords: ['environment', 'variable', 'env', 'local', 'staging', 'production', 'hover'],
-  },
-  {
-    id: 'env-cookies',
-    tab: 'environments',
-    title: 'Cookie Jar Management',
-    summary:
-      'Inspect, add, edit, or clear cookies stored across domains for your API requests.',
-    bullets: [
-      'Click the Cookie icon at the bottom of the left Activity Rail to open Cookies Management.',
-      'Cookies received from Set-Cookie response headers are automatically stored and sent on matching subsequent requests.',
-    ],
-    keywords: ['cookie', 'jar', 'session', 'set-cookie'],
-  },
-  {
-    id: 'ie-import',
-    tab: 'importexport',
-    title: 'Importing Postman Collections & cURL',
-    summary:
-      'Migrate existing collections or quick commands into Koda API in seconds.',
-    bullets: [
-      'Open the Import & Export tab from the left Activity Rail.',
-      'Import Postman Collection (v2.1 JSON) to bring in folders, requests, headers, and bodies.',
-      'Paste any cURL command into Import cURL to automatically convert it into a Koda API request.',
-    ],
-    code: "curl -X POST https://api.example.com/login \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"email\":\"user@example.com\"}'",
-    keywords: ['import', 'postman', 'curl', 'collection', 'migrate'],
-  },
-  {
-    id: 'ie-export',
-    tab: 'importexport',
-    title: 'Exporting & Code Generation',
-    summary:
-      'Share collections or generate ready-to-run client code snippets from any request.',
-    bullets: [
-      'Use Export Collection in the Import & Export panel to export your project collection.',
-      'Inside any request, open the Code Generator to copy snippets in cURL, Go, JavaScript (Fetch/Axios), Python, and more.',
-    ],
-    keywords: ['export', 'codegen', 'snippet', 'curl', 'go', 'python', 'javascript'],
-  },
-  {
-    id: 'faq-shortcuts',
-    tab: 'shortcuts',
-    title: 'Essential Keyboard Shortcuts',
-    summary: 'Speed up your daily API testing workflow with built-in shortcuts.',
-    keywords: ['shortcut', 'hotkey', 'keyboard', 'ctrl', 'cmd'],
-  },
-  {
-    id: 'faq-local-api',
-    tab: 'faq',
-    title: 'Testing Localhost & Private APIs',
-    summary:
-      'Koda API executes requests directly from the native desktop runtime, so there are no browser CORS restrictions.',
-    bullets: [
-      'You can call http://localhost:8080, internal LAN IPs, or self-hosted services without CORS errors.',
-      'If a request fails to connect, verify the target server is running and check your active Environment {{base_url}}.',
-    ],
-    keywords: ['cors', 'localhost', 'private', 'connection', 'error', 'troubleshoot'],
-  },
-  {
-    id: 'faq-layout',
-    tab: 'faq',
-    title: 'Customizing Workspace Layout & Theme',
-    summary:
-      'Adjust panes, sidebar width, and color theme to fit your screen.',
-    bullets: [
-      'Click the Splitscreen icon on the Activity Rail to switch between Side-by-Side and Top/Bottom request/response panes.',
-      'Drag the splitter divider between Request and Response panes (double-click to reset).',
-      'Click the Collapse Sidebar icon on the Activity Rail to maximize editor space.',
-      'Press ' + modKey + '+Shift+L anytime to toggle Dark / Light theme.',
-    ],
-    keywords: ['layout', 'split', 'sidebar', 'resize', 'theme', 'dark', 'light'],
-  },
-];
-
-const SHORTCUTS: Array<{ keys: string; description: string }> = [
-  { keys: `${modKey} + Enter`, description: 'Send / Execute active request' },
-  { keys: `${modKey} + S`, description: 'Save active request changes' },
-  { keys: `${modKey} + P`, description: 'Open Command Palette (Search projects & requests)' },
-  { keys: `${modKey} + D`, description: 'Duplicate selected request or folder' },
-  { keys: `${modKey} + E`, description: 'Rename selected request or folder' },
-  { keys: isMac ? '⌘ + Backspace' : 'Delete', description: 'Delete selected request(s) or folder(s)' },
-  { keys: `${modKey} + Shift + L`, description: 'Toggle Dark / Light theme' },
-  { keys: 'ESC', description: 'Close active modal, dropdown, or inline rename' },
-];
+const SHORTCUTS = getHelpShortcuts(isMac);
 
 export const HelpModal: React.FC<HelpModalProps> = ({
   isOpen,
   initialTab = 'quickstart',
   onClose,
 }) => {
-  const { t } = useI18n();
+  const { language } = useI18n();
+  const L = useMemo(() => getHelpLocale(language, modKey), [language]);
+  const topics = useMemo(
+    () => HELP_TOPICS.map((topic) => ({ ...topic, ...L.topics[topic.id] })),
+    [L]
+  );
   const [activeTab, setActiveTab] = useState<HelpTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(true);
@@ -258,16 +53,16 @@ export const HelpModal: React.FC<HelpModalProps> = ({
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
-      return HELP_TOPICS.filter((topic) => topic.tab === activeTab);
+      return topics.filter((topic) => topic.tab === activeTab);
     }
-    return HELP_TOPICS.filter(
+    return topics.filter(
       (topic) =>
         topic.title.toLowerCase().includes(q) ||
         topic.summary.toLowerCase().includes(q) ||
         topic.keywords.some((k) => k.toLowerCase().includes(q)) ||
         topic.bullets?.some((b) => b.toLowerCase().includes(q))
     );
-  }, [activeTab, searchQuery]);
+  }, [activeTab, searchQuery, topics]);
 
   if (!isOpen) return null;
 
@@ -294,10 +89,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             </div>
             <div>
               <h1 className="font-headline-sm text-sm font-bold text-on-surface">
-                {t('help.title', 'Koda API Documentation & Help')}
+                {L.ui.title}
               </h1>
               <p className="text-[11px] text-on-surface-variant">
-                {t('help.subtitle', 'Guides, shortcuts, and tips for API testing in Koda API')}
+                {L.ui.subtitle}
               </p>
             </div>
           </div>
@@ -311,7 +106,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('help.searchPlaceholder', 'Search help topics...')}
+                placeholder={L.ui.searchPlaceholder}
                 className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-surface-container border border-outline-variant focus:border-primary text-xs text-on-surface outline-none"
               />
               {searchQuery && (
@@ -319,7 +114,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
-                  aria-label="Clear help search"
+                  aria-label={L.ui.clearSearch}
                 >
                   <span className="material-symbols-outlined text-[14px]">close</span>
                 </button>
@@ -327,15 +122,15 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             </div>
 
             <span className="hidden md:inline-block text-[11px] text-on-surface-variant font-mono bg-surface-container px-2 py-0.5 rounded border border-outline-variant">
-              {t('common.escToClose', 'ESC to close')}
+              {L.ui.escToClose}
             </span>
 
             <button
               type="button"
               onClick={() => setIsFullscreen((prev) => !prev)}
               className="w-8 h-8 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center cursor-pointer"
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-              aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              title={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
+              aria-label={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
             >
               <span className="material-symbols-outlined text-[18px]">
                 {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
@@ -346,8 +141,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({
               type="button"
               onClick={onClose}
               className="w-8 h-8 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center cursor-pointer"
-              title="Close Help (Esc)"
-              aria-label="Close Help"
+              title={L.ui.close}
+              aria-label={L.ui.close}
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
@@ -375,7 +170,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-                  <span className="truncate">{tab.label}</span>
+                  <span className="truncate">{L.tabs[tab.id]}</span>
                 </button>
               );
             })}
@@ -386,7 +181,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             <div className="max-w-3xl mx-auto space-y-5">
               {searchQuery.trim() && (
                 <div className="text-xs text-on-surface-variant">
-                  Showing {filteredTopics.length} result{filteredTopics.length === 1 ? '' : 's'} for{' '}
+                  {L.ui.results(filteredTopics.length)}{' '}
                   <span className="font-semibold text-on-surface">"{searchQuery}"</span>
                 </div>
               )}
@@ -396,9 +191,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                   <span className="material-symbols-outlined text-[32px] text-on-surface-variant/60">
                     search_off
                   </span>
-                  <p className="text-sm font-semibold text-on-surface">No matching help topics</p>
+                  <p className="text-sm font-semibold text-on-surface">{L.ui.noResults}</p>
                   <p className="text-xs text-on-surface-variant">
-                    Try another keyword like REST, GraphQL, environment, cURL, or shortcut.
+                    {L.ui.noResultsHint}
                   </p>
                 </div>
               ) : (
@@ -436,10 +231,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                       <div className="divide-y divide-outline-variant/50 border border-outline-variant rounded-xl overflow-hidden bg-surface-container-lowest mt-2">
                         {SHORTCUTS.map((s) => (
                           <div
-                            key={s.keys}
+                            key={s.id}
                             className="flex items-center justify-between gap-4 px-3.5 py-2 text-xs"
                           >
-                            <span className="text-on-surface-variant">{s.description}</span>
+                            <span className="text-on-surface-variant">{L.shortcuts[s.id]}</span>
                             <kbd className="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-mono text-[11px] text-on-surface shrink-0">
                               {s.keys}
                             </kbd>

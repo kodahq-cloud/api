@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { toKaScript } from '../utils/scriptPrefix';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUserStore } from '../stores/userStore';
 import {
@@ -69,6 +70,7 @@ export interface RequestViewProps {
   onSelectProject?: (projectId: string) => void;
   onBack?: () => void;
   onOpenSettings?: () => void;
+  onOpenScriptHelp?: () => void;
   onRenameProject?: (projectId: string, newName: string, newDescription?: string) => Promise<void>;
 }
 
@@ -99,8 +101,8 @@ export const buildSaveRequestPayload = (req: ApiRequestItem, projectId?: string)
       raw: req.bodyContent || '',
       json: req.bodyType === 'json' ? (req.bodyContent || '') : undefined,
     },
-    preRequestScript: req.preRequestScript || '',
-    testScript: req.testScript || '',
+    preRequestScript: toKaScript(req.preRequestScript),
+    testScript: toKaScript(req.testScript),
   };
 
   return {
@@ -121,6 +123,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
   onSelectProject,
   onBack,
   onOpenSettings,
+  onOpenScriptHelp,
   onRenameProject,
 }) => {
   const { t } = useI18n();
@@ -336,8 +339,8 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 raw: configObj.bodyContent || '',
                 json: configObj.bodyType === 'json' ? (configObj.bodyContent || '') : undefined,
               },
-              preRequestScript: configObj.preRequestScript || '',
-              testScript: configObj.testScript || '',
+              preRequestScript: toKaScript(configObj.preRequestScript),
+              testScript: toKaScript(configObj.testScript),
               sort: r.sort || 0,
               isDraft: false,
             };
@@ -1331,7 +1334,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
           },
           bodyType: snap.bodyType || snap.body?.type || 'none',
           bodyContent: snap.bodyContent || snap.body?.json || snap.body?.raw || '',
-          testScript: snap.testScript || '',
+          testScript: toKaScript(snap.testScript),
         };
 
         setDraftRequests((prev) => ({ ...prev, [tabId]: restoredItem }));
@@ -1670,6 +1673,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
                     onSend={handleSend}
                     onCancel={handleCancel}
                     onSave={handleSaveRequest}
+                    onOpenScriptHelp={onOpenScriptHelp}
                     onOpenHistory={() => {
                       setActiveRailTab('history');
                       if (isSidebarCollapsed) {

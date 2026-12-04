@@ -1,4 +1,5 @@
 import { Environment, KeyValuePair } from '../types/request';
+import { runInSandbox, SandboxHttpRequest, SandboxHttpResponse } from './scriptSandbox';
 import { generateUUID } from './uuid';
 
 export interface TestResultItem {
@@ -28,131 +29,124 @@ export interface PreRequestExecutionOutput {
 // Built-in Pure JS Crypto / Hashing Utilities
 // ==========================================
 
-export function sha256(ascii: string): string {
-  function rightRotate(value: number, amount: number) {
-    return (value >>> amount) | (value << (32 - amount));
-  }
-
-  let i: number, j: number;
-  let result = '';
-  const words: number[] = [];
-
-  const hash = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-  ];
-
-  const k = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-  ];
-
+/** Encodes a string as UTF-8 bytes (handles surrogate pairs). */
+function utf8Bytes(str: string): number[] {
   const bytes: number[] = [];
-  for (i = 0; i < ascii.length; i++) {
-    const code = ascii.charCodeAt(i);
-    if (code < 128) {
-      bytes.push(code);
-    } else if (code < 2048) {
-      bytes.push((code >> 6) | 192, (code & 63) | 128);
-    } else {
-      bytes.push((code >> 12) | 224, ((code >> 6) & 63) | 128, (code & 63) | 128);
-    }
-  }
-
-  const bitLength = bytes.length * 8;
-  bytes.push(0x80);
-  while (bytes.length % 64 !== 56) {
-    bytes.push(0);
-  }
-
-  for (i = 0; i < 8; i++) {
-    bytes.push((bitLength >>> (56 - i * 8)) & 0xff);
-  }
-
-  for (i = 0; i < bytes.length; i += 4) {
-    words.push((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]);
-  }
-
-  const w = new Array(64);
-  for (i = 0; i < words.length; i += 16) {
-    const oldHash = [...hash];
-
-    for (j = 0; j < 64; j++) {
-      if (j < 16) {
-        w[j] = words[i + j];
-      } else {
-        const gamma0 = rightRotate(w[j - 15], 7) ^ rightRotate(w[j - 15], 18) ^ (w[j - 15] >>> 3);
-        const gamma1 = rightRotate(w[j - 2], 17) ^ rightRotate(w[j - 2], 19) ^ (w[j - 2] >>> 10);
-        w[j] = (w[j - 16] + gamma0 + w[j - 7] + gamma1) | 0;
+  for (let i = 0; i < str.length; i++) {
+    let code = str.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+        i++;
       }
-
-      const s1 = rightRotate(hash[4], 6) ^ rightRotate(hash[4], 11) ^ rightRotate(hash[4], 25);
-      const ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
-      const temp1 = (hash[7] + s1 + ch + k[j] + w[j]) | 0;
-      const s0 = rightRotate(hash[0], 2) ^ rightRotate(hash[0], 13) ^ rightRotate(hash[0], 22);
-      const maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
-      const temp2 = (s0 + maj) | 0;
-
-      hash[7] = hash[6];
-      hash[6] = hash[5];
-      hash[5] = hash[4];
-      hash[4] = (hash[3] + temp1) | 0;
-      hash[3] = hash[2];
-      hash[2] = hash[1];
-      hash[1] = hash[0];
-      hash[0] = (temp1 + temp2) | 0;
     }
-
-    for (j = 0; j < 8; j++) {
-      hash[j] = (hash[j] + oldHash[j]) | 0;
+    if (code < 0x80) {
+      bytes.push(code);
+    } else if (code < 0x800) {
+      bytes.push((code >> 6) | 0xc0, (code & 0x3f) | 0x80);
+    } else if (code < 0x10000) {
+      bytes.push((code >> 12) | 0xe0, ((code >> 6) & 0x3f) | 0x80, (code & 0x3f) | 0x80);
+    } else {
+      bytes.push(
+        (code >> 18) | 0xf0,
+        ((code >> 12) & 0x3f) | 0x80,
+        ((code >> 6) & 0x3f) | 0x80,
+        (code & 0x3f) | 0x80
+      );
     }
   }
-
-  for (i = 0; i < 8; i++) {
-    for (j = 3; j >= 0; j--) {
-      const byte = (hash[i] >> (j * 8)) & 255;
-      result += (byte < 16 ? '0' : '') + byte.toString(16);
-    }
-  }
-  return result;
+  return bytes;
 }
 
+function bytesToHex(bytes: number[]): string {
+  let out = '';
+  for (const b of bytes) out += (b < 16 ? '0' : '') + b.toString(16);
+  return out;
+}
+
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+/** SHA-256 over raw bytes; returns the 32-byte digest. */
+function sha256Bytes(input: number[]): number[] {
+  const rotr = (v: number, n: number) => (v >>> n) | (v << (32 - n));
+  const hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+
+  const bytes = input.slice();
+  const bitLength = input.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  // 64-bit big-endian length. JS shifts only use the low 5 bits, so split into high/low words.
+  const high = Math.floor(bitLength / 0x100000000);
+  const low = bitLength >>> 0;
+  bytes.push((high >>> 24) & 0xff, (high >>> 16) & 0xff, (high >>> 8) & 0xff, high & 0xff);
+  bytes.push((low >>> 24) & 0xff, (low >>> 16) & 0xff, (low >>> 8) & 0xff, low & 0xff);
+
+  const w = new Array<number>(64);
+  for (let i = 0; i < bytes.length; i += 64) {
+    for (let j = 0; j < 16; j++) {
+      const o = i + j * 4;
+      w[j] = (bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3];
+    }
+    for (let j = 16; j < 64; j++) {
+      const g0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+      const g1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+      w[j] = (w[j - 16] + g0 + w[j - 7] + g1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = hash;
+    for (let j = 0; j < 64; j++) {
+      const s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + s1 + ch + SHA256_K[j] + w[j]) | 0;
+      const s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (s0 + maj) | 0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + t1) | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (t1 + t2) | 0;
+    }
+    hash[0] = (hash[0] + a) | 0;
+    hash[1] = (hash[1] + b) | 0;
+    hash[2] = (hash[2] + c) | 0;
+    hash[3] = (hash[3] + d) | 0;
+    hash[4] = (hash[4] + e) | 0;
+    hash[5] = (hash[5] + f) | 0;
+    hash[6] = (hash[6] + g) | 0;
+    hash[7] = (hash[7] + h) | 0;
+  }
+
+  const out: number[] = [];
+  for (const v of hash) out.push((v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff);
+  return out;
+}
+
+/** SHA-256 of a UTF-8 string, as lowercase hex. */
+export function sha256(text: string): string {
+  return bytesToHex(sha256Bytes(utf8Bytes(text)));
+}
+
+/** HMAC-SHA256 (RFC 2104) with UTF-8 message and key, as lowercase hex. */
 export function hmacSha256(message: string, key: string): string {
   const blockSize = 64;
-  let keyBytes: number[] = [];
-  for (let i = 0; i < key.length; i++) {
-    keyBytes.push(key.charCodeAt(i) & 0xff);
-  }
-  if (keyBytes.length > blockSize) {
-    const keyHashHex = sha256(key);
-    keyBytes = [];
-    for (let i = 0; i < keyHashHex.length; i += 2) {
-      keyBytes.push(parseInt(keyHashHex.substr(i, 2), 16));
-    }
-  }
-  while (keyBytes.length < blockSize) {
-    keyBytes.push(0);
-  }
-
-  const oKeyPad = keyBytes.map((b) => b ^ 0x5c);
-  const iKeyPad = keyBytes.map((b) => b ^ 0x36);
-
-  const innerStr = String.fromCharCode(...iKeyPad) + message;
-  const innerHashHex = sha256(innerStr);
-
-  const innerHashBytes: number[] = [];
-  for (let i = 0; i < innerHashHex.length; i += 2) {
-    innerHashBytes.push(parseInt(innerHashHex.substr(i, 2), 16));
-  }
-
-  const outerStr = String.fromCharCode(...oKeyPad) + String.fromCharCode(...innerHashBytes);
-  return sha256(outerStr);
+  let keyBytes = utf8Bytes(key);
+  if (keyBytes.length > blockSize) keyBytes = sha256Bytes(keyBytes);
+  while (keyBytes.length < blockSize) keyBytes.push(0);
+  const inner = sha256Bytes(keyBytes.map((b) => b ^ 0x36).concat(utf8Bytes(message)));
+  return bytesToHex(sha256Bytes(keyBytes.map((b) => b ^ 0x5c).concat(inner)));
 }
 
 export function md5(string: string): string {
@@ -329,216 +323,47 @@ export const cryptoUtils = {
   },
   uuid: generateUUID,
 };
-
 // ==========================================
-// Chai / Postman Assertion Expectation Helper
+// Script execution (QuickJS sandbox)
 // ==========================================
+export type ScriptHttpRequest = SandboxHttpRequest;
+export type ScriptHttpResponse = SandboxHttpResponse;
+export interface ScriptRuntimeOptions {
+  /** Executes an HTTP request on behalf of ka.sendRequest. Not provided = sendRequest unavailable. */
+  sendRequest?: (req: ScriptHttpRequest) => Promise<ScriptHttpResponse>;
+  /** Max time for the script and its pending requests (ms). */
+  timeoutMs?: number;
+}
+export const MAX_SEND_REQUESTS_PER_SCRIPT = 20;
+export const DEFAULT_SCRIPT_TIMEOUT_MS = 30000;
 
-export function createExpect(actual: any) {
-  const flags: { not?: boolean } = {};
+function runCrypto(op: string, a: string, b: string): string {
+  switch (op) {
+    case 'sha256':
+      return sha256(a);
+    case 'hmacSha256':
+      return hmacSha256(a, b);
+    case 'md5':
+      return md5(a);
+    case 'base64Encode':
+      return cryptoUtils.base64Encode(a);
+    case 'base64Decode':
+      return cryptoUtils.base64Decode(a);
+    case 'uuid':
+      return cryptoUtils.uuid();
+    default:
+      throw new Error(`Unknown crypto operation: ${op}`);
+  }
+}
 
-  const assert: any = {
-    get not() {
-      flags.not = true;
-      return assert;
-    },
-    get to() {
-      return assert;
-    },
-    get be() {
-      return assert;
-    },
-    get have() {
-      return assert;
-    },
-    get is() {
-      return assert;
-    },
-    get that() {
-      return assert;
-    },
-    get at() {
-      return assert;
-    },
-    equal(expected: any) {
-      const match = actual === expected;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to equal ${JSON.stringify(expected)}`);
-      }
-      return true;
-    },
-    eql(expected: any) {
-      const match = JSON.stringify(actual) === JSON.stringify(expected);
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to deeply equal ${JSON.stringify(expected)}`);
-      }
-      return true;
-    },
-    below(expected: number) {
-      const match = Number(actual) < expected;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be below ${expected}`);
-      }
-      return true;
-    },
-    above(expected: number) {
-      const match = Number(actual) > expected;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be above ${expected}`);
-      }
-      return true;
-    },
-    least(expected: number) {
-      const match = Number(actual) >= expected;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be at least ${expected}`);
-      }
-      return true;
-    },
-    most(expected: number) {
-      const match = Number(actual) <= expected;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be at most ${expected}`);
-      }
-      return true;
-    },
-    lengthOf(expected: number) {
-      const len =
-        actual?.length ??
-        (typeof actual === 'object' && actual !== null ? Object.keys(actual).length : undefined);
-      const match = len === expected;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to have a length of ${expected} but got ${len}`);
-      }
-      return true;
-    },
-    match(regex: RegExp | string) {
-      const re = typeof regex === 'string' ? new RegExp(regex) : regex;
-      const match = re.test(String(actual));
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to match ${regex}`);
-      }
-      return true;
-    },
-    a(type: string) {
-      const actualType = Array.isArray(actual) ? 'array' : actual === null ? 'null' : typeof actual;
-      const match = actualType === type.toLowerCase();
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be a ${type} (was ${actualType})`);
-      }
-      return true;
-    },
-    an(type: string) {
-      return assert.a(type);
-    },
-    true() {
-      const passed = flags.not ? actual !== true : actual === true;
-      if (!passed) throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be true`);
-      return true;
-    },
-    false() {
-      const passed = flags.not ? actual !== false : actual === false;
-      if (!passed) throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be false`);
-      return true;
-    },
-    null() {
-      const passed = flags.not ? actual !== null : actual === null;
-      if (!passed) throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be null`);
-      return true;
-    },
-    undefined() {
-      const passed = flags.not ? actual !== undefined : actual === undefined;
-      if (!passed) throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be undefined`);
-      return true;
-    },
-    empty() {
-      const isEmpty =
-        actual === null ||
-        actual === undefined ||
-        (typeof actual === 'string' && actual.length === 0) ||
-        (Array.isArray(actual) && actual.length === 0) ||
-        (typeof actual === 'object' && Object.keys(actual).length === 0);
-      const passed = flags.not ? !isEmpty : isEmpty;
-      if (!passed) throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to be empty`);
-      return true;
-    },
-    include(expected: any) {
-      let match = false;
-      if (typeof actual === 'string') {
-        match = actual.includes(String(expected));
-      } else if (Array.isArray(actual)) {
-        match = actual.includes(expected);
-      } else if (typeof actual === 'object' && actual !== null) {
-        match = expected in actual;
-      }
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected ${JSON.stringify(actual)} ${flags.not ? 'not ' : ''}to include ${JSON.stringify(expected)}`);
-      }
-      return true;
-    },
-    property(propName: string, expectedVal?: any) {
-      const hasProp = actual && typeof actual === 'object' && propName in actual;
-      if (!hasProp) {
-        if (!flags.not) throw new Error(`expected target to have property '${propName}'`);
-        return true;
-      }
-      if (expectedVal !== undefined) {
-        const match = actual[propName] === expectedVal;
-        const passed = flags.not ? !match : match;
-        if (!passed) {
-          throw new Error(
-            `expected property '${propName}' with value ${JSON.stringify(actual[propName])} ${flags.not ? 'not ' : ''}to equal ${JSON.stringify(expectedVal)}`
-          );
-        }
-      }
-      return true;
-    },
-    status(expectedStatus: number) {
-      const status = typeof actual === 'number' ? actual : actual?.status ?? actual?.code;
-      const match = status === expectedStatus;
-      const passed = flags.not ? !match : match;
-      if (!passed) {
-        throw new Error(`expected status code ${expectedStatus} but got ${status}`);
-      }
-      return true;
-    },
-    header(headerName: string, expectedVal?: string) {
-      const headers = actual?.headers || actual || {};
-      const lowerName = headerName.toLowerCase();
-      const foundKey = Object.keys(headers).find((k) => k.toLowerCase() === lowerName);
-      if (!foundKey) {
-        if (!flags.not) throw new Error(`expected response to have header '${headerName}'`);
-        return true;
-      }
-      if (expectedVal !== undefined) {
-        const match = headers[foundKey] === expectedVal;
-        const passed = flags.not ? !match : match;
-        if (!passed) {
-          throw new Error(`expected header '${headerName}' to equal '${expectedVal}' but got '${headers[foundKey]}'`);
-        }
-      }
-      return true;
-    },
-  };
-
-  return assert;
+function cloneEnvVars(activeEnvironment: Environment | null): KeyValuePair[] {
+  return activeEnvironment?.variables ? JSON.parse(JSON.stringify(activeEnvironment.variables)) : [];
 }
 
 // ==========================================
-// Pre-Request Script Execution Engine
+// Pre-Request (Pre-test) Script Execution Engine
 // ==========================================
-
-export function runPreRequestScript(
+export async function runPreRequestScript(
   script: string,
   requestContext: {
     url: string;
@@ -546,173 +371,42 @@ export function runPreRequestScript(
     headers: Record<string, string>;
     body: string;
   },
-  activeEnvironment: Environment | null
-): PreRequestExecutionOutput {
-  const logs: string[] = [];
+  activeEnvironment: Environment | null,
+  options?: ScriptRuntimeOptions
+): Promise<PreRequestExecutionOutput> {
   const mutatedHeaders = { ...requestContext.headers };
-  let mutatedUrl = requestContext.url;
-  let mutatedBody = requestContext.body;
-
   if (!script || !script.trim()) {
-    return { mutatedHeaders, logs };
+    return { mutatedHeaders, logs: [] };
   }
-
-  const envVars: KeyValuePair[] = activeEnvironment?.variables
-    ? JSON.parse(JSON.stringify(activeEnvironment.variables))
-    : [];
-
-  let hasUpdatedEnv = false;
-
-  const envManager = {
-    get: (key: string): string => {
-      const found = envVars.find((v) => v.key === key && v.enabled !== false);
-      return found ? found.value : '';
-    },
-    set: (key: string, value: any) => {
-      const strVal = typeof value === 'object' ? JSON.stringify(value) : String(value ?? '');
-      const existingIdx = envVars.findIndex((v) => v.key === key);
-      if (existingIdx !== -1) {
-        envVars[existingIdx].value = strVal;
-        envVars[existingIdx].enabled = true;
-      } else {
-        envVars.push({
-          id: 'var-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
-          key,
-          value: strVal,
-          enabled: true,
-        });
-      }
-      hasUpdatedEnv = true;
-      logs.push(`[environment.set] ${key} = "${strVal}"`);
-    },
-    has: (key: string): boolean => {
-      return envVars.some((v) => v.key === key && v.enabled !== false);
-    },
-    unset: (key: string) => {
-      const idx = envVars.findIndex((v) => v.key === key);
-      if (idx !== -1) {
-        envVars.splice(idx, 1);
-        hasUpdatedEnv = true;
-        logs.push(`[environment.unset] ${key}`);
-      }
-    },
-    clear: () => {
-      envVars.length = 0;
-      hasUpdatedEnv = true;
-      logs.push(`[environment.clear] cleared all variables`);
-    },
-    toObject: () => {
-      const obj: Record<string, string> = {};
-      for (const v of envVars) {
-        if (v.enabled !== false && v.key) {
-          obj[v.key] = v.value;
-        }
-      }
-      return obj;
-    },
-  };
-
-  const piRequest = {
-    url: mutatedUrl,
-    method: requestContext.method,
-    headers: {
-      get: (headerKey: string) => {
-        const lower = headerKey.toLowerCase();
-        const found = Object.keys(mutatedHeaders).find((k) => k.toLowerCase() === lower);
-        return found ? mutatedHeaders[found] : undefined;
-      },
-      add: (headerKey: string, headerValue: string) => {
-        mutatedHeaders[headerKey] = String(headerValue);
-        logs.push(`[request.headers.add] ${headerKey}: ${headerValue}`);
-      },
-      upsert: (headerKey: string, headerValue: string) => {
-        const lower = headerKey.toLowerCase();
-        const existing = Object.keys(mutatedHeaders).find((k) => k.toLowerCase() === lower);
-        if (existing && existing !== headerKey) {
-          delete mutatedHeaders[existing];
-        }
-        mutatedHeaders[headerKey] = String(headerValue);
-        logs.push(`[request.headers.upsert] ${headerKey}: ${headerValue}`);
-      },
-      remove: (headerKey: string) => {
-        const lower = headerKey.toLowerCase();
-        const existing = Object.keys(mutatedHeaders).find((k) => k.toLowerCase() === lower);
-        if (existing) {
-          delete mutatedHeaders[existing];
-          logs.push(`[request.headers.remove] ${headerKey}`);
-        }
+  const out = await runInSandbox({
+    script,
+    input: {
+      mode: 'pre',
+      envVars: cloneEnvVars(activeEnvironment),
+      request: {
+        url: requestContext.url,
+        method: requestContext.method,
+        headers: mutatedHeaders,
+        body: requestContext.body,
       },
     },
-    setHeader: (k: string, v: string) => {
-      mutatedHeaders[k] = String(v);
-      logs.push(`[request.setHeader] ${k}: ${v}`);
-    },
-    setUrl: (u: string) => {
-      mutatedUrl = u;
-      logs.push(`[request.setUrl] ${u}`);
-    },
-    body: mutatedBody,
-    setBody: (b: string) => {
-      mutatedBody = typeof b === 'object' ? JSON.stringify(b) : String(b);
-      logs.push(`[request.setBody] length=${mutatedBody.length}`);
-    },
-  };
-
-  const contextObj = {
-    request: piRequest,
-    environment: envManager,
-    variables: envManager,
-    crypto: cryptoUtils,
-    CryptoJS: {
-      SHA256: (str: string) => ({ toString: () => sha256(str) }),
-      HmacSHA256: (msg: string, sec: string) => ({ toString: () => hmacSha256(msg, sec) }),
-      MD5: (str: string) => ({ toString: () => md5(str) }),
-      enc: {
-        Base64: {
-          stringify: (str: any) => cryptoUtils.base64Encode(String(str)),
-          parse: (str: string) => cryptoUtils.base64Decode(str),
-        },
-      },
-    },
-  };
-
-  const pi = contextObj;
-  const pm = contextObj;
-  const ph = contextObj;
-
+    timeoutMs: options?.timeoutMs ?? DEFAULT_SCRIPT_TIMEOUT_MS,
+    maxSendRequests: MAX_SEND_REQUESTS_PER_SCRIPT,
+    crypto: runCrypto,
+    sendRequest: options?.sendRequest,
+  });
+  const logs = out.logs;
   let executionError: string | undefined;
-
-  try {
-    const executor = new Function(
-      'pi',
-      'ph',
-      'pm',
-      'CryptoJS',
-      'console',
-      script
-    );
-    const mockConsole = {
-      log: (...args: any[]) => logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ')),
-      warn: (...args: any[]) => logs.push('[WARN] ' + args.map((a) => String(a)).join(' ')),
-      error: (...args: any[]) => logs.push('[ERROR] ' + args.map((a) => String(a)).join(' ')),
-    };
-    executor(pi, ph, pm, contextObj.CryptoJS, mockConsole);
-    if (piRequest.url !== mutatedUrl) {
-      mutatedUrl = piRequest.url;
-    }
-    if (piRequest.body !== mutatedBody) {
-      mutatedBody = piRequest.body;
-    }
-  } catch (err: any) {
-    executionError = `Pre-request Script Error: ${err?.message || String(err)}`;
+  if (out.error) {
+    executionError = `Pre-test Script Error: ${out.error}`;
     logs.push('[ERROR] ' + executionError);
   }
-
+  const req = out.state?.request;
   return {
-    updatedVariables: hasUpdatedEnv ? envVars : undefined,
-    mutatedHeaders,
-    mutatedUrl,
-    mutatedBody,
+    updatedVariables: out.state?.hasUpdatedEnv ? (out.state.envVars as KeyValuePair[]) : undefined,
+    mutatedHeaders: req?.headers ?? mutatedHeaders,
+    mutatedUrl: req?.url ?? requestContext.url,
+    mutatedBody: req?.body ?? requestContext.body,
     logs,
     error: executionError,
   };
@@ -721,8 +415,7 @@ export function runPreRequestScript(
 // ==========================================
 // Post-Response Test Script Execution Engine
 // ==========================================
-
-export function runTestScript(
+export async function runTestScript(
   script: string,
   response: {
     status: number;
@@ -732,171 +425,45 @@ export function runTestScript(
     timeMs?: number;
     sizeBytes?: number;
   },
-  activeEnvironment: Environment | null
-): TestExecutionOutput {
-  const results: TestResultItem[] = [];
-  const logs: string[] = [];
-
+  activeEnvironment: Environment | null,
+  options?: ScriptRuntimeOptions
+): Promise<TestExecutionOutput> {
   if (!script || !script.trim()) {
-    return { results, logs, passedCount: 0, totalCount: 0 };
+    return { results: [], logs: [], passedCount: 0, totalCount: 0 };
   }
-
-  const envVars: KeyValuePair[] = activeEnvironment?.variables
-    ? JSON.parse(JSON.stringify(activeEnvironment.variables))
-    : [];
-
-  let hasUpdatedEnv = false;
-
-  const envManager = {
-    get: (key: string): string => {
-      const found = envVars.find((v) => v.key === key && v.enabled !== false);
-      return found ? found.value : '';
-    },
-    set: (key: string, value: any) => {
-      const strVal = typeof value === 'object' ? JSON.stringify(value) : String(value ?? '');
-      const existingIdx = envVars.findIndex((v) => v.key === key);
-      if (existingIdx !== -1) {
-        envVars[existingIdx].value = strVal;
-        envVars[existingIdx].enabled = true;
-      } else {
-        envVars.push({
-          id: 'var-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
-          key,
-          value: strVal,
-          enabled: true,
-        });
-      }
-      hasUpdatedEnv = true;
-      logs.push(`[environment.set] ${key} = "${strVal}"`);
-    },
-    has: (key: string): boolean => {
-      return envVars.some((v) => v.key === key && v.enabled !== false);
-    },
-    unset: (key: string) => {
-      const idx = envVars.findIndex((v) => v.key === key);
-      if (idx !== -1) {
-        envVars.splice(idx, 1);
-        hasUpdatedEnv = true;
-        logs.push(`[environment.unset] ${key}`);
-      }
-    },
-    clear: () => {
-      envVars.length = 0;
-      hasUpdatedEnv = true;
-      logs.push(`[environment.clear] cleared all variables`);
-    },
-    toObject: () => {
-      const obj: Record<string, string> = {};
-      for (const v of envVars) {
-        if (v.enabled !== false && v.key) {
-          obj[v.key] = v.value;
-        }
-      }
-      return obj;
-    },
-  };
-
-  const pm = {
-    test: (name: string, fn: () => void) => {
-      try {
-        fn();
-        results.push({ name, passed: true });
-      } catch (err: any) {
-        results.push({ name, passed: false, error: err?.message || String(err) });
-      }
-    },
-    expect: (val: any) => createExpect(val),
-    response: {
-      status: response.status,
-      code: response.status,
-      statusText: response.statusText || 'OK',
-      responseTime: response.timeMs || 0,
-      responseSize: response.sizeBytes || 0,
-      headers: response.headers || {},
-      text: () => response.body || '',
-      json: () => {
-        try {
-          return JSON.parse(response.body || '{}');
-        } catch (e: any) {
-          throw new Error('Failed to parse response body as JSON: ' + e.message);
-        }
-      },
-      to: {
-        have: {
-          status: (expected: number) => {
-            if (response.status !== expected) {
-              throw new Error(`expected response code ${expected} but received ${response.status}`);
-            }
-          },
-          header: (headerName: string, expectedVal?: string) => {
-            const lower = headerName.toLowerCase();
-            const foundKey = Object.keys(response.headers || {}).find((k) => k.toLowerCase() === lower);
-            if (!foundKey) {
-              throw new Error(`expected response to have header '${headerName}'`);
-            }
-            if (expectedVal !== undefined && response.headers[foundKey] !== expectedVal) {
-              throw new Error(
-                `expected header '${headerName}' to equal '${expectedVal}' but got '${response.headers[foundKey]}'`
-              );
-            }
-          },
-          body: (expectedBody?: string) => {
-            if (expectedBody !== undefined && response.body !== expectedBody) {
-              throw new Error(`expected response body to equal ${expectedBody}`);
-            }
-          },
-          jsonBody: (expectedKey?: string) => {
-            const parsed = JSON.parse(response.body || '{}');
-            if (expectedKey && !(expectedKey in parsed)) {
-              throw new Error(`expected JSON response to have key '${expectedKey}'`);
-            }
-          },
-        },
+  const out = await runInSandbox({
+    script,
+    input: {
+      mode: 'test',
+      envVars: cloneEnvVars(activeEnvironment),
+      response: {
+        status: response.status,
+        statusText: response.statusText || 'OK',
+        body: response.body || '',
+        headers: response.headers || {},
+        timeMs: response.timeMs || 0,
+        sizeBytes: response.sizeBytes || 0,
       },
     },
-    environment: envManager,
-    variables: envManager,
-    crypto: cryptoUtils,
-    CryptoJS: {
-      SHA256: (str: string) => ({ toString: () => sha256(str) }),
-      HmacSHA256: (msg: string, sec: string) => ({ toString: () => hmacSha256(msg, sec) }),
-      MD5: (str: string) => ({ toString: () => md5(str) }),
-      enc: {
-        Base64: {
-          stringify: (str: any) => cryptoUtils.base64Encode(String(str)),
-          parse: (str: string) => cryptoUtils.base64Decode(str),
-        },
-      },
-    },
-  };
-
-  const pi = pm;
-  const ph = pm;
-
-  try {
-    const executor = new Function('pi', 'ph', 'pm', 'CryptoJS', 'console', script);
-    const mockConsole = {
-      log: (...args: any[]) => logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ')),
-      warn: (...args: any[]) => logs.push('[WARN] ' + args.map((a) => String(a)).join(' ')),
-      error: (...args: any[]) => logs.push('[ERROR] ' + args.map((a) => String(a)).join(' ')),
-    };
-    executor(pi, ph, pm, pm.CryptoJS, mockConsole);
-  } catch (err: any) {
+    timeoutMs: options?.timeoutMs ?? DEFAULT_SCRIPT_TIMEOUT_MS,
+    maxSendRequests: MAX_SEND_REQUESTS_PER_SCRIPT,
+    crypto: runCrypto,
+    sendRequest: options?.sendRequest,
+  });
+  const results: TestResultItem[] = out.results;
+  if (out.error) {
     results.push({
       name: 'Script Execution',
       passed: false,
-      error: `Syntax/Runtime Error: ${err?.message || String(err)}`,
+      error: `Syntax/Runtime Error: ${out.error}`,
     });
   }
-
   const passedCount = results.filter((r) => r.passed).length;
-  const totalCount = results.length;
-
   return {
     results,
-    updatedVariables: hasUpdatedEnv ? envVars : undefined,
-    logs,
+    updatedVariables: out.state?.hasUpdatedEnv ? (out.state.envVars as KeyValuePair[]) : undefined,
+    logs: out.logs,
     passedCount,
-    totalCount,
+    totalCount: results.length,
   };
 }

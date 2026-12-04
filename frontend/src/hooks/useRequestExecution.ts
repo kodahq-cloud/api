@@ -10,7 +10,7 @@ import { DEFAULT_USER_AGENT } from '../constants/headers';
 import { stripJsonComments } from '../utils/jsonComments';
 import { generateUUID } from '../utils/uuid';
 import { parseSetCookieHeader, formatMatchedCookiesHeader, getProjectCookiesStorageKey } from '../utils/cookies';
-import { runTestScript, runPreRequestScript, TestExecutionOutput } from '../utils/testRunner';
+import { runTestScript, runPreRequestScript, TestExecutionOutput, ScriptRuntimeOptions } from '../utils/testRunner';
 import {
   ExecuteHttpRequest,
   SaveRequestHistory,
@@ -128,6 +128,35 @@ export function useRequestExecution({
 
     const startTime = Date.now();
 
+    // ka.sendRequest: runs through the native HTTP client with {{variables}} resolved
+    const scriptOptions: ScriptRuntimeOptions = {
+      sendRequest: async (req) => {
+        const headers: Record<string, string> = {};
+        Object.entries(req.headers || {}).forEach(([k, v]) => {
+          headers[substituteVariables(k)] = substituteVariables(v);
+        });
+        const url = substituteVariables(req.url).trim();
+        if (!/^https?:\/\//i.test(url)) {
+          throw new Error('ka.sendRequest only supports http:// and https:// URLs');
+        }
+        const res = await ExecuteHttpRequest({
+          method: req.method,
+          url,
+          headers,
+          body: substituteVariables(req.body || ''),
+          project_id: activeProjectId,
+        } as any);
+        if (!res) throw new Error('No response');
+        return {
+          status: res.status || 0,
+          statusText: res.status_text || '',
+          headers: (res.headers || {}) as Record<string, string>,
+          body: res.body || '',
+          timeMs: res.time_ms || 0,
+          sizeBytes: res.size_bytes || 0,
+        };
+      },
+    };
     try {
       // 0. Execute Pre-Request Script if present
       let preRequestMutatedHeaders: Record<string, string> = {};
@@ -136,7 +165,7 @@ export function useRequestExecution({
 
       if (currentRequest.preRequestScript?.trim()) {
         try {
-          const preOut = runPreRequestScript(
+          const preOut = await runPreRequestScript(
             currentRequest.preRequestScript,
             {
               url: currentRequest.url,
@@ -144,7 +173,8 @@ export function useRequestExecution({
               headers: {},
               body: currentRequest.bodyContent || currentRequest.body?.raw || currentRequest.body?.json || '',
             },
-            activeEnvironment
+            activeEnvironment,
+            scriptOptions
           );
 
           if (preOut.updatedVariables && activeEnvironment) {
@@ -463,7 +493,7 @@ export function useRequestExecution({
         // Execute post-response test scripts if present
         if (currentRequest.testScript?.trim()) {
           try {
-            const testOutput = runTestScript(
+            const testOutput = await runTestScript(
               currentRequest.testScript,
               {
                 status: parsedResp.status,
@@ -473,7 +503,8 @@ export function useRequestExecution({
                 timeMs: parsedResp.timeMs,
                 sizeBytes: parsedResp.sizeBytes,
               },
-              activeEnvironment
+              activeEnvironment,
+              scriptOptions
             );
             setTestExecution(testOutput);
 

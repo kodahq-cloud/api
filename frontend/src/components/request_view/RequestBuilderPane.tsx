@@ -30,6 +30,7 @@ interface RequestBuilderPaneProps {
   onCancel: () => void;
   onSave: () => void;
   onOpenHistory?: () => void;
+  onOpenScriptHelp?: () => void;
   onHoverVar: (hover: VariableHoverState | null) => void;
   substituteVariables: (str: string) => string;
   activeSubtab?: RequestSubtabType;
@@ -48,6 +49,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
   onCancel,
   onSave,
   onOpenHistory,
+  onOpenScriptHelp,
   onHoverVar,
   substituteVariables,
   activeSubtab,
@@ -92,13 +94,23 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
   const hasPreRequest = Boolean(currentRequest.preRequestScript && currentRequest.preRequestScript.trim().length > 0);
   const hasTests = Boolean(currentRequest.testScript && currentRequest.testScript.trim().length > 0);
 
-  const subtabs: { id: RequestSubtabType; label: string; hasContent: boolean }[] = [
+  const subtabs: { id: RequestSubtabType; label: string; hasContent: boolean; description?: string }[] = [
     { id: 'params', label: 'Params', hasContent: hasParams },
     { id: 'authorization', label: 'Authorization', hasContent: hasAuth },
     { id: 'headers', label: 'Headers', hasContent: hasHeaders },
     { id: 'body', label: 'Body', hasContent: hasBody },
-    { id: 'prerequest', label: 'Pre-request', hasContent: hasPreRequest },
-    { id: 'tests', label: 'Tests', hasContent: hasTests },
+    {
+      id: 'prerequest',
+      label: 'Pre-Test',
+      hasContent: hasPreRequest,
+      description: 'Pre-test: JavaScript that runs BEFORE the request is sent. Use it to set headers, change the URL/body, or generate variables (timestamps, UUIDs, signatures).',
+    },
+    {
+      id: 'tests',
+      label: 'Tests',
+      hasContent: hasTests,
+      description: 'Tests: JavaScript that runs AFTER the response arrives. Use it to assert status/body/headers and save values from the response into environment variables.',
+    },
   ];
 
   return (
@@ -133,7 +145,8 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
             key={tab.id}
             type="button"
             onClick={() => setActiveRequestTab(tab.id)}
-            className={`py-1.5 px-2.5 text-[11px] font-semibold border-b-2 uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 ${
+            title={tab.description}
+            className={`py-1.5 px-2.5 text-[11px] font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeRequestTab === tab.id
                 ? 'border-primary text-primary'
                 : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -226,6 +239,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
             preRequestScript={currentRequest.preRequestScript || ''}
             activeEnvironment={activeEnvironment}
             onChange={(preRequestScript) => onUpdateRequest({ preRequestScript })}
+            onOpenHelp={onOpenScriptHelp}
           />
         )}
         {activeRequestTab === 'tests' && (
@@ -233,6 +247,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
             testScript={currentRequest.testScript || ''}
             activeEnvironment={activeEnvironment}
             onChange={(testScript) => onUpdateRequest({ testScript })}
+            onOpenHelp={onOpenScriptHelp}
           />
         )}
       </div>

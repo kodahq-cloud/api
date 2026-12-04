@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toKaScript } from '../utils/scriptPrefix';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'QUERY' | 'DELETE' | 'HEAD' | 'OPTIONS';
 export type RequestProtocol = 'rest' | 'graphql' | 'grpc' | 'websocket';
@@ -51,8 +52,8 @@ export const getRequestComparableSnapshot = (req: ApiRequestItem): string => {
     bodyType: req.bodyType || req.body?.type || 'none',
     bodyContent: req.bodyContent || req.body?.raw || req.body?.json || '',
     body: req.body || {},
-    preRequestScript: req.preRequestScript || '',
-    testScript: req.testScript || '',
+    preRequestScript: toKaScript(req.preRequestScript),
+    testScript: toKaScript(req.testScript),
   });
 };
 

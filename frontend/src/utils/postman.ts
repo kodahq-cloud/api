@@ -1,5 +1,6 @@
 import { ApiFolder, ApiRequestItem, Environment, HttpMethod, KeyValuePair, RequestProtocol } from '../types/request';
 import { generateUUID } from './uuid';
+import { toKaScript, toPostmanScript } from './scriptPrefix';
 import { syncPathParamsWithUrl } from './pathVariables';
 import { syncUrlWithQueryParams, syncQueryParamsWithUrl } from './queryParams';
 import { parseOpenApi } from './openapi';
@@ -481,9 +482,9 @@ function parsePostmanRequest(
         ? ev.script.exec.join('\n')
         : (ev.script?.exec || '');
       if (ev.listen === 'prerequest') {
-        preRequestScript = scriptCode;
+        preRequestScript = toKaScript(scriptCode);
       } else if (ev.listen === 'test') {
-        testScript = scriptCode;
+        testScript = toKaScript(scriptCode);
       }
     }
   }
@@ -696,7 +697,7 @@ function convertToPostmanRequestItem(req: ApiRequestItem): PostmanItem {
       listen: 'prerequest',
       script: {
         type: 'text/javascript',
-        exec: req.preRequestScript.split('\n'),
+        exec: toPostmanScript(req.preRequestScript).split('\n'),
       },
     });
   }
@@ -705,7 +706,7 @@ function convertToPostmanRequestItem(req: ApiRequestItem): PostmanItem {
       listen: 'test',
       script: {
         type: 'text/javascript',
-        exec: req.testScript.split('\n'),
+        exec: toPostmanScript(req.testScript).split('\n'),
       },
     });
   }

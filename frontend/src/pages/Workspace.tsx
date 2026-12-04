@@ -22,7 +22,7 @@ import { RequestView } from './RequestView';
 import { WorkspaceView } from './WorkspaceView';
 import { InvoicesView } from './InvoicesView';
 import { SettingsModal, SettingsTabType } from '../components/SettingsModal';
-import { HelpModal } from '../components/HelpModal';
+import { HelpModal, HelpTab } from '../components/HelpModal';
 import { ProjectChatPanel } from '../components/ProjectChatPanel';
 import { useChatStore } from '../stores/chatStore';
 import { useRequestStore } from '../stores/requestStore';
@@ -90,6 +90,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
   const [showCreateWorkspaceModal, setShowCreateWorkspaceModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [helpTab, setHelpTab] = useState<HelpTab>('quickstart');
   const [settingsTab, setSettingsTab] = useState<SettingsTabType>('appearance');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
@@ -599,7 +600,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
           {/* Help Modal */}
           <HelpModal
             isOpen={showHelpModal}
-            onClose={() => setShowHelpModal(false)}
+            initialTab={helpTab}
+            onClose={() => {
+              setShowHelpModal(false);
+              setHelpTab('quickstart');
+            }}
           />
 
           {/* Command Palette */}
@@ -782,6 +787,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
               onOpenSettings={() => {
                 setSettingsTab('appearance');
                 setShowSettingsModal(true);
+              }}
+              onOpenScriptHelp={() => {
+                setShowSettingsModal(false);
+                setHelpTab('scripting');
+                setShowHelpModal(true);
               }}
             />
           ) : (user?.is_guest || activeTab === 'projects') ? (
@@ -993,7 +1003,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
       {/* Help Modal */}
       <HelpModal
         isOpen={showHelpModal}
-        onClose={() => setShowHelpModal(false)}
+        initialTab={helpTab}
+        onClose={() => {
+          setShowHelpModal(false);
+          setHelpTab('quickstart');
+        }}
       />
 
       {/* Action Confirmation Modal (Delete / Leave Workspace with password) */}

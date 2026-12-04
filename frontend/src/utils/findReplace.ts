@@ -287,7 +287,7 @@ export function findMatchesInRequest(
     ...collectStringMatches(req.preRequestScript, regex, {
       ...base,
       field: 'preRequestScript',
-      fieldLabel: 'Pre-request Script',
+      fieldLabel: 'Pre-test Script',
       subTab: 'prerequest',
     }),
     ...collectStringMatches(req.testScript, regex, {

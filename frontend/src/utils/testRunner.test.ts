@@ -13,15 +13,15 @@ describe('runTestScript', () => {
     ],
   };
 
-  it('runs status code and json body assertions', () => {
+  it('runs status code and json body assertions', async () => {
     const script = `
-      pm.test("Status code is 200", function () {
-        pm.response.to.have.status(200);
+      ka.test("Status code is 200", function () {
+        ka.response.to.have.status(200);
       });
-      pm.test("Checks JSON property", function () {
-        var data = pm.response.json();
-        pm.expect(data.user.name).to.equal("Alice");
-        pm.expect(data.user.roles).to.include("admin");
+      ka.test("Checks JSON property", function () {
+        var data = ka.response.json();
+        ka.expect(data.user.name).to.equal("Alice");
+        ka.expect(data.user.roles).to.include("admin");
       });
     `;
 
@@ -31,22 +31,22 @@ describe('runTestScript', () => {
       headers: { 'content-type': 'application/json' },
     };
 
-    const output = runTestScript(script, res, mockEnv);
+    const output = await runTestScript(script, res, mockEnv);
     expect(output.totalCount).toBe(2);
     expect(output.passedCount).toBe(2);
     expect(output.results[0].passed).toBe(true);
     expect(output.results[1].passed).toBe(true);
   });
 
-  it('allows accessing and mutating environment variables with pm.environment.get and pm.environment.set', () => {
+  it('allows accessing and mutating environment variables with ka.environment.get and ka.environment.set', async () => {
     const script = `
-      pm.test("Read and write env vars", function () {
-        var prevToken = pm.environment.get("token");
-        pm.expect(prevToken).to.equal("old_secret_token");
+      ka.test("Read and write env vars", function () {
+        var prevToken = ka.environment.get("token");
+        ka.expect(prevToken).to.equal("old_secret_token");
 
-        var data = pm.response.json();
-        pm.environment.set("token", data.new_token);
-        pm.environment.set("user_id", data.id);
+        var data = ka.response.json();
+        ka.environment.set("token", data.new_token);
+        ka.environment.set("user_id", data.id);
       });
     `;
 
@@ -56,7 +56,7 @@ describe('runTestScript', () => {
       headers: {},
     };
 
-    const output = runTestScript(script, res, mockEnv);
+    const output = await runTestScript(script, res, mockEnv);
     expect(output.passedCount).toBe(1);
     expect(output.updatedVariables).toBeDefined();
 
@@ -66,18 +66,27 @@ describe('runTestScript', () => {
     expect(userIdVar?.value).toBe('42');
   });
 
-  it('supports ph syntax for assertions, response helpers, and environment variables', () => {
+  it('runs ka scripts that set environment variables', async () => {
+    const out = await runTestScript(
+      `ka.test("ok", function () { ka.response.to.have.status(200); ka.environment.set("k", "v"); });`,
+      { status: 200, body: '{}', headers: {} },
+      mockEnv
+    );
+    expect(out.passedCount).toBe(1);
+    expect(out.updatedVariables?.find((v) => v.key === 'k')?.value).toBe('v');
+  });
+  it('supports ka syntax for assertions, response helpers, and environment variables', async () => {
     const script = `
-      ph.test("Status code is 200 via ph", function () {
-        ph.response.to.have.status(200);
+      ka.test("Status code is 200 via ph", function () {
+        ka.response.to.have.status(200);
       });
-      ph.test("Read and write env vars via ph", function () {
-        var prevBase = ph.environment.get("base_url");
-        ph.expect(prevBase).to.equal("https://api.example.com");
+      ka.test("Read and write env vars via ph", function () {
+        var prevBase = ka.environment.get("base_url");
+        ka.expect(prevBase).to.equal("https://api.example.com");
 
-        var data = ph.response.json();
-        ph.expect(data.user.name).to.equal("Alice");
-        ph.environment.set("auth_token", "ph_jwt_999");
+        var data = ka.response.json();
+        ka.expect(data.user.name).to.equal("Alice");
+        ka.environment.set("auth_token", "ph_jwt_999");
       });
     `;
 
@@ -87,7 +96,7 @@ describe('runTestScript', () => {
       headers: { 'content-type': 'application/json' },
     };
 
-    const output = runTestScript(script, res, mockEnv);
+    const output = await runTestScript(script, res, mockEnv);
     expect(output.totalCount).toBe(2);
     expect(output.passedCount).toBe(2);
     expect(output.results[0].passed).toBe(true);
@@ -97,10 +106,10 @@ describe('runTestScript', () => {
     expect(authVar?.value).toBe('ph_jwt_999');
   });
 
-  it('correctly catches and reports failed assertions', () => {
+  it('correctly catches and reports failed assertions', async () => {
     const script = `
-      ph.test("Should fail status check", function () {
-        ph.response.to.have.status(200);
+      ka.test("Should fail status check", function () {
+        ka.response.to.have.status(200);
       });
     `;
 
@@ -110,7 +119,7 @@ describe('runTestScript', () => {
       headers: {},
     };
 
-    const output = runTestScript(script, res, mockEnv);
+    const output = await runTestScript(script, res, mockEnv);
     expect(output.totalCount).toBe(1);
     expect(output.passedCount).toBe(0);
     expect(output.results[0].passed).toBe(false);
