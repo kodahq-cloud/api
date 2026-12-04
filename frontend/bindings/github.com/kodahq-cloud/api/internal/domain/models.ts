@@ -114,6 +114,11 @@ export interface Folder {
  */
 export interface HttpRequestPayload {
     "request_id"?: string;
+
+    /**
+     * optional: used to block runs when the project's workspace is read-only
+     */
+    "project_id"?: string;
     "method": string;
     "url": string;
     "headers": { [_ in string]?: string } | null;
@@ -263,6 +268,34 @@ export interface ProjectAccessAssignment {
     "project_id": string;
     "has_access": boolean;
     "role": string;
+}
+
+/**
+ * ProjectActivity is one entry of a project's activity history.
+ * In SQLite and on the server EntityName and Details are encrypted with the workspace DEK;
+ * entries returned to the UI are decrypted, and Details is the JSON of ActivityDetails.
+ */
+export interface ProjectActivity {
+    "id": string;
+    "project_id": string;
+    "workspace_id": string;
+    "entity_type": string;
+    "entity_id"?: string;
+    "action": string;
+    "entity_name"?: string;
+    "details"?: string;
+    "actor_id"?: string;
+    "actor_name"?: string;
+    "occurred_at": string;
+    "synced_at"?: string;
+}
+
+/**
+ * ProjectActivityPage is one page of activity history, newest first.
+ */
+export interface ProjectActivityPage {
+    "items": (ProjectActivity | null)[] | null;
+    "next_cursor"?: string;
 }
 
 /**

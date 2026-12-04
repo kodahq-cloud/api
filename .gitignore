@@ -8,3 +8,5 @@ frontend/dist
 !.env.example
 .env.prod
 builds
+go.work
+go.work.sum

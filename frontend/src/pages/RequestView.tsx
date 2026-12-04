@@ -31,6 +31,7 @@ import { mergeImportedEnvironments } from '../utils/importConflict';
 import { getProjectCookiesStorageKey } from '../utils/cookies';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../utils/i18n';
+import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import { useRequestStore } from '../stores/requestStore';
 import { TestExecutionOutput } from '../utils/testRunner';
 
@@ -38,6 +39,7 @@ import { TestExecutionOutput } from '../utils/testRunner';
 import { ActivityRail } from '../components/request_view/ActivityRail';
 import { RequestSidebar } from '../components/request_view/RequestSidebar';
 import { HistoryRailPanel } from '../components/request_view/HistoryRailPanel';
+import { ActivityRailPanel } from '../components/request_view/ActivityRailPanel';
 import { ImportExportRailPanel } from '../components/request_view/ImportExportRailPanel';
 import { RequestTabBar } from '../components/request_view/RequestTabBar';
 import { RequestBuilderPane, RequestSubtabType } from '../components/request_view/RequestBuilderPane';
@@ -122,6 +124,17 @@ export const RequestView: React.FC<RequestViewProps> = ({
 }) => {
   const { t } = useI18n();
   const { showToast } = useToast();
+  const { readOnly } = useWorkspaceAccess();
+  // Returns true (and tells the user) when the workspace is read-only because its subscription ended.
+  const blockIfReadOnly = (): boolean => {
+    if (!readOnly) return false;
+    showToast(t('workspace.readOnlyToast', 'This workspace is read-only because its subscription has ended.'), 'error');
+    return true;
+  };
+  const guardWrite = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R | undefined => {
+    if (blockIfReadOnly()) return undefined;
+    return fn(...args);
+  };
   const currentProject = projects.find((p) => p.id === activeProjectId);
 
   // Activity Rail State (request, history, import)
@@ -478,7 +491,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
     testExecution,
     setTestExecution,
     substituteVariables,
-    handleSend,
+    handleSend: rawHandleSend,
     handleCancel,
   } = useRequestExecution({
     currentRequest,
@@ -491,16 +504,17 @@ export const RequestView: React.FC<RequestViewProps> = ({
     setHistoryList,
     showToast,
   });
+  const handleSend = guardWrite(rawHandleSend);
 
   // Sidebar Tree & Drag Actions Hook
   const {
-    handleNewFolder,
-    handleCreateNewRequest,
-    handleDuplicateRequest,
-    handleDuplicateFolder,
-    handleBatchDuplicate,
-    handleBatchMove,
-    handleMoveItem,
+    handleNewFolder: rawHandleNewFolder,
+    handleCreateNewRequest: rawHandleCreateNewRequest,
+    handleDuplicateRequest: rawHandleDuplicateRequest,
+    handleDuplicateFolder: rawHandleDuplicateFolder,
+    handleBatchDuplicate: rawHandleBatchDuplicate,
+    handleBatchMove: rawHandleBatchMove,
+    handleMoveItem: rawHandleMoveItem,
   } = useSidebarTreeActions({
     activeProjectId,
     folders,
@@ -517,6 +531,13 @@ export const RequestView: React.FC<RequestViewProps> = ({
     setPristineSnapshot,
     showToast,
   });
+  const handleNewFolder = guardWrite(rawHandleNewFolder);
+  const handleCreateNewRequest = guardWrite(rawHandleCreateNewRequest);
+  const handleDuplicateRequest = guardWrite(rawHandleDuplicateRequest);
+  const handleDuplicateFolder = guardWrite(rawHandleDuplicateFolder);
+  const handleBatchDuplicate = guardWrite(rawHandleBatchDuplicate);
+  const handleBatchMove = guardWrite(rawHandleBatchMove);
+  const handleMoveItem = guardWrite(rawHandleMoveItem);
 
   // Close tabs directly
   const closeTabsDirectly = useCallback(
@@ -749,6 +770,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
   };
 
   const handleNewTab = (protocol: RequestProtocol = 'rest') => {
+    if (blockIfReadOnly()) return;
     const draftId = `draft-${generateUUID()}`;
     const newDraft: ApiRequestItem = {
       id: draftId,
@@ -782,6 +804,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   const handleSaveRequest = async () => {
     if (!currentRequest) return;
+    if (blockIfReadOnly()) return;
     if (currentRequest.isDraft) {
       setSaveTargetReq(currentRequest);
       return;
@@ -1378,14 +1401,36 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 onDeleteHistoryItem={handleDeleteHistoryItem}
                 onClearHistory={handleClearHistory}
               />
+            ) : activeRailTab === 'activity' ? (
+              <ActivityRailPanel
+                projectId={activeProjectId}
+                retentionDays={(currentWorkspace?.type || '').toLowerCase() === 'pro' ? 60 : 7}
+                currentUserId={useUserStore.getState().user?.id}
+                canOpenEntity={(a) => {
+                  if (a.entity_type === 'request') return requests.some((r) => r.id === a.entity_id);
+                  if (a.entity_type === 'folder') return folders.some((f) => f.id === a.entity_id);
+                  if (a.entity_type === 'environment') return environments.some((e) => e.id === a.entity_id);
+                  return false;
+                }}
+                onOpenEntity={(a) => {
+                  if (a.entity_type === 'environment') {
+                    setShowEnvModal(true);
+                    return;
+                  }
+                  if (a.entity_type !== 'request' && a.entity_type !== 'folder') return;
+                  // The explorer shows and highlights the entity; switch to it first so it can pick up the request.
+                  setActiveRailTab('request');
+                  useRequestStore.getState().requestEntityFocus(a.entity_id || '', a.entity_type);
+                }}
+              />
             ) : activeRailTab === 'import' ? (
               <ImportExportRailPanel
                 currentProject={currentProject}
-                onOpenImportPostman={() => setIsImportPostmanOpen(true)}
-                onOpenImportCurl={() => setIsImportCurlOpen(true)}
+                onOpenImportPostman={() => { if (!blockIfReadOnly()) setIsImportPostmanOpen(true); }}
+                onOpenImportCurl={() => { if (!blockIfReadOnly()) setIsImportCurlOpen(true); }}
                 onOpenExportCollection={() => setIsExportModalOpen(true)}
                 onOpenApiDocs={() => setIsApiDocsOpen(true)}
-                onOpenMockServer={() => setIsMockServerOpen(true)}
+                onOpenMockServer={() => { if (!blockIfReadOnly()) setIsMockServerOpen(true); }}
               />
             ) : (
               /* Standard Collection Explorer Sidebar */
@@ -1458,10 +1503,11 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 onOpenEnvModal={() => setShowEnvModal(true)}
                 onOpenCookieJarModal={() => setShowCookieJarModal(true)}
                 onSelectEnvironment={(id) => setActiveEnvironmentId(id)}
-                onOpenEditProjectModal={() => setShowEditProjectModal(true)}
+                onOpenEditProjectModal={() => { if (!blockIfReadOnly()) setShowEditProjectModal(true); }}
                 onNewFolder={handleNewFolder}
                 onNewRequest={handleCreateNewRequest}
                 onRenameFolder={async (folder) => {
+                  if (blockIfReadOnly()) return;
                   const updated = { ...folder };
                   // Optimistic UI update
                   setFolders((prev) => prev.map((f) => (f.id === folder.id ? updated : f)));
@@ -1471,8 +1517,9 @@ export const RequestView: React.FC<RequestViewProps> = ({
                   });
                 }}
                 onDuplicateFolder={(folder) => handleDuplicateFolder(folder.id)}
-                onDeleteFolder={(folder) => setDeleteTarget({ id: folder.id, name: folder.name, type: 'folder' })}
+                onDeleteFolder={(folder) => { if (!blockIfReadOnly()) setDeleteTarget({ id: folder.id, name: folder.name, type: 'folder' }); }}
                 onRenameRequest={async (req) => {
+                  if (blockIfReadOnly()) return;
                   const updated = { ...req, type: req.protocol || (req as any).type || 'rest' };
                   // Optimistic UI update
                   setRequests((prev) => prev.map((r) => (r.id === req.id ? updated : r)));
@@ -1491,8 +1538,9 @@ export const RequestView: React.FC<RequestViewProps> = ({
                   });
                 }}
                 onDuplicateRequest={(req) => handleDuplicateRequest(req.id)}
-                onDeleteRequest={(req) => setDeleteTarget({ id: req.id, name: req.name, type: 'request' })}
+                onDeleteRequest={(req) => { if (!blockIfReadOnly()) setDeleteTarget({ id: req.id, name: req.name, type: 'request' }); }}
                 onBatchDelete={() => {
+                  if (blockIfReadOnly()) return;
                   setDeleteTarget({
                     id: '',
                     name: `${selectedItemIds.length} Items`,
@@ -1540,19 +1588,23 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
         {currentRequest ? (
           currentRequest.protocol === 'websocket' ? (
-            <WebSocketPane
-              request={currentRequest}
-              activeEnvironment={activeEnvironment}
-              onUpdateRequest={handleUpdateRequest}
-              onHoverVar={handleHoverVar}
-            />
+            <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
+              <WebSocketPane
+                request={currentRequest}
+                activeEnvironment={activeEnvironment}
+                onUpdateRequest={handleUpdateRequest}
+                onHoverVar={handleHoverVar}
+              />
+            </fieldset>
           ) : currentRequest.protocol === 'grpc' ? (
-            <GrpcPane
-              request={currentRequest}
-              activeEnvironment={activeEnvironment}
-              onUpdateRequest={handleUpdateRequest}
-              onHoverVar={handleHoverVar}
-            />
+            <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
+              <GrpcPane
+                request={currentRequest}
+                activeEnvironment={activeEnvironment}
+                onUpdateRequest={handleUpdateRequest}
+                onHoverVar={handleHoverVar}
+              />
+            </fieldset>
           ) : (
             <div className={`flex-1 flex ${layout === 'horizontal' ? 'flex-row' : 'flex-col'} h-full overflow-hidden`}>
               {/* Request Builder Pane */}
@@ -1562,20 +1614,22 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 }}
                 className="flex flex-col h-full overflow-hidden bg-surface"
               >
-                <RequestBuilderPane
-                  currentRequest={currentRequest}
-                  activeEnvironment={activeEnvironment}
-                  projectCookies={projectCookies}
-                  isLoading={isLoading}
-                  onUpdateRequest={handleUpdateRequest}
-                  onSend={handleSend}
-                  onCancel={handleCancel}
-                  onSave={handleSaveRequest}
-                  onHoverVar={handleHoverVar}
-                  substituteVariables={substituteVariables}
-                  activeSubtab={activeBuilderSubtab}
-                  onSubtabChange={setActiveBuilderSubtab}
-                />
+                <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
+                  <RequestBuilderPane
+                    currentRequest={currentRequest}
+                    activeEnvironment={activeEnvironment}
+                    projectCookies={projectCookies}
+                    isLoading={isLoading}
+                    onUpdateRequest={handleUpdateRequest}
+                    onSend={handleSend}
+                    onCancel={handleCancel}
+                    onSave={handleSaveRequest}
+                    onHoverVar={handleHoverVar}
+                    substituteVariables={substituteVariables}
+                    activeSubtab={activeBuilderSubtab}
+                    onSubtabChange={setActiveBuilderSubtab}
+                  />
+                </fieldset>
               </div>
 
               {/* Splitter Resizer Divider */}
@@ -1637,7 +1691,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
               {requests.length === 0 && (
                 <button
                   type="button"
-                  onClick={() => setIsImportPostmanOpen(true)}
+                  onClick={() => { if (!blockIfReadOnly()) setIsImportPostmanOpen(true); }}
                   className="px-4 py-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-xl font-label-xs text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">upload_file</span>

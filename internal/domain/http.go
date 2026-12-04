@@ -3,6 +3,7 @@ package domain
 // HttpRequestPayload represents the incoming HTTP request configuration from the UI
 type HttpRequestPayload struct {
 	RequestID       string            `json:"request_id,omitempty"`
+	ProjectID       string            `json:"project_id,omitempty"` // optional: used to block runs when the project's workspace is read-only
 	Method          string            `json:"method"`
 	URL             string            `json:"url"`
 	Headers         map[string]string `json:"headers"`

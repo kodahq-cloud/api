@@ -8,6 +8,8 @@ var (
 	ErrUnauthorized       = errors.New("unauthorized request")
 	ErrInvalidInput       = errors.New("invalid input")
 	ErrInternalServer     = errors.New("internal server error")
+	// ErrWorkspaceReadOnly is returned for write operations on a workspace whose subscription has expired.
+	ErrWorkspaceReadOnly = errors.New("workspace subscription has expired; the workspace is read-only until it is renewed")
 )
 
 // User represents the authenticated user entity

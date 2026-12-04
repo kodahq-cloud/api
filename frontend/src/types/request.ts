@@ -4,7 +4,7 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'QUERY' | 'DELETE' |
 
 export type RequestProtocol = 'rest' | 'graphql' | 'grpc' | 'websocket';
 
-export type RailTabType = 'request' | 'history' | 'import';
+export type RailTabType = 'request' | 'history' | 'activity' | 'import';
 
 export type AuthType = 'none' | 'bearer' | 'basic' | 'apikey' | 'oauth2';
 

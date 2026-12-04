@@ -9,6 +9,7 @@ import { WorkspaceConfirmModal, WorkspaceActionType } from '../components/Worksp
 import { ProjectAccessModal } from '../components/ProjectAccessModal';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../utils/i18n';
+import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import { COMMON_PAYMENT_METHODS, formatPaymentMethod } from '../utils/payment';
 
 interface WorkspaceViewProps {
@@ -333,6 +334,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const isPro = workspaceType === 'pro';
   const isExpired = teamsData?.is_expired ?? false;
   const isProExpired = isPro && isExpired;
+  const { readOnly: workspaceReadOnly } = useWorkspaceAccess();
+  // Inviting and project-access changes are write operations: blocked once the subscription has ended.
+  const membersWriteBlocked = workspaceReadOnly || isProExpired;
+  const readOnlyMessage = t('workspace.readOnlyToast', 'This workspace is read-only because its subscription has ended.');
   const workspaceRole = (currentWorkspace?.role || '').toLowerCase();
   const isOwner = workspaceRole === 'owner';
   const canManageMembers = isOwner || workspaceRole === 'admin';
@@ -587,14 +592,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </span>
             </button>
             <button
+              disabled={membersWriteBlocked}
+              title={membersWriteBlocked ? readOnlyMessage : undefined}
               onClick={() => {
+                if (membersWriteBlocked) {
+                  handleShowToast(readOnlyMessage, 'error');
+                  return;
+                }
                 if (isFree && isSeatLimitReached) {
                   setShowUpgradeModal(true);
                 } else {
                   setShowInviteModal(true);
                 }
               }}
-              className="shrink-0 bg-primary hover:bg-primary/90 text-on-primary font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium cursor-pointer shadow-2xs"
+              className="shrink-0 bg-primary hover:bg-primary/90 text-on-primary font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[16px]">person_add</span>
               {t('workspace.inviteMember', 'Invite Member')}
@@ -801,6 +812,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
+                            if (membersWriteBlocked) {
+                              handleShowToast(readOnlyMessage, 'error');
+                              return;
+                            }
                             setSelectedMemberForProjects(member);
                             setShowProjectAccessModal(true);
                           }}
@@ -903,7 +918,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                               <div className="flex items-center gap-0.5">
                                 <button
                                   onClick={() => handleResendInvitation(member)}
-                                  disabled={isResending || isRevoking}
+                                  disabled={isResending || isRevoking || membersWriteBlocked}
                                   className="text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-lg hover:bg-primary/10 cursor-pointer disabled:opacity-50"
                                   title="Resend Invitation (refresh 48h validity)"
                                 >

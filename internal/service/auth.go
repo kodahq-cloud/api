@@ -48,6 +48,7 @@ type auth struct {
 	syncPendingMu   sync.Mutex
 	dekCache        map[string]string
 	dekMu           sync.RWMutex
+	activity        activityState
 }
 
 // NewAuth creates a new Auth instance wrapping HTTP AuthClient, KeyManager, WorkspaceRepository, ProjectRepository, UserRepository, SyncPendingRepository, SyncLatestRepository, and SessionStore
@@ -1081,6 +1082,9 @@ func (s *auth) PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error) 
 		_ = s.syncLatestRepo.UpsertLastSync(ctx, "pull_workspaces", time.Now().UTC().Format(time.RFC3339))
 	}
 
+	// A downgrade shortens the activity retention window: apply it right away.
+	s.purgeExpiredActivities(ctx)
+
 	// Return complete decrypted list of local active workspaces
 	return s.GetLocalWorkspaces(ctx)
 }
@@ -1120,6 +1124,9 @@ func (s *auth) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, err
 }
 
 func (s *auth) UpdateWorkspaceName(ctx context.Context, workspaceID, name string) error {
+	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
+		return err
+	}
 	workspaceID = strings.TrimSpace(workspaceID)
 	name = strings.TrimSpace(name)
 	if workspaceID == "" || name == "" {
@@ -1497,6 +1504,8 @@ func (s *auth) TriggerSync(ctx context.Context) error {
 
 	// 1. Flush pending mutations
 	s.syncPendingMutations(ctx, token)
+	// Activity history entries are queued separately from sync_pendings; flush them on every full sync.
+	s.pushPendingActivities(ctx)
 
 	// 2. Pull workspaces silently
 	workspaces, err := s.PullWorkspaces(ctx)
@@ -1644,6 +1653,21 @@ func (s *auth) StartAutoSync(ctx context.Context) {
 				if event != nil {
 					log.Info().Str("event_type", event.Type.String()).Str("workspace_id", event.WorkspaceId).Msg("Live workspace event received via gRPC, triggering instant targeted sync")
 					syncCtx, syncCancel := context.WithTimeout(ctx, 10*time.Second)
+					if event.Type == pb.EventType_EVENT_TYPE_PROJECT_ACTIVITY {
+						// History entries only need a pull for that project, not a full workspace sync.
+						s.handleProjectActivityEvent(syncCtx, event.PayloadJson)
+						syncCancel()
+						continue
+					}
+					switch event.Type {
+					case pb.EventType_EVENT_TYPE_SUBSCRIPTION_CHANGED, pb.EventType_EVENT_TYPE_WORKSPACE_UPDATED:
+						// Subscription state (Pro/Free, expiry) lives on the workspace record, so refresh it first.
+						if _, err := s.PullWorkspaces(syncCtx); err != nil {
+							log.Warn().Err(err).Msg("Failed to pull workspaces after subscription event")
+						} else {
+							emitEvent("workspaces:updated", event.WorkspaceId)
+						}
+					}
 					if event.WorkspaceId != "" {
 						s.syncWorkspace(syncCtx, event.WorkspaceId)
 					} else {
@@ -1808,6 +1832,9 @@ func (s *auth) GetLocalProjects(ctx context.Context, workspaceID string) ([]*dom
 }
 
 func (s *auth) CreateProject(ctx context.Context, workspaceID, name, description string) (*domain.Project, error) {
+	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
+		return nil, err
+	}
 	workspaceID = strings.TrimSpace(workspaceID)
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
@@ -1925,6 +1952,9 @@ func (s *auth) CreateProject(ctx context.Context, workspaceID, name, description
 }
 
 func (s *auth) UpdateProject(ctx context.Context, projectID, name, description string) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	projectID = strings.TrimSpace(projectID)
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
@@ -2020,6 +2050,9 @@ func (s *auth) UpdateProject(ctx context.Context, projectID, name, description s
 }
 
 func (s *auth) DeleteProject(ctx context.Context, projectID string) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
 		return domain.ErrInvalidInput
@@ -2262,6 +2295,9 @@ func (s *auth) GetEnvironments(ctx context.Context, projectID string) ([]*domain
 
 
 func (s *auth) SaveEnvironment(ctx context.Context, projectID string, env *domain.Environment) (*domain.Environment, error) {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return nil, err
+	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" || env == nil {
 		return nil, domain.ErrInvalidInput
@@ -2335,7 +2371,12 @@ func (s *auth) SaveEnvironment(ctx context.Context, projectID string, env *domai
 
 	// 1. Save to local SQLite
 	if s.projectRepo != nil {
-		_ = s.projectRepo.UpsertEnvironment(ctx, encryptedEnv)
+		oldEnv, _ := s.projectRepo.GetEnvironmentByID(ctx, env.ID)
+		if err := s.projectRepo.UpsertEnvironment(ctx, encryptedEnv); err != nil {
+			log.Warn().Err(err).Str("env_id", env.ID).Msg("Failed to save environment to local SQLite")
+		} else {
+			s.recordEnvironmentSaved(ctx, projectID, workspaceID, dek, oldEnv, env)
+		}
 	}
 
 	if s.isGuest() {
@@ -2376,6 +2417,9 @@ func (s *auth) SaveEnvironment(ctx context.Context, projectID string, env *domai
 }
 
 func (s *auth) DeleteEnvironment(ctx context.Context, projectID, envID string) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	projectID = strings.TrimSpace(projectID)
 	envID = strings.TrimSpace(envID)
 	if projectID == "" || envID == "" {
@@ -2391,7 +2435,13 @@ func (s *auth) DeleteEnvironment(ctx context.Context, projectID, envID string) e
 
 	// 1. Delete from local SQLite
 	if s.projectRepo != nil {
-		_ = s.projectRepo.DeleteEnvironment(ctx, envID)
+		oldEnv, _ := s.projectRepo.GetEnvironmentByID(ctx, envID)
+		dek, _, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+		if err := s.projectRepo.DeleteEnvironment(ctx, envID); err != nil {
+			log.Warn().Err(err).Str("env_id", envID).Msg("Failed to delete environment from local SQLite")
+		} else {
+			s.recordEnvironmentDeleted(ctx, projectID, workspaceID, dek, oldEnv)
+		}
 	}
 
 	if s.isGuest() {
@@ -2569,6 +2619,9 @@ func (s *auth) GetFolders(ctx context.Context, projectID string) ([]*domain.Fold
 
 
 func (s *auth) SaveFolder(ctx context.Context, projectID string, folder *domain.Folder) (*domain.Folder, error) {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return nil, err
+	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" || folder == nil {
 		return nil, domain.ErrInvalidInput
@@ -2624,7 +2677,12 @@ func (s *auth) SaveFolder(ctx context.Context, projectID string, folder *domain.
 
 	// 1. Save to local SQLite
 	if s.projectRepo != nil {
-		_ = s.projectRepo.UpsertFolder(ctx, encryptedFolder)
+		oldFolder, _ := s.projectRepo.GetFolderByID(ctx, folder.ID)
+		if err := s.projectRepo.UpsertFolder(ctx, encryptedFolder); err != nil {
+			log.Warn().Err(err).Str("folder_id", folder.ID).Msg("Failed to save folder to local SQLite")
+		} else {
+			s.recordFolderSaved(ctx, projectID, workspaceID, dek, oldFolder, folder)
+		}
 	}
 
 	if s.isGuest() {
@@ -2676,6 +2734,9 @@ func (s *auth) SaveFolder(ctx context.Context, projectID string, folder *domain.
 }
 
 func (s *auth) DeleteFolder(ctx context.Context, projectID, folderID string) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	projectID = strings.TrimSpace(projectID)
 	folderID = strings.TrimSpace(folderID)
 	if projectID == "" || folderID == "" {
@@ -2691,7 +2752,14 @@ func (s *auth) DeleteFolder(ctx context.Context, projectID, folderID string) err
 
 	// 1. Delete from local SQLite
 	if s.projectRepo != nil {
-		_ = s.projectRepo.DeleteFolder(ctx, folderID)
+		oldFolder, _ := s.projectRepo.GetFolderByID(ctx, folderID)
+		subFolders, requests, _ := s.projectRepo.CountFolderDescendants(ctx, folderID)
+		dek, _, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+		if err := s.projectRepo.DeleteFolder(ctx, folderID); err != nil {
+			log.Warn().Err(err).Str("folder_id", folderID).Msg("Failed to delete folder from local SQLite")
+		} else {
+			s.recordFolderDeleted(ctx, projectID, workspaceID, dek, oldFolder, subFolders, requests)
+		}
 	}
 
 	if s.isGuest() {
@@ -2894,6 +2962,9 @@ func (s *auth) GetRequests(ctx context.Context, projectID string) ([]*domain.Req
 
 
 func (s *auth) SaveRequest(ctx context.Context, projectID string, req *domain.Request) (*domain.Request, error) {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return nil, err
+	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" || req == nil {
 		return nil, domain.ErrInvalidInput
@@ -2963,7 +3034,12 @@ func (s *auth) SaveRequest(ctx context.Context, projectID string, req *domain.Re
 
 	// 1. Save to local SQLite
 	if s.projectRepo != nil {
-		_ = s.projectRepo.UpsertRequest(ctx, encryptedReq)
+		oldReq, _ := s.projectRepo.GetRequestByID(ctx, req.ID)
+		if err := s.projectRepo.UpsertRequest(ctx, encryptedReq); err != nil {
+			log.Warn().Err(err).Str("request_id", req.ID).Msg("Failed to save request to local SQLite")
+		} else {
+			s.recordRequestSaved(ctx, projectID, workspaceID, dek, oldReq, &domain.Request{ID: req.ID, FolderID: req.FolderID, ProjectID: projectID, Name: req.Name, Type: reqType, Config: req.Config})
+		}
 	}
 
 	if s.isGuest() {
@@ -3015,6 +3091,9 @@ func (s *auth) SaveRequest(ctx context.Context, projectID string, req *domain.Re
 }
 
 func (s *auth) DeleteRequest(ctx context.Context, projectID, requestID string) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	projectID = strings.TrimSpace(projectID)
 	requestID = strings.TrimSpace(requestID)
 	if projectID == "" || requestID == "" {
@@ -3030,7 +3109,13 @@ func (s *auth) DeleteRequest(ctx context.Context, projectID, requestID string) e
 
 	// 1. Delete from local SQLite
 	if s.projectRepo != nil {
-		_ = s.projectRepo.DeleteRequest(ctx, requestID)
+		oldReq, _ := s.projectRepo.GetRequestByID(ctx, requestID)
+		dek, _, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+		if err := s.projectRepo.DeleteRequest(ctx, requestID); err != nil {
+			log.Warn().Err(err).Str("request_id", requestID).Msg("Failed to delete request from local SQLite")
+		} else {
+			s.recordRequestDeleted(ctx, projectID, workspaceID, dek, oldReq)
+		}
 	}
 
 	if s.isGuest() {
@@ -3084,6 +3169,9 @@ func (s *auth) DeleteRequest(ctx context.Context, projectID, requestID string) e
 // BatchImportCollection persists imported folders and requests in bulk to local SQLite in 1 transaction
 // and pushes to cloud server asynchronously in the background.
 func (s *auth) BatchImportCollection(ctx context.Context, projectID string, folders []*domain.Folder, requests []*domain.Request) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
 		return domain.ErrInvalidInput
@@ -3200,17 +3288,23 @@ func (s *auth) BatchImportCollection(ctx context.Context, projectID string, fold
 	}
 
 	// 1. Batch upsert to local SQLite in 1 transaction
+	importedFolders, importedRequests := 0, 0
 	if s.projectRepo != nil {
 		if len(encryptedFolders) > 0 {
 			if err := s.projectRepo.UpsertFolders(ctx, projectID, encryptedFolders); err != nil {
 				log.Warn().Err(err).Str("project_id", projectID).Msg("Failed to batch upsert folders to local DB")
+			} else {
+				importedFolders = len(encryptedFolders)
 			}
 		}
 		if len(encryptedRequests) > 0 {
 			if err := s.projectRepo.UpsertRequests(ctx, projectID, encryptedRequests); err != nil {
 				log.Warn().Err(err).Str("project_id", projectID).Msg("Failed to batch upsert requests to local DB")
+			} else {
+				importedRequests = len(encryptedRequests)
 			}
 		}
+		s.recordCollectionImported(ctx, projectID, workspaceID, dek, importedFolders, importedRequests)
 	}
 
 	if s.isGuest() {
@@ -3515,6 +3609,9 @@ func (s *auth) InviteMember(
 	workspaceID, name, email, role string,
 	projects []string,
 ) (*domain.TeamMember, error) {
+	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
+		return nil, err
+	}
 	workspaceID = strings.TrimSpace(workspaceID)
 	email = strings.TrimSpace(strings.ToLower(email))
 	name = strings.TrimSpace(name)
@@ -4025,12 +4122,18 @@ func (s *auth) GetUserProjectAccess(ctx context.Context, workspaceID, targetUser
 }
 
 func (s *auth) SetUserProjectAccess(ctx context.Context, workspaceID, targetUserID string, assignments []domain.ProjectAccessAssignment) ([]*domain.MemberProjectAccess, error) {
+	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
+		return nil, err
+	}
 	return withAuthRetryVal(s, ctx, func(tok string) ([]*domain.MemberProjectAccess, error) {
 		return s.client.SetUserProjectAccess(ctx, tok, workspaceID, targetUserID, assignments)
 	})
 }
 
 func (s *auth) ResendInvitation(ctx context.Context, workspaceID, targetUserID string) (int64, error) {
+	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
+		return 0, err
+	}
 	workspaceID = strings.TrimSpace(workspaceID)
 	targetUserID = strings.TrimSpace(targetUserID)
 	if workspaceID == "" || targetUserID == "" {
@@ -4067,6 +4170,9 @@ func (s *auth) GetProjectMembers(ctx context.Context, workspaceID, projectID str
 }
 
 func (s *auth) SetProjectMembers(ctx context.Context, workspaceID, projectID string, assignments []domain.ProjectMemberAssignment) ([]*domain.ProjectMemberDetail, error) {
+	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
+		return nil, err
+	}
 	workspaceID = strings.TrimSpace(workspaceID)
 	projectID = strings.TrimSpace(projectID)
 	if workspaceID == "" || projectID == "" {
@@ -4114,6 +4220,9 @@ func (s *auth) RevokeAllOtherSessions(ctx context.Context) error {
 }
 
 func (s *auth) SendChatMessage(ctx context.Context, projectID, content string, mentions []domain.ChatMention) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
 	if s.isGuest() {
 		return errors.New("chat is disabled in offline guest mode")
 	}

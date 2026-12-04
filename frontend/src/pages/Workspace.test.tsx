@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Workspace } from './Workspace';
 
@@ -220,6 +220,94 @@ describe('Workspace Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Projects Overview')).toBeInTheDocument();
+    });
+  });
+
+  describe('workspace subscription state', () => {
+    const bindings = '../../bindings/github.com/kodahq-cloud/api/app';
+    const original = [
+      { id: 'ws-1', name: 'Alpha Workspace', status: 'active', role: 'owner' },
+      { id: 'ws-2', name: 'Beta Workspace', status: 'active', role: 'member' },
+    ];
+
+    const withWorkspaces = async (list: any[]) => {
+      const { GetLocalWorkspaces, PullWorkspaces } = await import(bindings);
+      (GetLocalWorkspaces as any).mockResolvedValue(list);
+      (PullWorkspaces as any).mockResolvedValue(list);
+    };
+
+    afterEach(async () => {
+      await withWorkspaces(original);
+    });
+
+    it('shows the read-only banner with renew and downgrade actions for an expired Pro workspace', async () => {
+      await withWorkspaces([
+        {
+          id: 'ws-1',
+          name: 'Alpha Workspace',
+          status: 'active',
+          role: 'owner',
+          type: 'pro',
+          subscription_end_at: new Date(Date.now() - 24 * 3600_000).toISOString(),
+        },
+      ]);
+      render(<Workspace user={mockUser} onLogout={vi.fn()} />);
+      const banner = await screen.findByTestId('workspace-readonly-banner');
+      expect(banner).toHaveTextContent(/read-only/i);
+      expect(screen.getByRole('button', { name: /^Renew$/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Downgrade to Free/i })).toBeInTheDocument();
+    });
+
+    it('does not show the banner for an active Pro workspace', async () => {
+      await withWorkspaces([
+        {
+          id: 'ws-1',
+          name: 'Alpha Workspace',
+          status: 'active',
+          role: 'owner',
+          type: 'pro',
+          subscription_end_at: new Date(Date.now() + 10 * 24 * 3600_000).toISOString(),
+        },
+      ]);
+      render(<Workspace user={mockUser} onLogout={vi.fn()} />);
+      await waitFor(() => {
+        expect(screen.getAllByText('Alpha Workspace').length).toBeGreaterThan(0);
+      });
+      expect(screen.queryByTestId('workspace-readonly-banner')).not.toBeInTheDocument();
+    });
+
+    it('does not show the banner for a Free workspace even with an old end date', async () => {
+      await withWorkspaces([
+        {
+          id: 'ws-1',
+          name: 'Alpha Workspace',
+          status: 'active',
+          role: 'owner',
+          type: 'free',
+          subscription_end_at: '2020-01-01T00:00:00Z',
+        },
+      ]);
+      render(<Workspace user={mockUser} onLogout={vi.fn()} />);
+      await waitFor(() => {
+        expect(screen.getAllByText('Alpha Workspace').length).toBeGreaterThan(0);
+      });
+      expect(screen.queryByTestId('workspace-readonly-banner')).not.toBeInTheDocument();
+    });
+
+    it('hides the Downgrade action from non-owners', async () => {
+      await withWorkspaces([
+        {
+          id: 'ws-1',
+          name: 'Alpha Workspace',
+          status: 'active',
+          role: 'member',
+          type: 'pro',
+          subscription_end_at: new Date(Date.now() - 3600_000).toISOString(),
+        },
+      ]);
+      render(<Workspace user={mockUser} onLogout={vi.fn()} />);
+      await screen.findByTestId('workspace-readonly-banner');
+      expect(screen.queryByRole('button', { name: /Downgrade to Free/i })).not.toBeInTheDocument();
     });
   });
 });

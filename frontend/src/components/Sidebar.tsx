@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import logoImg from '../assets/images/logo.png';
 import { toggleTheme, getStoredTheme } from '../utils/theme';
 import { useI18n } from '../utils/i18n';
@@ -35,7 +36,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [editName, setEditName] = useState(currentWorkspace);
   const [isSaving, setIsSaving] = useState(false);
 
-  const canEdit = workspaceRole === 'owner' || workspaceRole === 'admin';
+  const { readOnly: workspaceReadOnly } = useWorkspaceAccess();
+  const canEdit = (workspaceRole === 'owner' || workspaceRole === 'admin') && !workspaceReadOnly;
 
   useEffect(() => {
     setEditName(currentWorkspace);

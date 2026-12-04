@@ -615,6 +615,41 @@ func TestProjectRepository_RequestHistory_Lifecycle(t *testing.T) {
 	}
 }
 
+func TestProjectRepository_DeleteProject_RemovesRequestHistories(t *testing.T) {
+	db := setupTestDB(t)
+	defer db.Close()
+	repo := database.NewProjectRepository(db)
+	ctx := context.Background()
+
+	if err := repo.UpsertProjects(ctx, []*domain.Project{
+		{ID: "proj-del", WorkspaceID: "ws-1", Name: "Doomed", Status: "active"},
+		{ID: "proj-keep", WorkspaceID: "ws-1", Name: "Keep", Status: "active"},
+	}); err != nil {
+		t.Fatalf("UpsertProjects failed: %v", err)
+	}
+	for _, h := range []*domain.RequestHistory{
+		{ID: "h-del", ProjectID: "proj-del", WorkspaceID: "ws-1", Name: "n", Method: "GET", URL: "u", Status: 200, RequestData: "{}", ResponseData: "{}"},
+		{ID: "h-keep", ProjectID: "proj-keep", WorkspaceID: "ws-1", Name: "n", Method: "GET", URL: "u", Status: 200, RequestData: "{}", ResponseData: "{}"},
+	} {
+		if err := repo.SaveRequestHistory(ctx, h); err != nil {
+			t.Fatalf("SaveRequestHistory failed: %v", err)
+		}
+	}
+
+	if err := repo.DeleteProject(ctx, "proj-del"); err != nil {
+		t.Fatalf("DeleteProject failed: %v", err)
+	}
+
+	gone, err := repo.GetRequestHistoriesByProject(ctx, "proj-del", 10)
+	if err != nil || len(gone) != 0 {
+		t.Fatalf("expected histories of deleted project to be removed, got %d (err: %v)", len(gone), err)
+	}
+	kept, err := repo.GetRequestHistoriesByProject(ctx, "proj-keep", 10)
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("expected histories of other projects to stay, got %d (err: %v)", len(kept), err)
+	}
+}
+
 func TestConcurrentDatabaseWrites_NoBusyError(t *testing.T) {
 	tempDir := t.TempDir()
 	dbPath := filepath.Join(tempDir, "concurrent_test.db")

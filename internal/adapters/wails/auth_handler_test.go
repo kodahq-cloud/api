@@ -485,6 +485,12 @@ func (m *mockAuthService) ClearRequestHistories(ctx context.Context, projectID s
 	return nil
 }
 
+func (m *mockAuthService) GetProjectActivities(ctx context.Context, projectID, entityType, cursor string, limit int) (*domain.ProjectActivityPage, error) {
+	return &domain.ProjectActivityPage{Items: []*domain.ProjectActivity{}}, nil
+}
+func (m *mockAuthService) EnsureProjectWritable(ctx context.Context, projectID string) error {
+	return nil
+}
 func (m *mockAuthService) DeleteRequestHistory(ctx context.Context, id string) error {
 	return nil
 }

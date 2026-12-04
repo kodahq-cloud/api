@@ -102,6 +102,15 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
         </RailButton>
 
         <RailButton
+          label="Project Activity"
+          testId="activity-rail-btn"
+          active={activeTab === 'activity'}
+          onClick={() => onSelectTab('activity')}
+        >
+          <span className="material-symbols-outlined text-[18px]">manage_history</span>
+        </RailButton>
+
+        <RailButton
           label="Import & Export"
           active={activeTab === 'import'}
           onClick={() => onSelectTab('import')}

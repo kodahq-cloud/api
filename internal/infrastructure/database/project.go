@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/rs/zerolog/log"
@@ -33,10 +34,22 @@ type ProjectRepository interface {
 	GetRequestHistoriesByProject(ctx context.Context, projectID string, limit int) ([]*domain.RequestHistory, error)
 	ClearRequestHistoriesByProject(ctx context.Context, projectID string) error
 	DeleteRequestHistory(ctx context.Context, id string) error
+
+	// Lookups used to detect what changed on save. They return (nil, nil) when the record does not exist.
+	GetFolderByID(ctx context.Context, id string) (*domain.Folder, error)
+	GetRequestByID(ctx context.Context, id string) (*domain.Request, error)
+	GetEnvironmentByID(ctx context.Context, id string) (*domain.Environment, error)
+	// CountFolderDescendants returns the number of sub-folders (excluding the folder itself) and requests under a folder.
+	CountFolderDescendants(ctx context.Context, folderID string) (folders int, requests int, err error)
+
+	// Activity history
+	SaveProjectActivity(ctx context.Context, activity *domain.ProjectActivity) error
+	UpsertPulledProjectActivities(ctx context.Context, activities []*domain.ProjectActivity) error
+	GetProjectActivities(ctx context.Context, query ProjectActivityQuery) ([]*domain.ProjectActivity, error)
+	GetUnsyncedProjectActivities(ctx context.Context, limit int) ([]*domain.ProjectActivity, error)
+	MarkProjectActivitiesSynced(ctx context.Context, ids []string, syncedAt time.Time) error
+	PurgeExpiredProjectActivities(ctx context.Context, now time.Time) (int64, error)
 }
-
-
-
 
 type sqliteProjectRepository struct {
 	db DB
@@ -198,6 +211,8 @@ func (r *sqliteProjectRepository) DeleteProject(ctx context.Context, id string) 
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	_, _ = tx.ExecContext(ctx, "DELETE FROM request_histories WHERE project_id = ?", id)
+	_, _ = tx.ExecContext(ctx, "DELETE FROM project_activities WHERE project_id = ?", id)
 	_, _ = tx.ExecContext(ctx, "DELETE FROM requests WHERE project_id = ?", id)
 	_, _ = tx.ExecContext(ctx, "DELETE FROM folders WHERE project_id = ?", id)
 	_, _ = tx.ExecContext(ctx, "DELETE FROM environment_values WHERE env_id IN (SELECT id FROM environments WHERE project_id = ?)", id)
@@ -504,7 +519,6 @@ func (r *sqliteProjectRepository) DeleteFolder(ctx context.Context, id string) e
 	return tx.Commit()
 }
 
-
 func (r *sqliteProjectRepository) UpsertRequests(ctx context.Context, projectID string, requests []*domain.Request) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -707,4 +721,3 @@ func (r *sqliteProjectRepository) DeleteRequestHistory(ctx context.Context, id s
 	}
 	return nil
 }
-

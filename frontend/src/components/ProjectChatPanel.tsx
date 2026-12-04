@@ -1,6 +1,7 @@
 import { compact } from '../lib/compact';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useChatStore } from '../stores/chatStore';
+import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { GetProjectMembers, GetRequests, GetFolders } from '../../bindings/github.com/kodahq-cloud/api/app';
 
@@ -45,6 +46,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
   onRequestClick,
   onFolderClick,
 }) => {
+  const { readOnly: workspaceReadOnly } = useWorkspaceAccess();
   const {
     messages,
     hasMore,
@@ -316,7 +318,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
 
   // Send message
   const handleSend = async () => {
-    if (!inputContent.trim() || isSending || !isOnline) return;
+    if (!inputContent.trim() || isSending || !isOnline || workspaceReadOnly) return;
 
     const content = inputContent.trim();
     // Filter active mentions that exist in content
@@ -686,17 +688,18 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
               value={inputContent}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder="Write a message... (@mention, #request, #folder)"
+              disabled={workspaceReadOnly}
+              placeholder={workspaceReadOnly ? 'Read-only: subscription ended' : 'Write a message... (@mention, #request, #folder)'}
               className="flex-1 bg-transparent text-xs text-on-surface placeholder:text-on-surface-variant/60 resize-none focus:outline-none max-h-28 min-h-[24px] py-1 leading-relaxed"
             />
 
             {/* Send Button */}
             <button
               type="button"
-              disabled={!inputContent.trim() || isSending}
+              disabled={!inputContent.trim() || isSending || workspaceReadOnly}
               onClick={handleSend}
               className={`p-1.5 rounded-xl flex items-center justify-center transition-all shrink-0 cursor-pointer ${
-                inputContent.trim() && !isSending
+                inputContent.trim() && !isSending && !workspaceReadOnly
                   ? 'bg-primary text-on-primary shadow-sm hover:bg-primary/90'
                   : 'bg-surface-container-high text-on-surface-variant/40 cursor-not-allowed'
               }`}

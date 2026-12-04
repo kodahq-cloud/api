@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ProjectsView } from './ProjectsView';
 import { LocalProject, LocalWorkspace } from './Workspace';
+import { WorkspaceAccessProvider } from '../contexts/WorkspaceAccess';
 
 vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   GetProjectMembers: vi.fn().mockResolvedValue({
@@ -317,5 +318,32 @@ describe('ProjectsView Component', () => {
     await waitFor(() => {
       expect(handleDelete).toHaveBeenCalledWith('proj-1');
     });
+  });
+
+  it('keeps projects viewable but blocks create and project actions when the workspace is read-only', () => {
+    const onOpenProject = vi.fn();
+    const onCreateProject = vi.fn();
+    render(
+      <WorkspaceAccessProvider readOnly>
+        <ProjectsView
+          projects={mockProjects}
+          currentWorkspace={mockWorkspaceOwner}
+          onOpenProject={onOpenProject}
+          onCreateProject={onCreateProject}
+        />
+      </WorkspaceAccessProvider>
+    );
+
+    const createBtn = screen.getByRole('button', { name: /Create New Project/i });
+    expect(createBtn).toBeDisabled();
+    fireEvent.click(createBtn);
+    expect(onCreateProject).not.toHaveBeenCalled();
+
+    // No card action menu: every project shows a locked, disabled actions button
+    expect(screen.queryByTitle('Project actions')).not.toBeInTheDocument();
+
+    // Viewing still works: a project can be opened
+    fireEvent.click(screen.getByText('Alpha API'));
+    expect(onOpenProject).toHaveBeenCalledTimes(1);
   });
 });

@@ -3,6 +3,7 @@ import { ApiFolder, ApiRequestItem, Environment, HttpMethod, RequestProtocol } f
 import { METHOD_COLORS, getMethodColor } from '../../constants/headers';
 import { LocalProject } from '../../types/workspace';
 import { useI18n } from '../../utils/i18n';
+import { useWorkspaceAccess } from '../../contexts/WorkspaceAccess';
 import { GraphqlIcon } from '../icons/GraphqlIcon';
 import { useChatStore } from '../../stores/chatStore';
 import { useRequestStore } from '../../stores/requestStore';
@@ -94,6 +95,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
 };
 
   const { t } = useI18n();
+  const { readOnly: workspaceReadOnly } = useWorkspaceAccess();
   const { openChatWithMention } = useChatStore();
   const isGuest = useUserStore((state) => Boolean(state.user?.is_guest));
   const [searchQuery, setSearchQuery] = useState('');
@@ -514,6 +516,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
   };
 
   const handleDragStart = (id: string, e: React.DragEvent) => {
+    if (workspaceReadOnly) {
+      e.preventDefault();
+      return;
+    }
     const ids = selectedItemIds.includes(id) && selectedItemIds.length > 1
       ? selectedItemIds
       : [id];
@@ -997,7 +1003,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
 
                 {/* Folder Row */}
                 <div
-                  draggable={editingItemId !== folder.id}
+                  draggable={editingItemId !== folder.id && !workspaceReadOnly}
                   onDragStart={(e) => handleDragStart(folder.id, e)}
                   onClick={(e) => {
                     handleItemClick(folder.id, 'folder', e);
@@ -1291,7 +1297,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                             <div className="h-0.5 bg-primary rounded-full w-full my-0.5 shadow-sm shadow-primary/50 animate-pulse" />
                           )}
                           <div
-                            draggable={editingItemId !== req.id}
+                            draggable={editingItemId !== req.id && !workspaceReadOnly}
                             onDragStart={(e) => handleDragStart(req.id, e)}
                             onClick={(e) => handleItemClick(req.id, 'request', e)}
                             onContextMenu={(e) => handleContextMenu(e, req.id, 'request', req)}
@@ -1469,7 +1475,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 )}
                 <div
                   id={`sidebar-item-${req.id}`}
-                  draggable={editingItemId !== req.id}
+                  draggable={editingItemId !== req.id && !workspaceReadOnly}
                   onDragStart={(e) => handleDragStart(req.id, e)}
                   onClick={(e) => handleItemClick(req.id, 'request', e)}
                   onContextMenu={(e) => handleContextMenu(e, req.id, 'request', req)}

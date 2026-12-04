@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { RequestView, buildSaveRequestPayload } from './RequestView';
 import { LocalWorkspace, LocalProject } from './Workspace';
 import { GetEnvironments, GetFolders, GetRequests } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { WorkspaceAccessProvider } from '../contexts/WorkspaceAccess';
 
 
 vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
@@ -57,6 +58,25 @@ vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   ),
   SaveRequest: vi.fn().mockResolvedValue({}),
   DeleteRequest: vi.fn().mockResolvedValue(undefined),
+  GetProjectActivities: vi.fn().mockResolvedValue({
+    items: [
+      {
+        id: 'act-1',
+        project_id: 'proj-1',
+        workspace_id: 'ws-1',
+        entity_type: 'request',
+        entity_id: 'req-get-profile',
+        action: 'updated',
+        entity_name: 'Get User Profile',
+        details: JSON.stringify({ changes: [{ field: 'url', old: 'https://a/x', new: 'https://a/y' }] }),
+        actor_id: 'u-bob',
+        actor_name: 'Bob',
+        occurred_at: new Date().toISOString(),
+        synced_at: new Date().toISOString(),
+      },
+    ],
+    next_cursor: '',
+  }),
   ExecuteHttpRequest: vi.fn().mockResolvedValue({
     status: 200,
     status_text: '200 OK',
@@ -1396,5 +1416,109 @@ describe('RequestView Component', () => {
     const sidebar = screen.getByTestId('request-sidebar');
     // Folder-users was restored as expanded, so nested request is visible immediately
     expect(within(sidebar).getByText('Get User Profile')).toBeInTheDocument();
+  });
+
+  describe('when the workspace subscription has ended (read-only)', () => {
+    const renderReadOnly = () =>
+      render(
+        <WorkspaceAccessProvider readOnly>
+          <RequestView currentWorkspace={mockWorkspace} projects={mockProjects} activeProjectId="proj-1" />
+        </WorkspaceAccessProvider>
+      );
+
+    it('still shows the collection and request so data can be viewed', async () => {
+      renderReadOnly();
+      await waitFor(() => {
+        expect(screen.getAllByText('Get User Profile').length).toBeGreaterThan(0);
+      });
+    });
+
+    it('locks the request editor and does not execute a request', async () => {
+      const { ExecuteHttpRequest } = await import('../../bindings/github.com/kodahq-cloud/api/app');
+      renderReadOnly();
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Get User Profile')).toBeInTheDocument();
+      });
+      const lock = screen.getByTestId('request-editor-lock');
+      expect(lock).toBeDisabled();
+      expect(screen.getByRole('button', { name: /^send$/i })).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
+      fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(ExecuteHttpRequest).not.toHaveBeenCalled();
+    });
+
+    it('does not save on Ctrl+S', async () => {
+      const { SaveRequest } = await import('../../bindings/github.com/kodahq-cloud/api/app');
+      renderReadOnly();
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Get User Profile')).toBeInTheDocument();
+      });
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(SaveRequest).not.toHaveBeenCalled();
+    });
+
+    it('does not create a new draft tab', async () => {
+      renderReadOnly();
+      await waitFor(() => {
+        expect(screen.getAllByText('Get User Profile').length).toBeGreaterThan(0);
+      });
+      const tabsBefore = screen.getAllByText('Get User Profile').length;
+      // Ctrl+D (duplicate) must not create a copy while read-only
+      fireEvent.keyDown(window, { key: 'd', ctrlKey: true });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.getAllByText('Get User Profile').length).toBe(tabsBefore);
+      expect(screen.queryByText('Get User Profile (Copy)')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('activity history tab', () => {
+    it('opens the activity panel from the rail and lists the project history', async () => {
+      const { GetProjectActivities } = await import('../../bindings/github.com/kodahq-cloud/api/app');
+      render(<RequestView currentWorkspace={mockWorkspace} projects={mockProjects} activeProjectId="proj-1" />);
+      await waitFor(() => {
+        expect(screen.getByTestId('request-sidebar')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByTestId('activity-rail-btn'));
+      const panel = await screen.findByTestId('activity-panel');
+      expect(within(panel).getByText('Activity')).toBeInTheDocument();
+      expect(GetProjectActivities).toHaveBeenCalledWith('proj-1', '', '', 50);
+
+      const row = await within(panel).findByTestId('activity-item');
+      expect(row).toHaveTextContent('Bob');
+      expect(row).toHaveTextContent('changed URL of request "Get User Profile"');
+      // The explorer is replaced by the panel
+      expect(screen.queryByTestId('request-sidebar')).not.toBeInTheDocument();
+    });
+
+    it('shows a 7 day retention for Free workspaces and 60 days for Pro', async () => {
+      const { unmount } = render(
+        <RequestView currentWorkspace={{ ...mockWorkspace, type: 'free' }} projects={mockProjects} activeProjectId="proj-1" />
+      );
+      fireEvent.click(screen.getByTestId('activity-rail-btn'));
+      expect(await screen.findByText(/Kept for 7 days/)).toBeInTheDocument();
+      unmount();
+
+      render(<RequestView currentWorkspace={{ ...mockWorkspace, type: 'pro' }} projects={mockProjects} activeProjectId="proj-1" />);
+      fireEvent.click(screen.getByTestId('activity-rail-btn'));
+      expect(await screen.findByText(/Kept for 60 days/)).toBeInTheDocument();
+    });
+
+    it('opens the request of an entry in the explorer', async () => {
+      render(<RequestView currentWorkspace={mockWorkspace} projects={mockProjects} activeProjectId="proj-1" />);
+      await waitFor(() => {
+        expect(screen.getAllByText('Get User Profile').length).toBeGreaterThan(0);
+      });
+
+      fireEvent.click(screen.getByTestId('activity-rail-btn'));
+      await screen.findByTestId('activity-item');
+      fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+
+      // Back in the explorer, with the request still listed
+      expect(await screen.findByTestId('request-sidebar')).toBeInTheDocument();
+      expect(screen.queryByTestId('activity-panel')).not.toBeInTheDocument();
+    });
   });
 });

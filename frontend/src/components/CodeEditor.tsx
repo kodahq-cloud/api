@@ -8,6 +8,7 @@ import { xml } from '@codemirror/lang-xml';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
+import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 
 export interface CodeEditorProps {
   value: string;
@@ -202,6 +203,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   minHeight = '180px',
   height,
 }) => {
+  const access = useWorkspaceAccess();
+  const effectiveReadOnly = readOnly || access.readOnly;
   const containerRef = useRef<HTMLDivElement>(null);
   const editorViewRef = useRef<EditorView | null>(null);
   const langCompartmentRef = useRef<Compartment>(new Compartment());
@@ -222,7 +225,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         themeCompartmentRef.current.of(getThemeExtensions(isDark)),
         customTheme,
         langCompartmentRef.current.of(getLanguageExtension(language)),
-        readOnlyCompartmentRef.current.of(EditorState.readOnly.of(readOnly)),
+        readOnlyCompartmentRef.current.of(EditorState.readOnly.of(effectiveReadOnly)),
         keymap.of([
           {
             key: 'Mod-a',
@@ -285,9 +288,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   useEffect(() => {
     if (!editorViewRef.current) return;
     editorViewRef.current.dispatch({
-      effects: readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(readOnly)),
+      effects: readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(effectiveReadOnly)),
     });
-  }, [readOnly]);
+  }, [effectiveReadOnly]);
 
   // Sync value when prop changes from outside without losing cursor if same
   useEffect(() => {

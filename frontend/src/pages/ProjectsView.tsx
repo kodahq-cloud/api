@@ -3,6 +3,7 @@ import { LocalProject, LocalWorkspace } from '../types/workspace';
 import { useToast } from '../components/Toast';
 import { ProjectMembersModal } from '../components/ProjectMembersModal';
 import { useI18n } from '../utils/i18n';
+import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import { useUserStore } from '../stores/userStore';
 
 interface ProjectsViewProps {
@@ -59,6 +60,13 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     currentWorkspace?.status === 'expired' ||
     currentWorkspace?.status === 'pending';
 
+  const { readOnly } = useWorkspaceAccess();
+  // Writes are blocked both for inactive workspaces and for expired (read-only) ones; viewing stays allowed.
+  const writeBlocked = isWorkspaceDisabled || readOnly;
+  const writeBlockedMessage = readOnly && !isWorkspaceDisabled
+    ? t('workspace.readOnlyToast', 'This workspace is read-only because its subscription has ended.')
+    : t('projects.workspaceDisabledToast', 'Ruang kerja ini tidak aktif atau kedaluwarsa. Pembuatan dan pengelolaan project dinonaktifkan.');
+
   const canCreate = currentWorkspace?.role === 'owner' || currentWorkspace?.role === 'admin';
 
   const canEdit = (project: LocalProject) => {
@@ -75,8 +83,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const handleDuplicateProject = async (project: LocalProject, e: React.MouseEvent) => {
     e.stopPropagation();
     setActiveMenuProjectId(null);
-    if (isWorkspaceDisabled) {
-      error(t('projects.workspaceDisabledToast', 'Ruang kerja ini tidak aktif atau kedaluwarsa. Pembuatan dan pengelolaan project dinonaktifkan.'));
+    if (writeBlocked) {
+      error(writeBlockedMessage);
       return;
     }
     if (!onCreateProject) return;
@@ -206,16 +214,16 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           {canCreate && (
             <button
               onClick={() => {
-                if (isWorkspaceDisabled) {
-                  error(t('projects.workspaceDisabledToast', 'Ruang kerja ini tidak aktif atau kedaluwarsa. Pembuatan dan pengelolaan project dinonaktifkan.'));
+                if (writeBlocked) {
+                  error(writeBlockedMessage);
                   return;
                 }
                 setShowCreateModal(true);
               }}
-              disabled={isWorkspaceDisabled}
-              title={isWorkspaceDisabled ? t('projects.workspaceDisabledToast', 'Ruang kerja tidak aktif atau kedaluwarsa.') : undefined}
+              disabled={writeBlocked}
+              title={writeBlocked ? writeBlockedMessage : undefined}
               className={`shrink-0 font-label-xs text-xs px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 font-semibold duration-100 ${
-                isWorkspaceDisabled
+                writeBlocked
                   ? 'bg-surface-container-high text-on-surface-variant/40 border border-outline-variant/60 cursor-not-allowed opacity-60'
                   : 'bg-primary hover:bg-primary/90 text-on-primary shadow-2xs hover:shadow-xs active:scale-98 cursor-pointer'
               }`}
@@ -358,26 +366,26 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                       <div className="relative">
                         <button
                           type="button"
-                          disabled={isWorkspaceDisabled}
+                          disabled={writeBlocked}
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (isWorkspaceDisabled) {
-                              error(t('projects.workspaceDisabledToast', 'Ruang kerja ini tidak aktif atau kedaluwarsa. Pembuatan dan pengelolaan project dinonaktifkan.'));
+                            if (writeBlocked) {
+                              error(writeBlockedMessage);
                               return;
                             }
                             setActiveMenuProjectId(activeMenuProjectId === project.id ? null : project.id);
                           }}
                           className={`p-1 rounded-md text-on-surface-variant transition-colors flex items-center justify-center ${
-                            isWorkspaceDisabled ? 'opacity-30 cursor-not-allowed' : 'hover:text-on-surface hover:bg-surface-container-high cursor-pointer'
+                            writeBlocked ? 'opacity-30 cursor-not-allowed' : 'hover:text-on-surface hover:bg-surface-container-high cursor-pointer'
                           }`}
-                          title={isWorkspaceDisabled ? t('projects.workspaceDisabledToast', 'Ruang kerja tidak aktif atau kedaluwarsa.') : 'Project actions'}
+                          title={writeBlocked ? writeBlockedMessage : 'Project actions'}
                         >
                           <span className="material-symbols-outlined text-[15px]">
-                            {isWorkspaceDisabled ? 'lock' : 'more_vert'}
+                            {writeBlocked ? 'lock' : 'more_vert'}
                           </span>
                         </button>
 
-                        {!isWorkspaceDisabled && activeMenuProjectId === project.id && (
+                        {!writeBlocked && activeMenuProjectId === project.id && (
                           <div
                             onClick={(e) => e.stopPropagation()}
                             className="absolute right-0 top-full mt-1 w-38 bg-surface border border-outline-variant rounded-xl shadow-xl py-1 z-30 animate-scale-up"

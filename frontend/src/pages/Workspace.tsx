@@ -35,6 +35,8 @@ import { useI18n } from '../utils/i18n';
 import { handleAuthErrorIfExpired } from '../utils/error';
 import { LocalWorkspace, LocalProject, WorkspaceProps } from '../types/workspace';
 import { useUserStore } from '../stores/userStore';
+import { EventsOn } from '../lib/wails';
+import { WorkspaceAccessProvider, useWorkspaceReadOnly } from '../contexts/WorkspaceAccess';
 
 export type { LocalWorkspace, LocalProject, WorkspaceProps };
 
@@ -303,6 +305,29 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
     loadWorkspaces();
   }, [user, syncWorkspaceProjects]);
 
+  // Refresh the local workspace list when the backend reports a subscription change (payment, expiry lifted, downgrade)
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    try {
+      if (typeof EventsOn === 'function') {
+        unsubscribe = EventsOn('workspaces:updated', async () => {
+          try {
+            const rawLocalList = await GetLocalWorkspaces();
+            const localList = compact(rawLocalList).filter(
+              (w) => (w.status || '').toLowerCase() !== 'deleted'
+            );
+            if (localList.length > 0) setWorkspaces(localList);
+          } catch (err) {
+            console.warn('Failed to refresh workspaces after update event:', err);
+          }
+        });
+      }
+    } catch { }
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
   // Global Keyboard Shortcuts (Ctrl/Cmd + Shift + L for theme toggle, Ctrl/Cmd + , for settings)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -498,6 +523,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
   };
 
   const activeWsObj = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const readOnly = useWorkspaceReadOnly(activeWsObj);
 
   // If user has NO workspaces, display blank screen with TopBar and "Create Workspace" CTA
   if (workspaces.length === 0) {
@@ -609,6 +635,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
 
   return (
     <ToastProvider>
+    <WorkspaceAccessProvider readOnly={readOnly}>
     <div className="bg-background text-on-surface flex flex-col h-screen overflow-hidden antialiased font-sans">
       {/* Full-width TopBar at the very top so window controls sit at the far corners */}
       <TopBar
@@ -676,6 +703,37 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col h-full bg-background overflow-hidden relative">
+
+        {/* Expired subscription banner: the workspace is read-only until it is renewed */}
+        {activeWsObj && readOnly && (
+          <div
+            data-testid="workspace-readonly-banner"
+            className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-300 select-none"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[18px] text-amber-400 shrink-0">lock</span>
+              <span className="truncate">
+                {t('workspace.readOnlyBanner', "This workspace's subscription has ended. It is read-only: you can view data, but not edit or run requests, until it is renewed.")}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {activeWsObj.role === 'owner' && (
+                <button
+                  onClick={() => setActiveTab('workspace')}
+                  className="px-2.5 py-1 border border-amber-500/50 hover:bg-amber-500/10 text-amber-300 font-semibold rounded-lg transition-colors text-xs cursor-pointer"
+                >
+                  {t('workspace.downgradeToFree', 'Downgrade to Free')}
+                </button>
+              )}
+              <button
+                onClick={() => setActiveTab('invoices')}
+                className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-lg transition-colors text-xs cursor-pointer shadow-2xs"
+              >
+                {t('workspace.renew', 'Renew')}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Inactive Workspace Notice Banner */}
         {activeWsObj && (activeWsObj.status === 'inactive' || activeWsObj.status === 'pending' || activeWsObj.status === 'expired') && (
@@ -1008,6 +1066,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
         onToggleTheme={handleToggleTheme}
       />
     </div>
+    </WorkspaceAccessProvider>
     </ToastProvider>
   );
 };

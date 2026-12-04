@@ -420,6 +420,7 @@ export function useRequestExecution({
         url: finalUrl,
         headers: reqHeaders,
         body: reqBody,
+        project_id: activeProjectId,
       };
       if (isBase64Body) {
         callPayload.is_base64_body = true;

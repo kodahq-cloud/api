@@ -413,6 +413,13 @@ func (a *App) ClearRequestHistories(projectID string) error {
 	return a.AuthHandler.ClearRequestHistories(a.ctx, projectID)
 }
 
+
+// GetProjectActivities returns a page of the project's activity history, newest first.
+// entityType filters on request, folder, environment or collection (empty means all); cursor is the next_cursor of the previous page.
+func (a *App) GetProjectActivities(projectID, entityType, cursor string, limit int) (*domain.ProjectActivityPage, error) {
+	return a.AuthHandler.GetProjectActivities(a.ctx, projectID, entityType, cursor, limit)
+}
+
 // DeleteRequestHistory removes a single request history entry from local SQLite
 func (a *App) DeleteRequestHistory(id string) error {
 	return a.AuthHandler.DeleteRequestHistory(a.ctx, id)
@@ -518,6 +525,12 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 			Cookies:    map[string]string{},
 			Body:       "Request cancelled by user",
 		}, nil
+	}
+
+	if req.ProjectID != "" {
+		if err := a.AuthHandler.EnsureProjectWritable(a.ctx, req.ProjectID); err != nil {
+			return nil, err
+		}
 	}
 
 	if methodUpper == "GRAPHQL" || methodUpper == "" {
@@ -660,6 +673,9 @@ func (a *App) SendHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRespon
 
 // StartMockServer starts a local HTTP mock server matching endpoints of a project
 func (a *App) StartMockServer(projectID string, port int) error {
+	if err := a.AuthHandler.EnsureProjectWritable(a.ctx, projectID); err != nil {
+		return err
+	}
 	a.mockMu.Lock()
 	defer a.mockMu.Unlock()
 

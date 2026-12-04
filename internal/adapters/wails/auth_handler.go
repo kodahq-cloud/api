@@ -199,6 +199,16 @@ func (h *AuthHandler) ClearRequestHistories(ctx context.Context, projectID strin
 	return h.auth.ClearRequestHistories(ctx, projectID)
 }
 
+// GetProjectActivities returns a page of the project's activity history (newest first)
+func (h *AuthHandler) GetProjectActivities(ctx context.Context, projectID, entityType, cursor string, limit int) (*domain.ProjectActivityPage, error) {
+	return h.auth.GetProjectActivities(ctx, projectID, entityType, cursor, limit)
+}
+
+// EnsureProjectWritable returns an error when the project's workspace is read-only (subscription expired)
+func (h *AuthHandler) EnsureProjectWritable(ctx context.Context, projectID string) error {
+	return h.auth.EnsureProjectWritable(ctx, projectID)
+}
+
 // DeleteRequestHistory removes a single request history entry from local SQLite
 func (h *AuthHandler) DeleteRequestHistory(ctx context.Context, id string) error {
 	return h.auth.DeleteRequestHistory(ctx, id)

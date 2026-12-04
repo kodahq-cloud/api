@@ -253,6 +253,14 @@ export function GetPlans(): $CancellablePromise<(domain$0.PlanPricing | null)[] 
 }
 
 /**
+ * GetProjectActivities returns a page of the project's activity history, newest first.
+ * entityType filters on request, folder, environment or collection (empty means all); cursor is the next_cursor of the previous page.
+ */
+export function GetProjectActivities(projectID: string, entityType: string, cursor: string, limit: number): $CancellablePromise<domain$0.ProjectActivityPage | null> {
+    return $Call.ByID(662250413, projectID, entityType, cursor, limit);
+}
+
+/**
  * GetProjectMembers fetches all team members and their access status for a specific project
  */
 export function GetProjectMembers(workspaceID: string, projectID: string): $CancellablePromise<domain$0.ProjectMembersResult | null> {

@@ -4,6 +4,7 @@ import { LocalProject } from '../../types/workspace';
 import { generateUUID } from '../../utils/uuid';
 import { ENV_COLOR_PRESETS } from '../../constants/headers';
 import { SaveEnvironment, DeleteEnvironment } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { useWorkspaceAccess } from '../../contexts/WorkspaceAccess';
 
 export interface EnvironmentModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
   onErrorToast,
 }) => {
   const [isSavingEnv, setIsSavingEnv] = useState(false);
+  const { readOnly } = useWorkspaceAccess();
 
   if (!isOpen) return null;
 
@@ -68,6 +70,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
               </div>
               <button
                 type="button"
+                disabled={readOnly}
                 onClick={() => {
                   const newId = generateUUID();
                   const newEnv: Environment = {
@@ -111,6 +114,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                 {/* Add Environment Button */}
                 <button
                   type="button"
+                  disabled={readOnly}
                   onClick={() => {
                     const newId = generateUUID();
                     const newEnv: Environment = {
@@ -122,7 +126,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                     setEnvironments((prev) => [...prev, newEnv]);
                     setSelectedEnvId(newId);
                   }}
-                  className="w-full mt-1 px-3 py-2 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 border border-dashed border-primary/40 flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0"
+                  className="w-full mt-1 px-3 py-2 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 border border-dashed border-primary/40 flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[15px]">add</span>
                   <span>Add Env</span>
@@ -130,6 +134,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
               </aside>
 
               {/* Right Environment Editor */}
+              <fieldset disabled={readOnly} className="contents" data-testid="environment-editor-lock">
               <div className="flex-1 min-w-0 p-5 overflow-y-auto space-y-5">
 
               {/* Active Environment Settings (Name, Color, Delete) */}
@@ -318,6 +323,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                 </div>
               )}
               </div>
+              </fieldset>
             </div>
           )}
         </div>
@@ -335,6 +341,10 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
             type="button"
             disabled={isSavingEnv}
             onClick={async () => {
+              if (readOnly) {
+                onClose();
+                return;
+              }
               setIsSavingEnv(true);
               try {
                 if (selectedProject?.id) {

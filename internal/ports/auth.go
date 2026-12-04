@@ -67,6 +67,8 @@ type AuthClient interface {
 	UpsertRequest(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error)
 	DeleteRequest(ctx context.Context, accessToken, projectID, requestID string) error
 	SyncRequests(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error)
+	PushProjectActivities(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) (acceptedIDs []string, err error)
+	PullProjectActivities(ctx context.Context, accessToken, projectID, cursor string, limit int) (activities []*domain.ProjectActivity, nextCursor string, hasMore bool, err error)
 	StreamEvents(ctx context.Context, accessToken string, workspaceIDs []string) (pb.EventService_StreamEventsClient, error)
 	SendChatMessage(ctx context.Context, accessToken, projectID, encryptedContent string, mentions []domain.ChatMention) (*domain.ChatMessage, error)
 	GetChatMessages(ctx context.Context, accessToken, projectID, cursor string, limit int) (*domain.ChatMessagesPage, error)
@@ -132,6 +134,11 @@ type Auth interface {
 	GetRequestHistories(ctx context.Context, projectID string, limit int) ([]*domain.RequestHistory, error)
 	ClearRequestHistories(ctx context.Context, projectID string) error
 	DeleteRequestHistory(ctx context.Context, id string) error
+	// GetProjectActivities returns a page of a project's activity history (newest first). entityType may be empty;
+	// cursor is the NextCursor of the previous page. Remote entries are pulled in the background.
+	GetProjectActivities(ctx context.Context, projectID, entityType, cursor string, limit int) (*domain.ProjectActivityPage, error)
+	// EnsureProjectWritable returns domain.ErrWorkspaceReadOnly when the project's workspace subscription has expired
+	EnsureProjectWritable(ctx context.Context, projectID string) error
 	GetTeams(ctx context.Context, workspaceID string) (*domain.WorkspaceTeamsResponse, error)
 	LookupUserByEmail(ctx context.Context, email string) (*domain.UserLookupResponse, error)
 	InviteMember(ctx context.Context, workspaceID, name, email, role string, projects []string) (*domain.TeamMember, error)

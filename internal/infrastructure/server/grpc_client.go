@@ -1705,3 +1705,56 @@ func (c *grpcClient) StreamChatMessages(ctx context.Context, accessToken, projec
 
 
 
+
+func (c *grpcClient) PushProjectActivities(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) ([]string, error) {
+	pbActs := make([]*pb.ProjectActivity, 0, len(activities))
+	for _, a := range activities {
+		pbActs = append(pbActs, &pb.ProjectActivity{
+			Id:         a.ID,
+			ProjectId:  projectID,
+			EntityType: a.EntityType,
+			EntityId:   a.EntityID,
+			Action:     a.Action,
+			EntityName: a.EntityName,
+			Details:    a.Details,
+			OccurredAt: a.OccurredAt,
+		})
+	}
+	res, err := c.projectClient.PushProjectActivities(c.authCtx(ctx, accessToken), &pb.PushProjectActivitiesRequest{
+		ProjectId:  projectID,
+		Activities: pbActs,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return res.GetAcceptedIds(), nil
+}
+
+func (c *grpcClient) PullProjectActivities(ctx context.Context, accessToken, projectID, cursor string, limit int) ([]*domain.ProjectActivity, string, bool, error) {
+	res, err := c.projectClient.PullProjectActivities(c.authCtx(ctx, accessToken), &pb.PullProjectActivitiesRequest{
+		ProjectId: projectID,
+		Cursor:    cursor,
+		Limit:     int32(limit),
+	})
+	if err != nil {
+		return nil, "", false, cleanGRPCError(err)
+	}
+
+	result := make([]*domain.ProjectActivity, 0, len(res.GetActivities()))
+	for _, pa := range res.GetActivities() {
+		result = append(result, &domain.ProjectActivity{
+			ID:          pa.GetId(),
+			ProjectID:   pa.GetProjectId(),
+			WorkspaceID: pa.GetWorkspaceId(),
+			EntityType:  pa.GetEntityType(),
+			EntityID:    pa.GetEntityId(),
+			Action:      pa.GetAction(),
+			EntityName:  pa.GetEntityName(),
+			Details:     pa.GetDetails(),
+			ActorID:     pa.GetActorId(),
+			ActorName:   pa.GetActorName(),
+			OccurredAt:  pa.GetOccurredAt(),
+		})
+	}
+	return result, res.GetNextCursor(), res.GetHasMore(), nil
+}

@@ -23,6 +23,8 @@ export type {
     PlanPricing,
     Project,
     ProjectAccessAssignment,
+    ProjectActivity,
+    ProjectActivityPage,
     ProjectMemberAssignment,
     ProjectMemberDetail,
     ProjectMembersResult,

@@ -6,8 +6,10 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/infrastructure/security"
 	"github.com/kodahq-cloud/api/internal/service"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
@@ -28,8 +30,26 @@ type mockAuthClient struct {
 	pullRequestsFunc     func(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Request, error)
 	pullFoldersFunc      func(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Folder, error)
 	pullEnvironmentsFunc func(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Environment, error)
+	pushActivitiesFunc   func(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) ([]string, error)
+	pullActivitiesFunc   func(ctx context.Context, accessToken, projectID, cursor string, limit int) ([]*domain.ProjectActivity, string, bool, error)
 }
 
+func (m *mockAuthClient) PushProjectActivities(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) ([]string, error) {
+	if m.pushActivitiesFunc != nil {
+		return m.pushActivitiesFunc(ctx, accessToken, projectID, activities)
+	}
+	ids := make([]string, 0, len(activities))
+	for _, a := range activities {
+		ids = append(ids, a.ID)
+	}
+	return ids, nil
+}
+func (m *mockAuthClient) PullProjectActivities(ctx context.Context, accessToken, projectID, cursor string, limit int) ([]*domain.ProjectActivity, string, bool, error) {
+	if m.pullActivitiesFunc != nil {
+		return m.pullActivitiesFunc(ctx, accessToken, projectID, cursor, limit)
+	}
+	return nil, cursor, false, nil
+}
 func (m *mockAuthClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 	if m.loginFunc != nil {
 		return m.loginFunc(ctx, req)
@@ -929,6 +949,36 @@ func (m *mockProjectRepo) DeleteRequest(ctx context.Context, id string) error {
 }
 
 
+func (m *mockProjectRepo) GetFolderByID(ctx context.Context, id string) (*domain.Folder, error) {
+	return nil, nil
+}
+func (m *mockProjectRepo) GetRequestByID(ctx context.Context, id string) (*domain.Request, error) {
+	return nil, nil
+}
+func (m *mockProjectRepo) GetEnvironmentByID(ctx context.Context, id string) (*domain.Environment, error) {
+	return nil, nil
+}
+func (m *mockProjectRepo) CountFolderDescendants(ctx context.Context, folderID string) (int, int, error) {
+	return 0, 0, nil
+}
+func (m *mockProjectRepo) SaveProjectActivity(ctx context.Context, activity *domain.ProjectActivity) error {
+	return nil
+}
+func (m *mockProjectRepo) UpsertPulledProjectActivities(ctx context.Context, activities []*domain.ProjectActivity) error {
+	return nil
+}
+func (m *mockProjectRepo) GetProjectActivities(ctx context.Context, query database.ProjectActivityQuery) ([]*domain.ProjectActivity, error) {
+	return nil, nil
+}
+func (m *mockProjectRepo) GetUnsyncedProjectActivities(ctx context.Context, limit int) ([]*domain.ProjectActivity, error) {
+	return nil, nil
+}
+func (m *mockProjectRepo) MarkProjectActivitiesSynced(ctx context.Context, ids []string, syncedAt time.Time) error {
+	return nil
+}
+func (m *mockProjectRepo) PurgeExpiredProjectActivities(ctx context.Context, now time.Time) (int64, error) {
+	return 0, nil
+}
 func (m *mockProjectRepo) SaveRequestHistory(ctx context.Context, history *domain.RequestHistory) error {
 	m.histories[history.ProjectID] = append([]*domain.RequestHistory{history}, m.histories[history.ProjectID]...)
 	return nil
