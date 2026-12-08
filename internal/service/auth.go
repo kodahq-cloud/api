@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"runtime"
 	"strings"
@@ -1748,6 +1749,17 @@ func (s *auth) StartAutoSync(ctx context.Context) {
 
 				if event != nil {
 					log.Info().Str("event_type", event.Type.String()).Str("workspace_id", event.WorkspaceId).Msg("Live workspace event received via gRPC, triggering instant targeted sync")
+					// Small jitter (100-500ms) prevents thundering-herd Pull* bursts when hundreds of clients receive an event at once.
+					jitter := time.Duration(100+rand.IntN(400)) * time.Millisecond
+					select {
+					case <-stopCh:
+						streamCancel()
+						return
+					case <-ctx.Done():
+						streamCancel()
+						return
+					case <-time.After(jitter):
+					}
 					syncCtx, syncCancel := context.WithTimeout(ctx, 10*time.Second)
 					if event.Type == pb.EventType_EVENT_TYPE_PROJECT_ACTIVITY {
 						// History entries only need a pull for that project, not a full workspace sync.
