@@ -1908,6 +1908,31 @@ export const RequestView: React.FC<RequestViewProps> = ({
         activeEnvironment={activeEnvironment}
         onUpdateEnvironment={(updatedEnv) => {
           setEnvironments((prev) => prev.map((e) => (e.id === updatedEnv.id ? updatedEnv : e)));
+          if (activeProjectId && typeof SaveEnvironment === 'function') {
+            SaveEnvironment(activeProjectId, {
+              id: updatedEnv.id,
+              project_id: activeProjectId,
+              name: updatedEnv.name,
+              color: updatedEnv.color || '#3b82f6',
+              values: (updatedEnv.variables || []).map((v) => ({
+                id: v.id,
+                env_id: updatedEnv.id,
+                name: v.key,
+                value: v.value,
+              })),
+            } as any).catch((err: any) => {
+              console.error('Failed to persist runner environment update:', err);
+            });
+          }
+        }}
+        onSaveRequest={(updatedReq) => {
+          setRequests((prev) => prev.map((r) => (r.id === updatedReq.id ? updatedReq : r)));
+          if (activeProjectId && typeof SaveRequest === 'function') {
+            const payload = buildSaveRequestPayload(updatedReq, activeProjectId);
+            SaveRequest(activeProjectId, payload as any).catch((err: any) => {
+              console.error('Failed to persist runner request edit:', err);
+            });
+          }
         }}
         onClose={() => setRunnerState({ isOpen: false })}
       />
