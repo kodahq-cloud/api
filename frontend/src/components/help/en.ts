@@ -19,6 +19,7 @@ export const en: HelpLocaleFactory = (mod) => ({
     protocols: 'Protocols & Requests',
     environments: 'Environments & Variables',
     scripting: 'Pre-test & Tests',
+    mock: 'Mock Server',
     importexport: 'Import & Export',
     shortcuts: 'Keyboard Shortcuts',
     faq: 'FAQ & Tips',
@@ -170,6 +171,26 @@ export const en: HelpLocaleFactory = (mod) => ({
         'CryptoJS.SHA256 / HmacSHA256 / MD5 (call .toString()), CryptoJS.enc.Base64.stringify / parse',
         'Scripts use the ka. prefix only. Postman scripts (pm.) are converted to ka. on import, and back to pm. when exporting to Postman.',
         'Not available: require() / external libraries, globals and collection variables, setNextRequest, ka.response.cookies.',
+      ],
+    },
+    'mock-setup': {
+      title: 'Setting up mock responses per request',
+      summary: 'Each request can have several mock responses, for example 200, 400, and 500. The mock server only serves requests that have at least one.',
+      bullets: [
+        'Right-click a REST or GraphQL request in the sidebar and choose "Setup Mock Response".',
+        'Add responses from presets (200, 201, 400, 401, 404, 500, ...) and set the status code, headers, body, and an optional delay.',
+        'The list order is the priority. Use the arrows to move a response up or down; the first enabled response is served.',
+        'Disable a response to keep it without serving it. Mocks are saved with the request and synced like other request data.',
+      ],
+    },
+    'mock-server': {
+      title: 'Running the local mock server',
+      summary: 'Open the Mock Server from the dns icon in the top bar, choose a port, and press Start Server.',
+      bullets: [
+        'The list shows every request with mock responses. Click a row to edit its mocks directly.',
+        'Paths are matched without {{variables}} such as {{base_url}}, query strings, and hosts. :id segments match any value.',
+        'Send X-Koda-Mock-Status: 400 or X-Koda-Mock-Name: <name> to get a specific response instead of the highest priority one.',
+        'Changes apply immediately while the server is running. Requests without mocks return 404.',
       ],
     },
     'ie-import': {

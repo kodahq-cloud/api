@@ -3,6 +3,7 @@ export type HelpTab =
   | 'protocols'
   | 'environments'
   | 'scripting'
+  | 'mock'
   | 'importexport'
   | 'shortcuts'
   | 'faq';
@@ -22,6 +23,8 @@ export type HelpTopicId =
   | 'script-expect'
   | 'script-sendrequest'
   | 'script-utils'
+  | 'mock-setup'
+  | 'mock-server'
   | 'ie-import'
   | 'ie-export'
   | 'faq-shortcuts'

@@ -1268,6 +1268,74 @@ describe('RequestView Component', () => {
     });
   });
 
+  it('saves mock responses without saving unsaved tab edits, and keeps them on the next tab save', async () => {
+    const { SaveRequest } = await import('../../bindings/github.com/kodahq-cloud/api/app');
+    (SaveRequest as any).mockClear();
+    render(
+      <RequestView
+        currentWorkspace={mockWorkspace}
+        projects={mockProjects}
+        activeProjectId="proj-1"
+      />
+    );
+    await waitFor(() => expect(screen.getByDisplayValue('Get User Profile')).toBeInTheDocument());
+
+    // Unsaved edit in the open tab
+    fireEvent.change(screen.getByDisplayValue('Get User Profile'), { target: { value: 'Renamed but unsaved' } });
+
+    // Expand the request's folder, then right-click it in the sidebar -> Setup Mock Response
+    fireEvent.click(screen.getByText('Users'));
+    const candidates = await screen.findAllByText('Renamed but unsaved');
+    let opened = false;
+    for (const el of candidates) {
+      fireEvent.contextMenu(el, { clientX: 50, clientY: 50 });
+      if (screen.queryByTestId('context-setup-mock')) {
+        opened = true;
+        break;
+      }
+    }
+    expect(opened).toBe(true);
+    fireEvent.click(screen.getByTestId('context-setup-mock'));
+    const modal = await screen.findByTestId('mock-responses-modal');
+
+    fireEvent.click(within(modal).getByTestId('mock-add-btn'));
+    fireEvent.click(within(modal).getByRole('button', { name: /^401\s*Unauthorized$/ }));
+    fireEvent.click(within(modal).getByTestId('mock-save-btn'));
+
+    await waitFor(() => expect(SaveRequest).toHaveBeenCalledTimes(1));
+    const mockSave = (SaveRequest as any).mock.calls[0][1];
+    expect(mockSave.name).toBe('Get User Profile');
+    const savedCfg = JSON.parse(mockSave.config);
+    expect(savedCfg.mockResponses).toHaveLength(1);
+    expect(savedCfg.mockResponses[0]).toMatchObject({ status: 401, name: 'Unauthorized', enabled: true });
+    await waitFor(() => expect(screen.queryByTestId('mock-responses-modal')).not.toBeInTheDocument());
+
+    // The tab edit is still unsaved
+    expect(screen.getByDisplayValue('Renamed but unsaved')).toBeInTheDocument();
+    expect(screen.getAllByTitle('Unsaved changes (Press Ctrl+S / ⌘+S to save)').length).toBeGreaterThan(0);
+
+    // Saving the tab keeps the mock responses
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() => expect(SaveRequest).toHaveBeenCalledTimes(2));
+    const tabSave = (SaveRequest as any).mock.calls[1][1];
+    expect(tabSave.name).toBe('Renamed but unsaved');
+    expect(JSON.parse(tabSave.config).mockResponses).toHaveLength(1);
+  });
+
+  it('opens the mock server from the top bar icon', async () => {
+    render(
+      <RequestView
+        currentWorkspace={mockWorkspace}
+        projects={mockProjects}
+        activeProjectId="proj-1"
+      />
+    );
+    await waitFor(() => expect(screen.getByTestId('mock-server-btn')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('mock-server-btn'));
+    expect(await screen.findByText('Local Mock Server')).toBeInTheDocument();
+    expect(screen.getByText('No mock responses configured yet')).toBeInTheDocument();
+  });
+
   it('serializes request config to JSON string with buildSaveRequestPayload', () => {
     const sampleReq: any = {
       id: 'req-123',

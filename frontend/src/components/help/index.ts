@@ -18,6 +18,7 @@ export const HELP_TABS: Array<{ id: HelpTab; icon: string }> = [
   { id: 'protocols', icon: 'http' },
   { id: 'environments', icon: 'tune' },
   { id: 'scripting', icon: 'code' },
+  { id: 'mock', icon: 'dns' },
   { id: 'importexport', icon: 'import_export' },
   { id: 'shortcuts', icon: 'keyboard' },
   { id: 'faq', icon: 'help' },
@@ -68,6 +69,17 @@ export const HELP_TOPICS: Array<{ id: HelpTopicId; tab: HelpTab; code?: string; 
     tab: 'scripting',
     code: 'var ts = Date.now().toString();\nvar sig = ka.crypto.hmacSha256(ts, ka.environment.get("api_secret"));\nka.request.setHeader("X-Signature", sig);',
     keywords: ['crypto', 'hmac', 'sha256', 'md5', 'base64', 'uuid', 'postman', 'pm', 'import', 'ka'],
+  },
+  {
+    id: 'mock-setup',
+    tab: 'mock',
+    keywords: ['mock', 'response', 'status', '200', '400', '404', '500', 'priority', 'delay', 'header', 'right-click'],
+  },
+  {
+    id: 'mock-server',
+    tab: 'mock',
+    code: '# Highest priority enabled response\ncurl http://127.0.0.1:9999/login -X POST\n\n# Pick a specific response\ncurl http://127.0.0.1:9999/login -X POST -H "X-Koda-Mock-Status: 401"\ncurl http://127.0.0.1:9999/login -X POST -H "X-Koda-Mock-Name: Unauthorized"',
+    keywords: ['mock', 'server', 'port', 'localhost', 'offline', 'x-koda-mock-status', 'x-koda-mock-name', 'path', 'variable'],
   },
   {
     id: 'ie-import',

@@ -19,6 +19,7 @@ export const zh: HelpLocaleFactory = (mod) => ({
     protocols: '协议与请求',
     environments: '环境与变量',
     scripting: 'Pre-test 与 Tests',
+    mock: 'Mock 服务器',
     importexport: '导入与导出',
     shortcuts: '键盘快捷键',
     faq: '常见问题与技巧',
@@ -160,6 +161,26 @@ export const zh: HelpLocaleFactory = (mod) => ({
         'CryptoJS.SHA256 / HmacSHA256 / MD5（调用 .toString()），CryptoJS.enc.Base64.stringify / parse',
         '脚本只使用 ka. 前缀。导入时 Postman 脚本（pm.）会转换为 ka.，导出到 Postman 时再转换回 pm.。',
         '暂不可用：require() / 外部库、globals 与集合变量、setNextRequest、ka.response.cookies。',
+      ],
+    },
+    'mock-setup': {
+      title: '为每个请求设置 Mock 响应',
+      summary: '每个请求可以有多个 Mock 响应，例如 200、400 和 500。Mock 服务器只响应至少配置了一个响应的请求。',
+      bullets: [
+        '在侧边栏中右键点击 REST 或 GraphQL 请求，选择“设置 Mock 响应”。',
+        '从预设（200、201、400、401、404、500 等）添加响应，并设置状态码、响应头、响应体以及可选的延迟。',
+        '列表顺序即优先级。使用箭头上移或下移响应；返回第一个已启用的响应。',
+        '禁用响应可保留但不返回。Mock 随请求一起保存，并像其他请求数据一样同步。',
+      ],
+    },
+    'mock-server': {
+      title: '运行本地 Mock 服务器',
+      summary: '点击顶部栏的 dns 图标打开 Mock 服务器，选择端口后点击 Start Server。',
+      bullets: [
+        '列表显示所有配置了 Mock 响应的请求。点击某一行即可直接编辑其 Mock。',
+        '匹配路径时会忽略 {{base_url}} 等 {{变量}}、查询字符串和主机。:id 段可匹配任意值。',
+        '发送 X-Koda-Mock-Status: 400 或 X-Koda-Mock-Name: <名称> 可获取指定响应，而不是最高优先级的响应。',
+        '服务器运行时修改立即生效。未配置 Mock 的请求返回 404。',
       ],
     },
     'ie-import': {

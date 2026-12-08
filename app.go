@@ -5,9 +5,9 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -18,6 +18,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/adapters/wails"
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/mockserver"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -690,106 +691,20 @@ func (a *App) StartMockServer(projectID string, port int) error {
 		port = 9999
 	}
 
-	// Fetch current project requests
-	reqs, err := a.GetRequests(projectID)
+	// Bind first so errors such as "port already in use" reach the UI.
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return fmt.Errorf("failed to load project requests: %w", err)
+		return fmt.Errorf("failed to start mock server on port %d: %w", port, err)
 	}
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Set permissive CORS headers for local testing
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD")
-		w.Header().Set("Access-Control-Allow-Headers", "*")
-
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-
-		reqPath := r.URL.Path
-
-		// Match against project requests
-		for _, req := range reqs {
-			if req == nil {
-				continue
-			}
-
-			var reqCfg struct {
-				Method      string `json:"method"`
-				URL         string `json:"url"`
-				BodyContent string `json:"bodyContent"`
-				Body        struct {
-					Raw  string `json:"raw"`
-					JSON string `json:"json"`
-				} `json:"body"`
-			}
-			if req.Config != "" {
-				_ = json.Unmarshal([]byte(req.Config), &reqCfg)
-			}
-
-			expectedMethod := strings.ToUpper(reqCfg.Method)
-			if expectedMethod != "" && expectedMethod != r.Method {
-				continue
-			}
-
-			targetURL := reqCfg.URL
-			if targetURL == "" {
-				targetURL = "/"
-			}
-
-			// Parse stored request URL to match path
-			parsedUrl, err := url.Parse(targetURL)
-			matchPath := targetURL
-			if err == nil && parsedUrl.Path != "" {
-				matchPath = parsedUrl.Path
-			} else {
-				// Strip scheme and host if present
-				if idx := strings.Index(matchPath, "://"); idx != -1 {
-					matchPath = matchPath[idx+3:]
-					if slashIdx := strings.Index(matchPath, "/"); slashIdx != -1 {
-						matchPath = matchPath[slashIdx:]
-					}
-				}
-			}
-
-			// Clean query strings
-			if qIdx := strings.Index(matchPath, "?"); qIdx != -1 {
-				matchPath = matchPath[:qIdx]
-			}
-
-			// Simple path matching: exact or prefix
-			if matchPath == reqPath || strings.TrimSuffix(matchPath, "/") == strings.TrimSuffix(reqPath, "/") {
-				w.Header().Set("Content-Type", "application/json")
-				w.Header().Set("X-Koda-API-Mock", "true")
-				w.Header().Set("X-Koda-API-Endpoint", req.Name)
-				w.WriteHeader(http.StatusOK)
-
-				respBody := reqCfg.BodyContent
-				if respBody == "" {
-					respBody = reqCfg.Body.JSON
-				}
-				if respBody == "" {
-					respBody = reqCfg.Body.Raw
-				}
-				if respBody == "" {
-					respBody = fmt.Sprintf(`{"status":"success","mock":true,"endpoint":"%s","method":"%s","path":"%s"}`, req.Name, reqCfg.Method, reqPath)
-				}
-				w.Write([]byte(respBody))
-				return
-			}
-		}
-
-		// Fallback: No matching endpoint
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("X-Koda-API-Mock", "fallback")
-		w.WriteHeader(http.StatusNotFound)
-		w.Write([]byte(fmt.Sprintf(`{"error":"Not Found","message":"No matching mock endpoint for %s %s"}`, r.Method, reqPath)))
+	// Requests are reloaded on every call so mock edits apply without a restart.
+	handler := mockserver.NewHandler(func() ([]*domain.Request, error) {
+		return a.GetRequests(projectID)
 	})
 
 	srv := &http.Server{
-		Addr:    fmt.Sprintf("127.0.0.1:%d", port),
-		Handler: handler,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	a.mockServer = srv
@@ -797,7 +712,7 @@ func (a *App) StartMockServer(projectID string, port int) error {
 	a.mockProjectID = projectID
 
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 			fmt.Printf("Mock server error: %v\n", err)
 		}
 	}()

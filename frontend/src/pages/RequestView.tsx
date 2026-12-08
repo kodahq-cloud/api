@@ -1,5 +1,7 @@
 import { createPortal } from 'react-dom';
 import { toKaScript } from '../utils/scriptPrefix';
+import { normalizeMockResponses, isMockable } from '../utils/mockResponses';
+import { MockResponsesModal } from '../components/request_view/MockResponsesModal';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUserStore } from '../stores/userStore';
 import {
@@ -26,8 +28,7 @@ import {
   HttpMethod,
   RailTabType,
   RequestProtocol,
-  HistoryItem,
-} from '../types/request';
+  HistoryItem, MockResponse } from '../types/request';
 import { generateUUID } from '../utils/uuid';
 import { mergeImportedEnvironments } from '../utils/importConflict';
 import { getProjectCookiesStorageKey } from '../utils/cookies';
@@ -103,6 +104,9 @@ export const buildSaveRequestPayload = (req: ApiRequestItem, projectId?: string)
     },
     preRequestScript: toKaScript(req.preRequestScript),
     testScript: toKaScript(req.testScript),
+    ...(req.mockResponses && req.mockResponses.length > 0
+      ? { mockResponses: normalizeMockResponses(req.mockResponses) }
+      : {}),
   };
 
   return {
@@ -341,6 +345,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
               },
               preRequestScript: toKaScript(configObj.preRequestScript),
               testScript: toKaScript(configObj.testScript),
+              mockResponses: normalizeMockResponses(configObj.mockResponses),
               sort: r.sort || 0,
               isDraft: false,
             };
@@ -637,6 +642,31 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   const [isApiDocsOpen, setIsApiDocsOpen] = useState(false);
   const [isMockServerOpen, setIsMockServerOpen] = useState(false);
+  const [mockEditRequestId, setMockEditRequestId] = useState<string | null>(null);
+  const mockEditRequest = useMemo(
+    () => (mockEditRequestId ? requests.find((r) => r.id === mockEditRequestId) || null : null),
+    [mockEditRequestId, requests]
+  );
+  // Saves only the mock responses: the stored (pristine) request is the base so unsaved
+  // edits in an open tab are not written, and the tab copy gets the new mocks too.
+  const handleSaveMocks = useCallback(
+    async (requestId: string, mocks: MockResponse[]) => {
+      if (blockIfReadOnly()) throw new Error(t('workspace.readOnlyToast', 'This workspace is read-only.'));
+      const inMemory = requests.find((r) => r.id === requestId);
+      const base = getPristineRequest(requestId) || inMemory;
+      if (!base) throw new Error('Request not found');
+      const savedReq: ApiRequestItem = { ...base, mockResponses: mocks };
+      await SaveRequest(activeProjectId, buildSaveRequestPayload(savedReq, activeProjectId) as any);
+      setPristineSnapshot(requestId, savedReq as any);
+      setRequests((prev) => prev.map((r) => (r.id === requestId ? { ...r, mockResponses: mocks } : r)));
+      setDraftRequests((prev) =>
+        prev[requestId] ? { ...prev, [requestId]: { ...prev[requestId], mockResponses: mocks } } : prev
+      );
+      showToast(t('mock.saved', 'Mock responses saved'), 'success');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [requests, activeProjectId, getPristineRequest, setPristineSnapshot, showToast, t, readOnly]
+  );
 
   // Parse historical execution response snapshot
   const parseHistoryResponse = useCallback((histItem: HistoryItem): { resp: ApiResponseState; testExec: TestExecutionOutput | null } | null => {
@@ -1408,6 +1438,16 @@ export const RequestView: React.FC<RequestViewProps> = ({
             ))}
             <button
               type="button"
+              data-testid="mock-server-btn"
+              aria-label={t('mock.serverTitle', 'Mock Server')}
+              title={t('mock.serverTitle', 'Mock Server')}
+              onClick={() => { if (!blockIfReadOnly()) setIsMockServerOpen(true); }}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[20px]">dns</span>
+            </button>
+            <button
+              type="button"
               data-testid="manage-cookies-btn"
               aria-label="Cookies Management"
               title="Cookies Management"
@@ -1479,7 +1519,6 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 onOpenImportCurl={() => { if (!blockIfReadOnly()) setIsImportCurlOpen(true); }}
                 onOpenExportCollection={() => setIsExportModalOpen(true)}
                 onOpenApiDocs={() => setIsApiDocsOpen(true)}
-                onOpenMockServer={() => { if (!blockIfReadOnly()) setIsMockServerOpen(true); }}
               />
             ) : (
               /* Standard Collection Explorer Sidebar */
@@ -1588,6 +1627,10 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 }}
                 onDuplicateRequest={(req) => handleDuplicateRequest(req.id)}
                 onDeleteRequest={(req) => { if (!blockIfReadOnly()) setDeleteTarget({ id: req.id, name: req.name, type: 'request' }); }}
+                onSetupMock={(req) => {
+                  if (req.isDraft || !isMockable(req)) return;
+                  setMockEditRequestId(req.id);
+                }}
                 onBatchDelete={() => {
                   if (blockIfReadOnly()) return;
                   setDeleteTarget({
@@ -1761,6 +1804,13 @@ export const RequestView: React.FC<RequestViewProps> = ({
       </div>
 
       {/* All Modal Dialogs and Variable Hover Popup */}
+      <MockResponsesModal
+        isOpen={Boolean(mockEditRequest)}
+        request={mockEditRequest}
+        readOnly={readOnly}
+        onClose={() => setMockEditRequestId(null)}
+        onSave={handleSaveMocks}
+      />
       <RequestViewModals
         activeProjectId={activeProjectId}
         currentProject={currentProject}
@@ -1796,6 +1846,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
         setIsApiDocsOpen={setIsApiDocsOpen}
         isMockServerOpen={isMockServerOpen}
         setIsMockServerOpen={setIsMockServerOpen}
+        onEditMock={(req: ApiRequestItem) => setMockEditRequestId(req.id)}
         hoverVar={hoverVar}
         setHoverVar={setHoverVar}
         cancelHoverClose={cancelHoverClose}

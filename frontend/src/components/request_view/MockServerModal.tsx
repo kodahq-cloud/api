@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ApiRequestItem } from '../../types/request';
+import { useI18n } from '../../utils/i18n';
+import { mockPathFromUrl, statusColorClass } from '../../utils/mockResponses';
 import { StartMockServer, StopMockServer, GetMockServerStatus } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 interface MockServerModalProps {
@@ -8,6 +10,8 @@ interface MockServerModalProps {
   projectName: string;
   requests: ApiRequestItem[];
   onClose: () => void;
+  /** Opens the mock response editor for a request. */
+  onEditMock?: (req: ApiRequestItem) => void;
 }
 
 export const MockServerModal: React.FC<MockServerModalProps> = ({
@@ -16,7 +20,13 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
   projectName,
   requests,
   onClose,
+  onEditMock,
 }) => {
+  const { t } = useI18n();
+  const mockedRequests = useMemo(
+    () => requests.filter((r) => (r.mockResponses?.length || 0) > 0),
+    [requests]
+  );
   const [isRunning, setIsRunning] = useState(false);
   const [port, setPort] = useState<number>(9999);
   const [isLoading, setIsLoading] = useState(false);
@@ -207,44 +217,50 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
             </div>
           )}
 
-          {/* Available Mock Endpoints */}
+          {/* Configured Mock Endpoints */}
           <div>
             <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-2">
-              Available Mock Endpoints ({requests.length})
+              {t('mock.configuredEndpoints', 'Mocked Endpoints')} ({mockedRequests.length})
             </label>
-            <div className="border border-outline-variant rounded-xl bg-surface-container-lowest divide-y divide-outline-variant/60 max-h-56 overflow-y-auto">
-              {requests.length === 0 ? (
-                <div className="p-4 text-center text-xs text-on-surface-variant">
-                  No requests in this project to mock.
+            <div className="border border-outline-variant rounded-xl bg-surface-container-lowest divide-y divide-outline-variant/60 max-h-72 overflow-y-auto">
+              {mockedRequests.length === 0 ? (
+                <div className="p-4 text-center text-xs text-on-surface-variant space-y-1">
+                  <p className="font-semibold text-on-surface">{t('mock.noneConfigured', 'No mock responses configured yet')}</p>
+                  <p>{t('mock.noneConfiguredHint', 'Right-click a request in the sidebar and choose "Setup Mock Response".')}</p>
                 </div>
               ) : (
-                requests.map((r) => {
-                  let path = r.url || '/';
-                  try {
-                    const parsed = new URL(path);
-                    path = parsed.pathname;
-                  } catch {
-                    if (path.includes('://')) {
-                      path = path.slice(path.indexOf('://') + 3);
-                      if (path.includes('/')) {
-                        path = path.slice(path.indexOf('/'));
-                      }
-                    }
-                  }
+                mockedRequests.map((r) => {
+                  const mocks = r.mockResponses || [];
+                  const active = mocks.find((m) => m.enabled);
                   return (
-                    <div key={r.id} className="p-2.5 flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      key={r.id}
+                      data-testid="mocked-endpoint-row"
+                      onClick={() => onEditMock?.(r)}
+                      title={t('mock.editShortcut', 'Edit mock responses')}
+                      className="w-full p-2.5 flex items-center justify-between gap-3 text-xs text-left hover:bg-surface-container cursor-pointer group"
+                    >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-bold text-primary text-[11px]">
-                          {r.method}
-                        </span>
-                        <span className="font-mono text-on-surface truncate">
-                          {path}
-                        </span>
+                        <span className="font-mono font-bold text-primary text-[11px] shrink-0">{r.method}</span>
+                        <span className="font-mono text-on-surface truncate">{mockPathFromUrl(r.url)}</span>
                       </div>
-                      <span className="text-[11px] text-on-surface-variant truncate max-w-[150px]">
-                        {r.name}
-                      </span>
-                    </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] text-on-surface-variant truncate max-w-[140px]">{r.name}</span>
+                        {mocks.map((m) => (
+                          <span
+                            key={m.id}
+                            title={m.name}
+                            className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold ${statusColorClass(m.status)} ${
+                              m.enabled ? '' : 'opacity-40 line-through'
+                            } ${active?.id === m.id ? 'ring-1 ring-current' : ''}`}
+                          >
+                            {m.status}
+                          </span>
+                        ))}
+                        <span className="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary">edit</span>
+                      </div>
+                    </button>
                   );
                 })
               )}
@@ -254,7 +270,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
 
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-3 border-t border-outline-variant/60 bg-surface-container-low text-xs text-on-surface-variant">
-          <span>Incoming HTTP calls from any tool will be matched against your project endpoints.</span>
+          <span>{t('mock.footerHint', 'Only endpoints with mock responses are served. Changes apply immediately, no restart needed.')}</span>
           <button
             type="button"
             onClick={onClose}

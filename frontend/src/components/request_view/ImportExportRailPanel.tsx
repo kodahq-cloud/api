@@ -7,7 +7,6 @@ interface ImportExportRailPanelProps {
   onOpenImportCurl: () => void;
   onOpenExportCollection: () => void;
   onOpenApiDocs?: () => void;
-  onOpenMockServer?: () => void;
 }
 
 export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
@@ -16,7 +15,6 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
   onOpenImportCurl,
   onOpenExportCollection,
   onOpenApiDocs,
-  onOpenMockServer,
 }) => {
   return (
     <div className="w-full h-full bg-surface-container-low border-r border-outline-variant/60 flex flex-col p-4 select-none space-y-4 overflow-y-auto">
@@ -79,23 +77,6 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
           </button>
         )}
       </div>
-
-      {/* Mock Server Section */}
-      {onOpenMockServer && (
-        <div className="space-y-2 pt-2 border-t border-outline-variant/60">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/80">
-            Mock & Offline
-          </div>
-          <button
-            type="button"
-            onClick={onOpenMockServer}
-            className="w-full py-2 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">dns</span>
-            <span>Local Mock Server</span>
-          </button>
-        </div>
-      )}
 
       {/* Info Badge */}
       <div className="mt-auto p-3 bg-surface-container-lowest/80 border border-outline-variant rounded-xl text-[11px] text-on-surface-variant space-y-1.5">

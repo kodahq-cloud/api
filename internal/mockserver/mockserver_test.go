@@ -1,0 +1,220 @@
+package mockserver
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/kodahq-cloud/api/internal/domain"
+)
+
+func TestExtractPath(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"variable prefix", "{{url}}/manufacture-spec/config/master-template", "/manufacture-spec/config/master-template"},
+		{"variable prefix with query", "{{url}}/manufacture-spec?page=5&limit=10&search=", "/manufacture-spec"},
+		{"full url", "https://api.example.com/v1/users?x=1", "/v1/users"},
+		{"url without path", "https://api.example.com", "/"},
+		{"host without scheme", "localhost:8080/users/", "/users"},
+		{"relative path", "users/list", "/users/list"},
+		{"absolute path", "/login", "/login"},
+		{"variable only", "{{base_url}}", "/"},
+		{"two variables", "{{host}}{{prefix}}/items", "/items"},
+		{"fragment", "/docs#top", "/docs"},
+		{"empty", "", "/"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ExtractPath(tt.in); got != tt.want {
+				t.Errorf("ExtractPath(%q) = %q; want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func mockReq(t *testing.T, name, method, url string, responses ...Response) *domain.Request {
+	t.Helper()
+	cfg, err := json.Marshal(map[string]any{"method": method, "url": url, "mockResponses": responses})
+	if err != nil {
+		t.Fatalf("marshal config: %v", err)
+	}
+	return &domain.Request{ID: name, Name: name, Config: string(cfg)}
+}
+
+func boolPtr(b bool) *bool { return &b }
+
+func TestMatch(t *testing.T) {
+	ok := Response{Status: 200, Body: "{}"}
+	reqs := []*domain.Request{
+		mockReq(t, "by-id", "GET", "{{url}}/users/:id", ok),
+		mockReq(t, "me", "GET", "{{url}}/users/me", ok),
+		mockReq(t, "create", "POST", "{{url}}/users", ok),
+		mockReq(t, "activity", "GET", "{{url}}/manufacture-spec/:manufacture_id/activity?limit=20", ok),
+		mockReq(t, "no-mocks", "GET", "{{url}}/health"),
+		{ID: "bad", Name: "bad", Config: "{not json"},
+	}
+	endpoints := BuildEndpoints(reqs)
+	if len(endpoints) != 4 {
+		t.Fatalf("got %d endpoints; want 4 (requests without mocks are skipped)", len(endpoints))
+	}
+
+	tests := []struct {
+		method, path, want string
+	}{
+		{"GET", "/users/123", "by-id"},
+		{"GET", "/users/me", "me"},
+		{"GET", "/users/me/", "me"},
+		{"POST", "/users", "create"},
+		{"GET", "/manufacture-spec/abc-1/activity", "activity"},
+		{"GET", "/users", ""},
+		{"DELETE", "/users/1", ""},
+		{"GET", "/health", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			e, found := Match(endpoints, tt.method, tt.path)
+			if tt.want == "" {
+				if found {
+					t.Fatalf("matched %q; want no match", e.Name)
+				}
+				return
+			}
+			if !found || e.Name != tt.want {
+				t.Fatalf("got %v (found=%v); want %q", e, found, tt.want)
+			}
+		})
+	}
+}
+
+func TestSelectResponse(t *testing.T) {
+	responses := []Response{
+		{Name: "Disabled", Status: 500, Enabled: boolPtr(false)},
+		{Name: "Success", Status: 200},
+		{Name: "Bad Request", Status: 400},
+	}
+	tests := []struct {
+		name, status, respName, want string
+		wantErr                      bool
+	}{
+		{name: "first enabled by priority", want: "Success"},
+		{name: "by status header", status: "400", want: "Bad Request"},
+		{name: "by name header, case-insensitive", respName: "bad request", want: "Bad Request"},
+		{name: "disabled is not selectable", status: "500", wantErr: true},
+		{name: "unknown name", respName: "nope", wantErr: true},
+		{name: "invalid status", status: "abc", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := SelectResponse(responses, tt.status, tt.respName)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("got %q; want error", got.Name)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got.Name != tt.want {
+				t.Errorf("got %q; want %q", got.Name, tt.want)
+			}
+		})
+	}
+
+	if _, err := SelectResponse([]Response{{Enabled: boolPtr(false)}}, "", ""); err == nil {
+		t.Error("want error when all responses are disabled")
+	}
+}
+
+func TestHandler(t *testing.T) {
+	reqs := []*domain.Request{
+		mockReq(t, "Login", "POST", "{{url}}/login",
+			Response{Name: "Success", Status: 200, Body: `{"token":"abc"}`,
+				Headers: []Header{{Key: "X-Trace", Value: "1"}, {Key: "X-Off", Value: "1", Enabled: boolPtr(false)}}},
+			Response{Name: "Unauthorized", Status: 401, Body: "invalid credentials"},
+		),
+	}
+	h := NewHandler(func() ([]*domain.Request, error) { return reqs, nil })
+
+	t.Run("returns the highest priority response", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/login", nil))
+		if w.Code != 200 || w.Body.String() != `{"token":"abc"}` {
+			t.Fatalf("got %d %q", w.Code, w.Body.String())
+		}
+		if ct := w.Header().Get("Content-Type"); ct != "application/json" {
+			t.Errorf("Content-Type = %q; want application/json", ct)
+		}
+		if w.Header().Get("X-Trace") != "1" || w.Header().Get("X-Off") != "" {
+			t.Errorf("headers = %v; want X-Trace only", w.Header())
+		}
+		if w.Header().Get(HeaderResponse) != "Success" || w.Header().Get(HeaderEndpoint) != "Login" {
+			t.Errorf("mock headers = %v", w.Header())
+		}
+	})
+
+	t.Run("selects by status header", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/login", nil)
+		r.Header.Set(HeaderSelectStatus, "401")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 401 || w.Body.String() != "invalid credentials" {
+			t.Fatalf("got %d %q", w.Code, w.Body.String())
+		}
+		if ct := w.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+			t.Errorf("Content-Type = %q; want text/plain", ct)
+		}
+	})
+
+	t.Run("unknown endpoint is 404", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/missing", nil))
+		if w.Code != 404 || w.Header().Get(HeaderMock) != "fallback" {
+			t.Fatalf("got %d, %s=%q", w.Code, HeaderMock, w.Header().Get(HeaderMock))
+		}
+	})
+
+	t.Run("answers CORS preflight for configured paths", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodOptions, "/login", nil))
+		if w.Code != http.StatusNoContent {
+			t.Fatalf("got %d; want 204", w.Code)
+		}
+	})
+
+	t.Run("HEAD sends no body", func(t *testing.T) {
+		headReqs := []*domain.Request{mockReq(t, "Ping", "HEAD", "/ping", Response{Status: 200, Body: "pong"})}
+		w := httptest.NewRecorder()
+		NewHandler(func() ([]*domain.Request, error) { return headReqs, nil }).
+			ServeHTTP(w, httptest.NewRequest(http.MethodHead, "/ping", nil))
+		if w.Code != 200 || w.Body.Len() != 0 {
+			t.Fatalf("got %d %q", w.Code, w.Body.String())
+		}
+	})
+
+	t.Run("loader error is 500", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		NewHandler(func() ([]*domain.Request, error) { return nil, errors.New("db closed") }).
+			ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/x", nil))
+		if w.Code != 500 {
+			t.Fatalf("got %d; want 500", w.Code)
+		}
+	})
+
+	t.Run("applies delay", func(t *testing.T) {
+		slow := []*domain.Request{mockReq(t, "Slow", "GET", "/slow", Response{Status: 200, DelayMs: 50})}
+		start := time.Now()
+		w := httptest.NewRecorder()
+		NewHandler(func() ([]*domain.Request, error) { return slow, nil }).
+			ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/slow", nil))
+		if elapsed := time.Since(start); elapsed < 50*time.Millisecond {
+			t.Errorf("responded after %v; want at least 50ms", elapsed)
+		}
+	})
+}

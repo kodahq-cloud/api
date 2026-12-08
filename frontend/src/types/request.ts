@@ -80,6 +80,22 @@ export interface BodyConfig {
   };
 }
 
+export interface MockResponseHeader {
+  key: string;
+  value: string;
+  enabled: boolean;
+}
+
+export interface MockResponse {
+  id: string;
+  name: string;
+  enabled: boolean;
+  status: number;
+  headers: MockResponseHeader[];
+  body: string;
+  delayMs: number;
+}
+
 export interface ApiRequestItem {
   id: string;
   name: string;
@@ -109,6 +125,8 @@ export interface ApiRequestItem {
   body?: BodyConfig;
   preRequestScript?: string;
   testScript?: string;
+  /** Mock server responses, in priority order (first enabled one is served). */
+  mockResponses?: MockResponse[];
   sort?: number;
   isDraft?: boolean;
 }

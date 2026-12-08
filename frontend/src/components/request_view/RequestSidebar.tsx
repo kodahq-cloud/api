@@ -7,6 +7,7 @@ import { useWorkspaceAccess } from '../../contexts/WorkspaceAccess';
 import { GraphqlIcon } from '../icons/GraphqlIcon';
 import { useChatStore } from '../../stores/chatStore';
 import { useRequestStore } from '../../stores/requestStore';
+import { isMockable } from '../../utils/mockResponses';
 import { useUserStore } from '../../stores/userStore';
 
 interface RequestSidebarProps {
@@ -38,6 +39,7 @@ interface RequestSidebarProps {
   onDuplicateFolder: (folder: ApiFolder) => void;
   onRenameRequest: (req: ApiRequestItem) => void;
   onDuplicateRequest: (req: ApiRequestItem) => void;
+  onSetupMock?: (req: ApiRequestItem) => void;
   onDeleteRequest: (req: ApiRequestItem) => void;
   onBatchDelete: () => void;
   onBatchDuplicate: () => void;
@@ -82,6 +84,7 @@ export const RequestSidebar: React.FC<RequestSidebarProps> = ({
   onDuplicateFolder,
   onRenameRequest,
   onDuplicateRequest,
+  onSetupMock,
   onDeleteRequest,
   onBatchDelete,
   onBatchDuplicate,
@@ -1879,6 +1882,30 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+D' : 'Ctrl+D'}
                       </kbd>
                     </button>
+                    {contextMenu.targetType === 'request' &&
+                      onSetupMock &&
+                      !contextMenu.targetItem?.isDraft &&
+                      isMockable(contextMenu.targetItem || {}) && (
+                        <button
+                          type="button"
+                          data-testid="context-setup-mock"
+                          onClick={() => {
+                            onSetupMock(contextMenu.targetItem);
+                            setContextMenu(null);
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[15px] text-on-surface-variant">dns</span>
+                            <span>{t('mock.setupMenu', 'Setup Mock Response')}</span>
+                          </div>
+                          {(contextMenu.targetItem?.mockResponses?.length || 0) > 0 && (
+                            <span className="text-[10px] font-mono text-primary">
+                              {contextMenu.targetItem.mockResponses.length}
+                            </span>
+                          )}
+                        </button>
+                      )}
                     <button
                       type="button"
                       onClick={() => {

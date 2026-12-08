@@ -19,6 +19,7 @@ export const id: HelpLocaleFactory = (mod) => ({
     protocols: 'Protokol & Request',
     environments: 'Environment & Variabel',
     scripting: 'Pre-test & Tests',
+    mock: 'Mock Server',
     importexport: 'Import & Export',
     shortcuts: 'Shortcut Keyboard',
     faq: 'FAQ & Tips',
@@ -170,6 +171,26 @@ export const id: HelpLocaleFactory = (mod) => ({
         'CryptoJS.SHA256 / HmacSHA256 / MD5 (panggil .toString()), CryptoJS.enc.Base64.stringify / parse',
         'Script hanya memakai prefix ka. Script Postman (pm.) diubah menjadi ka. saat import, dan kembali menjadi pm. saat export ke Postman.',
         'Belum tersedia: require() / library eksternal, variabel globals dan collection, setNextRequest, ka.response.cookies.',
+      ],
+    },
+    'mock-setup': {
+      title: 'Mengatur mock response per request',
+      summary: 'Setiap request bisa punya beberapa mock response, misalnya 200, 400, dan 500. Mock server hanya melayani request yang punya minimal satu.',
+      bullets: [
+        'Klik kanan request REST atau GraphQL di sidebar, lalu pilih "Atur Mock Response".',
+        'Tambahkan response dari preset (200, 201, 400, 401, 404, 500, ...), lalu atur status code, header, body, dan delay jika perlu.',
+        'Urutan daftar adalah prioritas. Gunakan tombol panah untuk menaikkan atau menurunkan; response aktif paling atas yang dikirim.',
+        'Nonaktifkan response untuk menyimpannya tanpa dikirim. Mock disimpan bersama request dan ikut tersinkron seperti data request lain.',
+      ],
+    },
+    'mock-server': {
+      title: 'Menjalankan mock server lokal',
+      summary: 'Buka Mock Server dari ikon dns di top bar, pilih port, lalu tekan Start Server.',
+      bullets: [
+        'Daftar berisi semua request yang punya mock response. Klik salah satu baris untuk langsung mengedit mock-nya.',
+        'Path dicocokkan tanpa {{variabel}} seperti {{base_url}}, query string, dan host. Segmen :id cocok dengan nilai apa pun.',
+        'Kirim X-Koda-Mock-Status: 400 atau X-Koda-Mock-Name: <nama> untuk mendapatkan response tertentu, bukan yang prioritas tertinggi.',
+        'Perubahan langsung berlaku saat server berjalan. Request tanpa mock mengembalikan 404.',
       ],
     },
     'ie-import': {
