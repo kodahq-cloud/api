@@ -3,7 +3,9 @@ package service_test
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +34,13 @@ type mockAuthClient struct {
 	pullEnvironmentsFunc func(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Environment, error)
 	pushActivitiesFunc   func(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) ([]string, error)
 	pullActivitiesFunc   func(ctx context.Context, accessToken, projectID, cursor string, limit int) ([]*domain.ProjectActivity, string, bool, error)
+	syncEnvironmentsFunc func(ctx context.Context, accessToken, projectID string, envs []*domain.Environment) ([]*domain.Environment, error)
+	syncFoldersFunc      func(ctx context.Context, accessToken, projectID string, folders []*domain.Folder) ([]*domain.Folder, error)
+	syncRequestsFunc     func(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error)
+	deleteFolderFunc     func(ctx context.Context, accessToken, projectID, folderID string) error
+	upsertEnvironmentFunc func(ctx context.Context, accessToken, projectID string, env *domain.Environment) (*domain.Environment, error)
+	upsertFolderFunc      func(ctx context.Context, accessToken, projectID string, folder *domain.Folder) (*domain.Folder, error)
+	upsertRequestFunc     func(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error)
 }
 
 func (m *mockAuthClient) PushProjectActivities(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) ([]string, error) {
@@ -421,6 +430,9 @@ func (m *mockAuthClient) DeleteEnvironment(ctx context.Context, accessToken, pro
 }
 
 func (m *mockAuthClient) SyncEnvironments(ctx context.Context, accessToken, projectID string, envs []*domain.Environment) ([]*domain.Environment, error) {
+	if m.syncEnvironmentsFunc != nil {
+		return m.syncEnvironmentsFunc(ctx, accessToken, projectID, envs)
+	}
 	return envs, nil
 }
 
@@ -432,14 +444,23 @@ func (m *mockAuthClient) PullFolders(ctx context.Context, accessToken, projectID
 }
 
 func (m *mockAuthClient) UpsertFolder(ctx context.Context, accessToken, projectID string, folder *domain.Folder) (*domain.Folder, error) {
+	if m.upsertFolderFunc != nil {
+		return m.upsertFolderFunc(ctx, accessToken, projectID, folder)
+	}
 	return folder, nil
 }
 
 func (m *mockAuthClient) DeleteFolder(ctx context.Context, accessToken, projectID, folderID string) error {
+	if m.deleteFolderFunc != nil {
+		return m.deleteFolderFunc(ctx, accessToken, projectID, folderID)
+	}
 	return nil
 }
 
 func (m *mockAuthClient) SyncFolders(ctx context.Context, accessToken, projectID string, folders []*domain.Folder) ([]*domain.Folder, error) {
+	if m.syncFoldersFunc != nil {
+		return m.syncFoldersFunc(ctx, accessToken, projectID, folders)
+	}
 	return folders, nil
 }
 
@@ -452,6 +473,9 @@ func (m *mockAuthClient) PullRequests(ctx context.Context, accessToken, projectI
 
 
 func (m *mockAuthClient) UpsertRequest(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error) {
+	if m.upsertRequestFunc != nil {
+		return m.upsertRequestFunc(ctx, accessToken, projectID, req)
+	}
 	return req, nil
 }
 
@@ -460,6 +484,9 @@ func (m *mockAuthClient) DeleteRequest(ctx context.Context, accessToken, project
 }
 
 func (m *mockAuthClient) SyncRequests(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error) {
+	if m.syncRequestsFunc != nil {
+		return m.syncRequestsFunc(ctx, accessToken, projectID, requests)
+	}
 	return requests, nil
 }
 
@@ -2926,6 +2953,204 @@ func TestAuth_GuestDecryption_WithCandidateKeysAndSelfHealing(t *testing.T) {
 		}
 	}
 }
+
+func TestTriggerSync_BatchesUpsertsWithLimit500AndPreservesDeleteOrder(t *testing.T) {
+	ctx := context.Background()
+	syncPendingRepo := newMockSyncPendingRepo()
+	sessionStore := &mockSessionStore{
+		user:        &domain.User{ID: "usr-batch-1", Email: "batch@example.com"},
+		accessToken: "token-batch",
+	}
+
+	var callOrder []string
+	var envBatches []int
+	var folderBatches []int
+	var reqBatches []int
+	var singleUpsertCalled bool
+
+	mockClient := &mockAuthClient{
+		upsertFolderFunc: func(ctx context.Context, accessToken, projectID string, folder *domain.Folder) (*domain.Folder, error) {
+			singleUpsertCalled = true
+			return folder, nil
+		},
+		upsertRequestFunc: func(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error) {
+			singleUpsertCalled = true
+			return req, nil
+		},
+		syncEnvironmentsFunc: func(ctx context.Context, accessToken, projectID string, envs []*domain.Environment) ([]*domain.Environment, error) {
+			callOrder = append(callOrder, fmt.Sprintf("sync_envs:%s:%d", projectID, len(envs)))
+			envBatches = append(envBatches, len(envs))
+			return envs, nil
+		},
+		syncFoldersFunc: func(ctx context.Context, accessToken, projectID string, folders []*domain.Folder) ([]*domain.Folder, error) {
+			callOrder = append(callOrder, fmt.Sprintf("sync_folders:%s:%d", projectID, len(folders)))
+			folderBatches = append(folderBatches, len(folders))
+			return folders, nil
+		},
+		syncRequestsFunc: func(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error) {
+			callOrder = append(callOrder, fmt.Sprintf("sync_requests:%s:%d", projectID, len(requests)))
+			reqBatches = append(reqBatches, len(requests))
+			return requests, nil
+		},
+		deleteFolderFunc: func(ctx context.Context, accessToken, projectID, folderID string) error {
+			callOrder = append(callOrder, fmt.Sprintf("delete_folder:%s:%s", projectID, folderID))
+			return nil
+		},
+	}
+
+	authSvc := service.NewAuth(mockClient, &mockKeyManager{}, nil, nil, nil, syncPendingRepo, nil, sessionStore)
+
+	// Queue 2 envs, 2 folders, then 1200 requests for proj-1
+	for i := 0; i < 2; i++ {
+		b, _ := json.Marshal(domain.EnvironmentSyncPayload{
+			ProjectID:   "proj-1",
+			Environment: &domain.Environment{ID: fmt.Sprintf("env-%d", i), Name: "Env"},
+		})
+		_ = syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+			ID:        fmt.Sprintf("p-env-%d", i),
+			Type:      "environment_upsert",
+			Data:      string(b),
+			CreatedAt: time.Now().Add(time.Duration(i) * time.Millisecond),
+		})
+	}
+	for i := 0; i < 2; i++ {
+		b, _ := json.Marshal(domain.FolderSyncPayload{
+			ProjectID: "proj-1",
+			Folder:    &domain.Folder{ID: fmt.Sprintf("folder-f-%d", i), Name: "Folder"},
+		})
+		_ = syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+			ID:        fmt.Sprintf("p-fld-%d", i),
+			Type:      "folder_upsert",
+			Data:      string(b),
+			CreatedAt: time.Now().Add(time.Duration(10+i) * time.Millisecond),
+		})
+	}
+	for i := 0; i < 1200; i++ {
+		b, _ := json.Marshal(domain.RequestSyncPayload{
+			ProjectID: "proj-1",
+			Request:   &domain.Request{ID: fmt.Sprintf("req-r-%d", i), Name: "Req", Type: "rest"},
+		})
+		_ = syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+			ID:        fmt.Sprintf("p-req-%d", i),
+			Type:      "request_upsert",
+			Data:      string(b),
+			CreatedAt: time.Now().Add(time.Duration(100+i) * time.Millisecond),
+		})
+	}
+
+	// Add a delete_folder barrier followed by 1 more folder_upsert
+	delB, _ := json.Marshal(domain.FolderDeleteSyncPayload{
+		ProjectID: "proj-1",
+		FolderID:  "folder-del-1",
+	})
+	_ = syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+		ID:        "p-del-1",
+		Type:      "folder_delete",
+		Data:      string(delB),
+		CreatedAt: time.Now().Add(2000 * time.Millisecond),
+	})
+
+	afterFldB, _ := json.Marshal(domain.FolderSyncPayload{
+		ProjectID: "proj-1",
+		Folder:    &domain.Folder{ID: "folder-after", Name: "After"},
+	})
+	_ = syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+		ID:        "p-fld-after",
+		Type:      "folder_upsert",
+		Data:      string(afterFldB),
+		CreatedAt: time.Now().Add(2001 * time.Millisecond),
+	})
+
+	if err := authSvc.TriggerSync(ctx); err != nil {
+		t.Fatalf("TriggerSync failed: %v", err)
+	}
+
+	if singleUpsertCalled {
+		t.Fatal("expected batch Sync* RPCs to be used instead of single Upsert* RPCs")
+	}
+
+	if len(envBatches) != 1 || envBatches[0] != 2 {
+		t.Fatalf("expected env batch [2], got %v", envBatches)
+	}
+	if len(folderBatches) != 2 || folderBatches[0] != 2 || folderBatches[1] != 1 {
+		t.Fatalf("expected folder batches [2, 1], got %v", folderBatches)
+	}
+	if len(reqBatches) != 3 || reqBatches[0] != 500 || reqBatches[1] != 500 || reqBatches[2] != 200 {
+		t.Fatalf("expected request batches [500, 500, 200], got %v", reqBatches)
+	}
+
+	expectedOrder := []string{
+		"sync_envs:proj-1:2",
+		"sync_folders:proj-1:2",
+		"sync_requests:proj-1:500",
+		"sync_requests:proj-1:500",
+		"sync_requests:proj-1:200",
+		"delete_folder:proj-1:del-1",
+		"sync_folders:proj-1:1",
+	}
+	if len(callOrder) != len(expectedOrder) {
+		t.Fatalf("expected callOrder %v, got %v", expectedOrder, callOrder)
+	}
+	for i := range expectedOrder {
+		if callOrder[i] != expectedOrder[i] {
+			t.Fatalf("callOrder[%d] = %s, want %s (full: %v)", i, callOrder[i], expectedOrder[i], callOrder)
+		}
+	}
+
+	unsent, err := syncPendingRepo.GetUnsentPendings(ctx)
+	if err != nil {
+		t.Fatalf("GetUnsentPendings failed: %v", err)
+	}
+	if len(unsent) != 0 {
+		t.Fatalf("expected 0 unsent pendings after sync, got %d", len(unsent))
+	}
+}
+
+func TestTriggerSync_PartialBatchFailureKeepsFailedBatchUnsent(t *testing.T) {
+	ctx := context.Background()
+	syncPendingRepo := newMockSyncPendingRepo()
+	sessionStore := &mockSessionStore{
+		user:        &domain.User{ID: "usr-batch-2", Email: "batch2@example.com"},
+		accessToken: "token-batch-2",
+	}
+
+	batchCall := 0
+	mockClient := &mockAuthClient{
+		syncRequestsFunc: func(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error) {
+			batchCall++
+			if batchCall >= 2 {
+				return nil, errors.New("temporary server error")
+			}
+			return requests, nil
+		},
+	}
+
+	authSvc := service.NewAuth(mockClient, &mockKeyManager{}, nil, nil, nil, syncPendingRepo, nil, sessionStore)
+
+	for i := 0; i < 750; i++ {
+		b, _ := json.Marshal(domain.RequestSyncPayload{
+			ProjectID: "proj-1",
+			Request:   &domain.Request{ID: fmt.Sprintf("r-%d", i), Name: "Req", Type: "rest"},
+		})
+		_ = syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+			ID:        fmt.Sprintf("p-req-%d", i),
+			Type:      "request_upsert",
+			Data:      string(b),
+			CreatedAt: time.Now().Add(time.Duration(i) * time.Millisecond),
+		})
+	}
+
+	_ = authSvc.TriggerSync(ctx)
+
+	unsent, err := syncPendingRepo.GetUnsentPendings(ctx)
+	if err != nil {
+		t.Fatalf("GetUnsentPendings failed: %v", err)
+	}
+	if len(unsent) != 250 {
+		t.Fatalf("expected 250 unsent pendings from failed second batch, got %d", len(unsent))
+	}
+}
+
 
 
 

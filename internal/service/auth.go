@@ -850,6 +850,126 @@ func (s *auth) getWorkspaceDEKByProject(ctx context.Context, projectID string) (
 	return dek, workspaceID, err
 }
 
+const maxSyncBatchSize = 500
+
+type pendingProjectUpserts struct {
+	envs          []*domain.Environment
+	envPendingIDs []string
+
+	folders          []*domain.Folder
+	folderPendingIDs []string
+
+	requests          []*domain.Request
+	requestPendingIDs []string
+}
+
+type pendingUpsertSegment struct {
+	projectOrder []string
+	byProject    map[string]*pendingProjectUpserts
+}
+
+func newPendingUpsertSegment() *pendingUpsertSegment {
+	return &pendingUpsertSegment{
+		byProject: make(map[string]*pendingProjectUpserts),
+	}
+}
+
+func (seg *pendingUpsertSegment) project(projectID string) *pendingProjectUpserts {
+	p, ok := seg.byProject[projectID]
+	if !ok {
+		p = &pendingProjectUpserts{}
+		seg.byProject[projectID] = p
+		seg.projectOrder = append(seg.projectOrder, projectID)
+	}
+	return p
+}
+
+func (seg *pendingUpsertSegment) isEmpty() bool {
+	return len(seg.projectOrder) == 0
+}
+
+func normalizeFolderForSync(f *domain.Folder) {
+	fID := strings.TrimPrefix(f.ID, "folder-")
+	if _, err := uuid.Parse(fID); err == nil {
+		f.ID = fID
+	}
+	if f.ParentID != "" {
+		pID := strings.TrimPrefix(f.ParentID, "folder-")
+		if _, err := uuid.Parse(pID); err == nil {
+			f.ParentID = pID
+		} else {
+			f.ParentID = ""
+		}
+	}
+}
+
+func normalizeRequestForSync(r *domain.Request) {
+	rID := strings.TrimPrefix(r.ID, "req-")
+	if _, err := uuid.Parse(rID); err == nil {
+		r.ID = rID
+	}
+	if r.FolderID != "" {
+		fID := strings.TrimPrefix(r.FolderID, "folder-")
+		if _, err := uuid.Parse(fID); err == nil {
+			r.FolderID = fID
+		} else {
+			r.FolderID = ""
+		}
+	}
+}
+
+func (s *auth) markPendingsSent(ctx context.Context, ids []string) {
+	for _, id := range ids {
+		_ = s.syncPendingRepo.MarkPendingSent(ctx, id)
+	}
+}
+
+func (s *auth) flushPendingUpsertSegment(ctx context.Context, seg *pendingUpsertSegment) {
+	if seg.isEmpty() {
+		return
+	}
+
+	for _, projectID := range seg.projectOrder {
+		p := seg.byProject[projectID]
+
+		for start := 0; start < len(p.envs); start += maxSyncBatchSize {
+			end := min(start+maxSyncBatchSize, len(p.envs))
+			batch := p.envs[start:end]
+			pendingIDs := p.envPendingIDs[start:end]
+			if _, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.Environment, error) {
+				return s.client.SyncEnvironments(ctx, tok, projectID, batch)
+			}); err == nil {
+				s.markPendingsSent(ctx, pendingIDs)
+				log.Info().Int("count", len(batch)).Str("project_id", projectID).Msg("Successfully synced pending environments batch to server")
+			}
+		}
+
+		for start := 0; start < len(p.folders); start += maxSyncBatchSize {
+			end := min(start+maxSyncBatchSize, len(p.folders))
+			batch := p.folders[start:end]
+			pendingIDs := p.folderPendingIDs[start:end]
+			if _, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.Folder, error) {
+				return s.client.SyncFolders(ctx, tok, projectID, batch)
+			}); err == nil {
+				s.markPendingsSent(ctx, pendingIDs)
+				log.Info().Int("count", len(batch)).Str("project_id", projectID).Msg("Successfully synced pending folders batch to server")
+			}
+		}
+
+		for start := 0; start < len(p.requests); start += maxSyncBatchSize {
+			end := min(start+maxSyncBatchSize, len(p.requests))
+			batch := p.requests[start:end]
+			pendingIDs := p.requestPendingIDs[start:end]
+			if _, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.Request, error) {
+				return s.client.SyncRequests(ctx, tok, projectID, batch)
+			}); err == nil {
+				s.markPendingsSent(ctx, pendingIDs)
+				log.Info().Int("count", len(batch)).Str("project_id", projectID).Msg("Successfully synced pending requests batch to server")
+			}
+		}
+	}
+}
+
 func (s *auth) syncPendingMutations(ctx context.Context, _ string) {
 	if s.isGuest() || s.syncPendingRepo == nil {
 		return
@@ -866,185 +986,161 @@ func (s *auth) syncPendingMutations(ctx context.Context, _ string) {
 
 	log.Info().Int("count", len(unsent)).Msg("Replaying pending mutations from sync_pendings table")
 
+	seg := newPendingUpsertSegment()
 	for _, p := range unsent {
 		switch p.Type {
-		case "workspace_create":
-			var payload domain.WorkspaceCreateSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				seatsCount := payload.Seats
-				if seatsCount <= 0 {
-					seatsCount = 5
-				}
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					_, err := s.client.PostCreateWorkspace(ctx, tok, payload.Name, payload.DEKEncrypted, seatsCount)
-					return err
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Msg("Successfully synced pending workspace creation to server")
-				}
-			}
-		case "workspace_delete":
-			var payload domain.WorkspaceDeleteSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.DeleteWorkspace(ctx, tok, payload.WorkspaceID, payload.Password)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("workspace_id", payload.WorkspaceID).Msg("Successfully synced pending workspace deletion to server")
-				}
-			}
-		case "workspace_leave":
-			var payload domain.WorkspaceLeaveSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.PostLeaveWorkspace(ctx, tok, payload.WorkspaceID, payload.Password)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("workspace_id", payload.WorkspaceID).Msg("Successfully synced pending workspace leave to server")
-				}
-			}
-		case "workspace_update":
-			var payload domain.WorkspaceUpdateSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.PutUpdateWorkspace(ctx, tok, payload.WorkspaceID, payload.Name)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("workspace_id", payload.WorkspaceID).Msg("Successfully synced pending workspace update to server")
-				}
-			}
-		case "project_create":
-			var payload domain.ProjectCreateSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					_, err := s.client.PostCreateProject(ctx, tok, payload.WorkspaceID, payload.Name, payload.Description)
-					return err
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("project_id", payload.ID).Msg("Successfully synced pending project creation to server")
-				}
-			}
-		case "project_update":
-			var payload domain.ProjectUpdateSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.PutUpdateProject(ctx, tok, payload.ProjectID, payload.Name, payload.Description)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("project_id", payload.ProjectID).Msg("Successfully synced pending project update to server")
-				}
-			}
-		case "project_delete":
-			var payload domain.ProjectDeleteSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.DeleteProject(ctx, tok, payload.ProjectID)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("project_id", payload.ProjectID).Msg("Successfully synced pending project deletion to server")
-				}
-			}
 		case "environment_upsert":
 			var payload domain.EnvironmentSyncPayload
 			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil && payload.Environment != nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					_, err := s.client.UpsertEnvironment(ctx, tok, payload.ProjectID, payload.Environment)
-					return err
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("env_id", payload.Environment.ID).Msg("Successfully synced pending environment upsert to server")
-				}
-			}
-		case "environment_delete":
-			var payload domain.EnvironmentDeleteSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.DeleteEnvironment(ctx, tok, payload.ProjectID, payload.EnvironmentID)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("env_id", payload.EnvironmentID).Msg("Successfully synced pending environment delete to server")
-				}
+				proj := seg.project(payload.ProjectID)
+				proj.envs = append(proj.envs, payload.Environment)
+				proj.envPendingIDs = append(proj.envPendingIDs, p.ID)
 			}
 		case "folder_upsert":
 			var payload domain.FolderSyncPayload
 			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil && payload.Folder != nil {
-				fID := strings.TrimPrefix(payload.Folder.ID, "folder-")
-				if _, err := uuid.Parse(fID); err == nil {
-					payload.Folder.ID = fID
-				}
-				if payload.Folder.ParentID != "" {
-					pID := strings.TrimPrefix(payload.Folder.ParentID, "folder-")
-					if _, err := uuid.Parse(pID); err == nil {
-						payload.Folder.ParentID = pID
-					} else {
-						payload.Folder.ParentID = ""
-					}
-				}
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					_, err := s.client.UpsertFolder(ctx, tok, payload.ProjectID, payload.Folder)
-					return err
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("folder_id", payload.Folder.ID).Msg("Successfully synced pending folder upsert to server")
-				}
-			}
-		case "folder_delete":
-			var payload domain.FolderDeleteSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				fID := strings.TrimPrefix(payload.FolderID, "folder-")
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.DeleteFolder(ctx, tok, payload.ProjectID, fID)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("folder_id", payload.FolderID).Msg("Successfully synced pending folder delete to server")
-				}
+				normalizeFolderForSync(payload.Folder)
+				proj := seg.project(payload.ProjectID)
+				proj.folders = append(proj.folders, payload.Folder)
+				proj.folderPendingIDs = append(proj.folderPendingIDs, p.ID)
 			}
 		case "request_upsert":
 			var payload domain.RequestSyncPayload
 			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil && payload.Request != nil {
-				rID := strings.TrimPrefix(payload.Request.ID, "req-")
-				if _, err := uuid.Parse(rID); err == nil {
-					payload.Request.ID = rID
-				}
-				if payload.Request.FolderID != "" {
-					fID := strings.TrimPrefix(payload.Request.FolderID, "folder-")
-					if _, err := uuid.Parse(fID); err == nil {
-						payload.Request.FolderID = fID
-					} else {
-						payload.Request.FolderID = ""
-					}
-				}
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					_, err := s.client.UpsertRequest(ctx, tok, payload.ProjectID, payload.Request)
-					return err
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("request_id", payload.Request.ID).Msg("Successfully synced pending request upsert to server")
-				}
+				normalizeRequestForSync(payload.Request)
+				proj := seg.project(payload.ProjectID)
+				proj.requests = append(proj.requests, payload.Request)
+				proj.requestPendingIDs = append(proj.requestPendingIDs, p.ID)
 			}
-		case "request_delete":
-			var payload domain.RequestDeleteSyncPayload
-			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
-				rID := strings.TrimPrefix(payload.RequestID, "req-")
-				err := s.withAuthRetry(ctx, func(tok string) error {
-					return s.client.DeleteRequest(ctx, tok, payload.ProjectID, rID)
-				})
-				if err == nil {
-					_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
-					log.Info().Str("pending_id", p.ID).Str("request_id", payload.RequestID).Msg("Successfully synced pending request delete to server")
-				}
+		default:
+			// Flush accumulated upserts before executing non-batchable mutations (creates/updates/deletes)
+			// so causal ordering is preserved.
+			s.flushPendingUpsertSegment(ctx, seg)
+			seg = newPendingUpsertSegment()
+			s.syncSingleMutation(ctx, p)
+		}
+	}
+	s.flushPendingUpsertSegment(ctx, seg)
+}
+
+func (s *auth) syncSingleMutation(ctx context.Context, p *domain.SyncPending) {
+	switch p.Type {
+	case "workspace_create":
+		var payload domain.WorkspaceCreateSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			seatsCount := payload.Seats
+			if seatsCount <= 0 {
+				seatsCount = 5
+			}
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				_, err := s.client.PostCreateWorkspace(ctx, tok, payload.Name, payload.DEKEncrypted, seatsCount)
+				return err
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Msg("Successfully synced pending workspace creation to server")
+			}
+		}
+	case "workspace_delete":
+		var payload domain.WorkspaceDeleteSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.DeleteWorkspace(ctx, tok, payload.WorkspaceID, payload.Password)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("workspace_id", payload.WorkspaceID).Msg("Successfully synced pending workspace deletion to server")
+			}
+		}
+	case "workspace_leave":
+		var payload domain.WorkspaceLeaveSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.PostLeaveWorkspace(ctx, tok, payload.WorkspaceID, payload.Password)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("workspace_id", payload.WorkspaceID).Msg("Successfully synced pending workspace leave to server")
+			}
+		}
+	case "workspace_update":
+		var payload domain.WorkspaceUpdateSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.PutUpdateWorkspace(ctx, tok, payload.WorkspaceID, payload.Name)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("workspace_id", payload.WorkspaceID).Msg("Successfully synced pending workspace update to server")
+			}
+		}
+	case "project_create":
+		var payload domain.ProjectCreateSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				_, err := s.client.PostCreateProject(ctx, tok, payload.WorkspaceID, payload.Name, payload.Description)
+				return err
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("project_id", payload.ID).Msg("Successfully synced pending project creation to server")
+			}
+		}
+	case "project_update":
+		var payload domain.ProjectUpdateSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.PutUpdateProject(ctx, tok, payload.ProjectID, payload.Name, payload.Description)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("project_id", payload.ProjectID).Msg("Successfully synced pending project update to server")
+			}
+		}
+	case "project_delete":
+		var payload domain.ProjectDeleteSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.DeleteProject(ctx, tok, payload.ProjectID)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("project_id", payload.ProjectID).Msg("Successfully synced pending project deletion to server")
+			}
+		}
+	case "environment_delete":
+		var payload domain.EnvironmentDeleteSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.DeleteEnvironment(ctx, tok, payload.ProjectID, payload.EnvironmentID)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("env_id", payload.EnvironmentID).Msg("Successfully synced pending environment delete to server")
+			}
+		}
+	case "folder_delete":
+		var payload domain.FolderDeleteSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			fID := strings.TrimPrefix(payload.FolderID, "folder-")
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.DeleteFolder(ctx, tok, payload.ProjectID, fID)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("folder_id", payload.FolderID).Msg("Successfully synced pending folder delete to server")
+			}
+		}
+	case "request_delete":
+		var payload domain.RequestDeleteSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			rID := strings.TrimPrefix(payload.RequestID, "req-")
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.DeleteRequest(ctx, tok, payload.ProjectID, rID)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("request_id", payload.RequestID).Msg("Successfully synced pending request delete to server")
 			}
 		}
 	}
@@ -3322,11 +3418,13 @@ func (s *auth) BatchImportCollection(ctx context.Context, projectID string, fold
 
 		if tok != "" {
 			s.syncPendingMutations(bgCtx, tok)
-			for _, f := range eFolders {
-				if _, err := withAuthRetryVal(s, bgCtx, func(t string) (*domain.Folder, error) {
-					return s.client.UpsertFolder(bgCtx, t, pid, f)
-				}); err != nil {
-					if s.syncPendingRepo != nil {
+			for start := 0; start < len(eFolders); start += maxSyncBatchSize {
+				end := min(start+maxSyncBatchSize, len(eFolders))
+				batch := eFolders[start:end]
+				if _, err := withAuthRetryVal(s, bgCtx, func(t string) ([]*domain.Folder, error) {
+					return s.client.SyncFolders(bgCtx, t, pid, batch)
+				}); err != nil && s.syncPendingRepo != nil {
+					for _, f := range batch {
 						payload := domain.FolderSyncPayload{
 							ProjectID:   pid,
 							WorkspaceID: wid,
@@ -3340,11 +3438,13 @@ func (s *auth) BatchImportCollection(ctx context.Context, projectID string, fold
 					}
 				}
 			}
-			for _, r := range eReqs {
-				if _, err := withAuthRetryVal(s, bgCtx, func(t string) (*domain.Request, error) {
-					return s.client.UpsertRequest(bgCtx, t, pid, r)
-				}); err != nil {
-					if s.syncPendingRepo != nil {
+			for start := 0; start < len(eReqs); start += maxSyncBatchSize {
+				end := min(start+maxSyncBatchSize, len(eReqs))
+				batch := eReqs[start:end]
+				if _, err := withAuthRetryVal(s, bgCtx, func(t string) ([]*domain.Request, error) {
+					return s.client.SyncRequests(bgCtx, t, pid, batch)
+				}); err != nil && s.syncPendingRepo != nil {
+					for _, r := range batch {
 						payload := domain.RequestSyncPayload{
 							ProjectID:   pid,
 							WorkspaceID: wid,
