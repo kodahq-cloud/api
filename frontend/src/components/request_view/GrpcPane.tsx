@@ -9,6 +9,7 @@ import {
   ReflectGrpcServices,
   ParseGrpcProto,
 } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 import { generateUUID } from '../../utils/uuid';
 
 interface GrpcPaneProps {
@@ -176,6 +177,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
         target: parsed.target,
         use_tls: useTLS || parsed.useTLS,
         metadata: buildMetadataMap(),
+        ...resolveTlsPayloadForUrl(`https://${parsed.target}`),
       });
       const svcs = (res?.services || []) as DiscoveredService[];
       setServices(svcs);
@@ -256,6 +258,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
         metadata: buildMetadataMap(),
         use_tls: useTLS || parsed.useTLS,
         proto_content: protoContent.trim() ? protoContent : undefined,
+        ...resolveTlsPayloadForUrl(`https://${parsed.target}`),
       });
 
       setResponseResult({

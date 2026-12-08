@@ -21,14 +21,17 @@ import (
 )
 
 type MonitorRequestSpec struct {
-	ID        string                 `json:"id"`
-	Name      string                 `json:"name"`
-	Method    string                 `json:"method"`
-	URL       string                 `json:"url"`
-	Headers   map[string]string      `json:"headers,omitempty"`
-	Body      string                 `json:"body,omitempty"`
-	VerifySSL *bool                  `json:"verify_ssl,omitempty"`
-	Auth      *domain.HttpAuthConfig `json:"auth,omitempty"`
+	ID             string                 `json:"id"`
+	Name           string                 `json:"name"`
+	Method         string                 `json:"method"`
+	URL            string                 `json:"url"`
+	Headers        map[string]string      `json:"headers,omitempty"`
+	Body           string                 `json:"body,omitempty"`
+	VerifySSL      *bool                  `json:"verify_ssl,omitempty"`
+	Auth           *domain.HttpAuthConfig `json:"auth,omitempty"`
+	ExpectedStatus int                    `json:"expected_status,omitempty"`
+	BodyContains   string                 `json:"body_contains,omitempty"`
+	MaxLatencyMs   int64                  `json:"max_latency_ms,omitempty"`
 }
 
 type Monitor struct {
@@ -376,14 +379,31 @@ func (m *Manager) executeMonitor(mon *Monitor) *MonitorRun {
 			detail.Error = err.Error()
 			failed++
 		} else {
-			_, _ = io.Copy(io.Discard, resp.Body)
+			bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
 			resp.Body.Close()
 			detail.Status = resp.StatusCode
-			if resp.StatusCode >= 200 && resp.StatusCode < 400 {
+			statusOK := resp.StatusCode >= 200 && resp.StatusCode < 400
+			if spec.ExpectedStatus > 0 {
+				statusOK = resp.StatusCode == spec.ExpectedStatus
+			}
+			bodyOK := spec.BodyContains == "" || strings.Contains(string(bodyBytes), spec.BodyContains)
+			latencyOK := spec.MaxLatencyMs <= 0 || detail.TimeMs <= spec.MaxLatencyMs
+
+			if statusOK && bodyOK && latencyOK {
 				detail.Passed = true
 				passed++
 			} else {
-				detail.Error = fmt.Sprintf("HTTP %d", resp.StatusCode)
+				var reasons []string
+				if !statusOK {
+					reasons = append(reasons, fmt.Sprintf("HTTP %d", resp.StatusCode))
+				}
+				if !bodyOK {
+					reasons = append(reasons, fmt.Sprintf("body missing %q", spec.BodyContains))
+				}
+				if !latencyOK {
+					reasons = append(reasons, fmt.Sprintf("latency %dms > %dms", detail.TimeMs, spec.MaxLatencyMs))
+				}
+				detail.Error = strings.Join(reasons, "; ")
 				failed++
 			}
 		}

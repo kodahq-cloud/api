@@ -8,6 +8,7 @@ import {
   DisconnectMQTT,
 } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { Events } from '@wailsio/runtime';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 
 interface MqttPaneProps {
   request: ApiRequestItem;
@@ -132,6 +133,7 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
         client_id: resolveEnv(clientId),
         username: resolveEnv(username),
         password: resolveEnv(password),
+        ...resolveTlsPayloadForUrl(brokerUrl),
       });
       setStatus('connected');
     } catch (err: any) {

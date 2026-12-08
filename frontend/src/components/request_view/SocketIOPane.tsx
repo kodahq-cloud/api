@@ -6,6 +6,7 @@ import {
   DisconnectSocketIO,
 } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { Events } from '@wailsio/runtime';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 
 interface SocketIOPaneProps {
   request: ApiRequestItem;
@@ -125,6 +126,7 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
         namespace: resolveEnv(namespace),
         path: resolveEnv(sioPath),
         auth_json: resolveEnv(authJson),
+        ...resolveTlsPayloadForUrl(url),
       });
     } catch (err: any) {
       setStatus('disconnected');

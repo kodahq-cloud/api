@@ -71,6 +71,9 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
   const [intervalSec, setIntervalSec] = useState(300);
   const [webhookUrl, setWebhookUrl] = useState('');
   const [verifySSL, setVerifySSL] = useState(() => loadTlsSettings().verifySSL);
+  const [expectedStatus, setExpectedStatus] = useState('');
+  const [bodyContains, setBodyContains] = useState('');
+  const [maxLatencyMs, setMaxLatencyMs] = useState('');
   const [selectedReqIds, setSelectedReqIds] = useState<Set<string>>(new Set());
 
   const httpRequests = requests.filter((r) => !r.protocol || r.protocol === 'rest' || r.protocol === 'graphql');
@@ -160,6 +163,9 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
           headers: hdrs,
           body: resolveEnv(r.body?.raw ?? r.body?.json ?? r.bodyContent ?? ''),
           verify_ssl: verifySSL,
+          ...(expectedStatus.trim() ? { expected_status: Number(expectedStatus) } : {}),
+          ...(bodyContains.trim() ? { body_contains: bodyContains.trim() } : {}),
+          ...(maxLatencyMs.trim() ? { max_latency_ms: Number(maxLatencyMs) } : {}),
           ...(backendAuth ? { auth: backendAuth } : {}),
         };
       });
@@ -192,6 +198,37 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
       loadMonitors();
     } catch (err: any) {
       showToast(err?.message || 'Failed to toggle monitor', 'error');
+    }
+  };
+
+  const handleSyncRequests = async (mon: MonitorItem) => {
+    const byId = new Map(httpRequests.map((r) => [r.id, r]));
+    const refreshed = (mon.requests || []).map((oldSpec: any) => {
+      const live = byId.get(oldSpec.id);
+      if (!live) return oldSpec;
+      const hdrs: Record<string, string> = {};
+      (live.headers || []).forEach((h) => {
+        if (h.enabled && h.key) hdrs[resolveEnv(h.key)] = resolveEnv(h.value || '');
+      });
+      let url = resolveEnv(live.url || '');
+      if (url && !/^https?:\/\//i.test(url)) url = 'http://' + url;
+      const backendAuth = buildBackendAuthPayload(live.auth, resolveEnv);
+      return {
+        ...oldSpec,
+        name: live.name || url,
+        method: live.method || 'GET',
+        url,
+        headers: hdrs,
+        body: resolveEnv(live.body?.raw ?? live.body?.json ?? live.bodyContent ?? ''),
+        ...(backendAuth ? { auth: backendAuth } : {}),
+      };
+    });
+    try {
+      await SaveMonitor({ ...mon, requests: refreshed } as any);
+      await loadMonitors();
+      showToast('Monitor requests synced from collection', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to sync monitor requests', 'error');
     }
   };
 
@@ -318,6 +355,45 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
               <span>Verify SSL Certificates</span>
             </label>
 
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                  Expected Status (optional)
+                </label>
+                <input
+                  type="number"
+                  value={expectedStatus}
+                  onChange={(e) => setExpectedStatus(e.target.value)}
+                  placeholder="200 (default 2xx-3xx)"
+                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant px-2.5 py-1.5 text-xs font-mono text-on-surface"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                  Body Contains (optional)
+                </label>
+                <input
+                  type="text"
+                  value={bodyContains}
+                  onChange={(e) => setBodyContains(e.target.value)}
+                  placeholder='"ok":true'
+                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant px-2.5 py-1.5 text-xs font-mono text-on-surface"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                  Max Latency ms (optional)
+                </label>
+                <input
+                  type="number"
+                  value={maxLatencyMs}
+                  onChange={(e) => setMaxLatencyMs(e.target.value)}
+                  placeholder="1000"
+                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant px-2.5 py-1.5 text-xs font-mono text-on-surface"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-[11px] font-semibold text-on-surface-variant mb-1.5">
                 Select Requests to Monitor ({selectedReqIds.size} selected) *
@@ -425,6 +501,17 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                         className="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-container-high text-on-surface-variant cursor-pointer"
                       >
                         {mon.enabled ? 'Pause' : 'Resume'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSyncRequests(mon);
+                        }}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-container-high text-on-surface-variant hover:text-primary cursor-pointer"
+                        title="Sync latest URL, headers & body from collection"
+                      >
+                        Sync
                       </button>
                       <button
                         type="button"

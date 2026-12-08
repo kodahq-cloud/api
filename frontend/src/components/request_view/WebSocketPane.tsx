@@ -9,6 +9,7 @@ import {
   SendWebSocketMessage,
   DisconnectWebSocket,
 } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 
 interface WebSocketMessage {
   id: string;
@@ -178,6 +179,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
           url: targetUrl,
           headers: headerMap,
           subprotocols,
+          ...resolveTlsPayloadForUrl(targetUrl),
         });
       } catch (err: any) {
         setConnectionStatus('error');

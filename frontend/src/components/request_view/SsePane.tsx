@@ -4,6 +4,7 @@ import { VariableHighlightInput } from './VariableHighlightInput';
 import { EventsOn } from '../../lib/wails';
 import { generateUUID } from '../../utils/uuid';
 import { ConnectSSE, DisconnectSSE } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 
 interface SseEventItem {
   id: string;
@@ -127,6 +128,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
         url: targetUrl,
         headers: headerMap,
         body: method === 'POST' ? resolveEnv(request.bodyContent) : '',
+        ...resolveTlsPayloadForUrl(targetUrl),
       });
     } catch (err: any) {
       setStatus('error');

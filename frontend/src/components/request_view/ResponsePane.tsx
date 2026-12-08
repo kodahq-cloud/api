@@ -3,6 +3,7 @@ import { ApiResponseState, HistoryItem } from '../../types/request';
 import { useI18n } from '../../utils/i18n';
 import { CodeEditor } from '../CodeEditor';
 import { TestExecutionOutput } from '../../utils/testRunner';
+import { computeLineDiff } from '../../utils/responseDiff';
 
 interface ResponsePaneProps {
   response: ApiResponseState | null;
@@ -14,7 +15,7 @@ interface ResponsePaneProps {
   onClearRequestHistory?: () => void;
 }
 
-type ResponseTab = 'body' | 'headers' | 'cookies' | 'tests';
+type ResponseTab = 'body' | 'headers' | 'cookies' | 'tests' | 'diff';
 type BodyViewMode = 'pretty' | 'raw' | 'preview';
 
 export const ResponsePane: React.FC<ResponsePaneProps> = ({
@@ -31,6 +32,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
   const [bodyMode, setBodyMode] = useState<BodyViewMode>('pretty');
   const [isCopied, setIsCopied] = useState(false);
   const [showHistoryDropdown, setShowHistoryDropdown] = useState(false);
+  const [pinnedBaseline, setPinnedBaseline] = useState<{ status: number; body: string; label: string } | null>(null);
 
   const historyButton = (
     <div className="relative">
@@ -370,10 +372,40 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
               </span>
             </button>
           )}
+          <button
+            type="button"
+            data-testid="tab-response-diff"
+            onClick={() => setActiveTab('diff')}
+            className={`py-2 px-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'diff'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            <span>Diff</span>
+            {pinnedBaseline && (
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            )}
+          </button>
         </div>
 
-        {activeTab === 'body' && (
-          <div className="flex items-center gap-1 py-1">
+        <div className="flex items-center gap-1.5 py-1">
+          <button
+            type="button"
+            onClick={() =>
+              setPinnedBaseline({
+                status: response.status,
+                body: response.body || '',
+                label: `HTTP ${response.status} (${new Date().toLocaleTimeString()})`,
+              })
+            }
+            className="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-outline-variant/50 cursor-pointer"
+            title="Pin current response as Diff baseline"
+          >
+            {pinnedBaseline ? 'Update Baseline' : 'Pin Baseline'}
+          </button>
+          {activeTab === 'body' && (
+            <div className="flex items-center gap-1">
             {(['pretty', 'raw', 'preview'] as BodyViewMode[]).map((mode) => (
               <button
                 key={mode}
@@ -388,8 +420,9 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 {mode}
               </button>
             ))}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Tab Panels */}
@@ -527,6 +560,51 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                   ))}
                 </div>
               </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'diff' && (
+          <div className="h-full overflow-y-auto p-3 space-y-2">
+            {!pinnedBaseline ? (
+              <div className="h-full flex flex-col items-center justify-center text-center text-xs text-on-surface-variant/70 p-6">
+                <span className="material-symbols-outlined text-[28px] mb-1">compare</span>
+                <p>Click "Pin Baseline" above to save a response snapshot, then send another request to compare diffs.</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between text-[11px] text-on-surface-variant pb-1 border-b border-outline-variant/40">
+                  <span>
+                    Baseline: <strong className="text-on-surface">{pinnedBaseline.label}</strong> vs Current: <strong className="text-on-surface">HTTP {response.status}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPinnedBaseline(null)}
+                    className="text-red-400 hover:underline cursor-pointer"
+                  >
+                    Clear Baseline
+                  </button>
+                </div>
+                <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest overflow-hidden font-mono text-[11px]">
+                  {computeLineDiff(pinnedBaseline.body, response.body || '').map((line, idx) => (
+                    <div
+                      key={idx}
+                      className={`px-3 py-0.5 whitespace-pre-wrap break-all ${
+                        line.type === 'added'
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : line.type === 'removed'
+                            ? 'bg-red-500/15 text-red-300'
+                            : 'text-on-surface-variant'
+                      }`}
+                    >
+                      <span className="inline-block w-4 select-none opacity-60">
+                        {line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}
+                      </span>
+                      {line.text}
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         )}
