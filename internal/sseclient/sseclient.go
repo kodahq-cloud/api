@@ -91,6 +91,7 @@ func (m *Manager) Connect(req domain.SseConnectRequest) error {
 		ClientCertPassphrase: req.ClientCertPassphrase,
 	})
 	if err != nil {
+		cancel()
 		return err
 	}
 	tr := &http.Transport{

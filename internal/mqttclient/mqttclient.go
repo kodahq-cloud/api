@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/url"
 	"strings"
@@ -68,11 +69,17 @@ func NewManager(emit Emitter) *Manager {
 	}
 }
 
-func encodeString(buf *bytes.Buffer, s string) {
+const maxPacketPayloadBytes = 16 << 20 // 16 MiB cap to prevent broker-induced OOM
+
+func encodeString(buf *bytes.Buffer, s string) error {
+	if len(s) > math.MaxUint16 {
+		return fmt.Errorf("MQTT string exceeds maximum length (%d > %d)", len(s), math.MaxUint16)
+	}
 	var lenBuf [2]byte
 	binary.BigEndian.PutUint16(lenBuf[:], uint16(len(s)))
 	buf.Write(lenBuf[:])
 	buf.WriteString(s)
+	return nil
 }
 
 func encodeRemainingLength(buf *bytes.Buffer, n int) {
@@ -118,6 +125,9 @@ func readPacket(r *bufio.Reader) (byte, []byte, error) {
 		if multiplier > 128*128*128 {
 			return 0, nil, errors.New("malformed remaining length")
 		}
+	}
+	if remainingLen < 0 || remainingLen > maxPacketPayloadBytes {
+		return 0, nil, fmt.Errorf("MQTT packet size %d exceeds maximum allowed %d bytes", remainingLen, maxPacketPayloadBytes)
 	}
 	payload := make([]byte, remainingLen)
 	if _, err := io.ReadFull(r, payload); err != nil {
@@ -185,7 +195,10 @@ func (m *Manager) Connect(req ConnectRequest) error {
 	}
 
 	var payload bytes.Buffer
-	encodeString(&payload, "MQTT")
+	if err := encodeString(&payload, "MQTT"); err != nil {
+		conn.Close()
+		return err
+	}
 	payload.WriteByte(0x04) // MQTT 3.1.1
 	var flags byte
 	if cleanSession {
@@ -201,12 +214,21 @@ func (m *Manager) Connect(req ConnectRequest) error {
 	var ka [2]byte
 	binary.BigEndian.PutUint16(ka[:], uint16(keepAlive))
 	payload.Write(ka[:])
-	encodeString(&payload, clientID)
+	if err := encodeString(&payload, clientID); err != nil {
+		conn.Close()
+		return err
+	}
 	if req.Username != "" {
-		encodeString(&payload, req.Username)
+		if err := encodeString(&payload, req.Username); err != nil {
+			conn.Close()
+			return err
+		}
 	}
 	if req.Password != "" {
-		encodeString(&payload, req.Password)
+		if err := encodeString(&payload, req.Password); err != nil {
+			conn.Close()
+			return err
+		}
 	}
 
 	if err := writePacket(conn, 0x10, payload.Bytes()); err != nil {
@@ -336,7 +358,9 @@ func (m *Manager) Subscribe(connectionID, topic string, qos int) error {
 	var idBytes [2]byte
 	binary.BigEndian.PutUint16(idBytes[:], pktID)
 	buf.Write(idBytes[:])
-	encodeString(&buf, topic)
+	if err := encodeString(&buf, topic); err != nil {
+		return err
+	}
 	buf.WriteByte(byte(qos))
 
 	entry.writeM.Lock()
@@ -357,7 +381,9 @@ func (m *Manager) Unsubscribe(connectionID, topic string) error {
 	var idBytes [2]byte
 	binary.BigEndian.PutUint16(idBytes[:], pktID)
 	buf.Write(idBytes[:])
-	encodeString(&buf, topic)
+	if err := encodeString(&buf, topic); err != nil {
+		return err
+	}
 
 	entry.writeM.Lock()
 	err := writePacket(entry.conn, 0xA2, buf.Bytes())
@@ -381,7 +407,9 @@ func (m *Manager) Publish(connectionID, topic, payload string, qos int, retain b
 		hdr |= 0x01
 	}
 	var buf bytes.Buffer
-	encodeString(&buf, topic)
+	if err := encodeString(&buf, topic); err != nil {
+		return err
+	}
 	if qos > 0 {
 		pktID := uint16(entry.nextID.Add(1))
 		var idBytes [2]byte

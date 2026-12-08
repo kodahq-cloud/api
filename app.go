@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -69,8 +70,16 @@ func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *w
 	a.mqttManager = mqttclient.NewManager(a.emitFrontendEvent)
 	a.certStore, _ = tlsconfig.NewCertStore("")
 	a.oauthManager = oauthclient.NewManager(func(rawURL string) error {
+		parsed, err := url.Parse(strings.TrimSpace(rawURL))
+		if err != nil || parsed.Host == "" {
+			return errors.New("invalid browser URL")
+		}
+		scheme := strings.ToLower(parsed.Scheme)
+		if scheme != "http" && scheme != "https" {
+			return errors.New("unsupported browser URL scheme")
+		}
 		if a.wailsApp != nil && a.wailsApp.Browser != nil {
-			return a.wailsApp.Browser.OpenURL(rawURL)
+			return a.wailsApp.Browser.OpenURL(parsed.String())
 		}
 		return nil
 	})
