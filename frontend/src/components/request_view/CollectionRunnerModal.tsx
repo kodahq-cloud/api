@@ -118,6 +118,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   const [runnerMode, setRunnerMode] = useState<'functional' | 'load'>('functional');
   const [virtualUsers, setVirtualUsers] = useState(5);
   const [durationSec, setDurationSec] = useState(10);
+  const [runLoadScripts, setRunLoadScripts] = useState(false);
   const [loadSummary, setLoadSummary] = useState<LoadTestSummary | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [runningQueueId, setRunningQueueId] = useState<string | null>(null);
@@ -755,18 +756,32 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         let urlStr = resolveText(req.url || '', workingEnv);
         if (urlStr && !/^https?:\/\//i.test(urlStr)) urlStr = 'http://' + urlStr;
 
-        const headers: Record<string, string> = {};
+        let headers: Record<string, string> = {};
         if (Array.isArray(req.headers)) {
           req.headers.forEach((h) => {
             if (h.enabled && h.key) headers[resolveText(h.key, workingEnv)] = resolveText(h.value || '', workingEnv);
           });
         }
-        const bodyStr = resolveText(req.body?.raw ?? req.body?.json ?? req.bodyContent ?? '', workingEnv);
+        let bodyStr = resolveText(req.body?.raw ?? req.body?.json ?? req.bodyContent ?? '', workingEnv);
 
         const reqStart = Date.now();
         let status = 0;
+        let resBody = '';
+        let resHeaders: Record<string, string> = {};
         let errMsg: string | undefined;
+        let testsPassed = true;
         try {
+          if (runLoadScripts && req.preRequestScript?.trim()) {
+            const preOut = await runPreRequestScript(
+              req.preRequestScript,
+              { url: urlStr, method: req.method || 'GET', headers, body: bodyStr },
+              workingEnv
+            );
+            headers = preOut.mutatedHeaders;
+            if (preOut.mutatedUrl) urlStr = preOut.mutatedUrl;
+            if (preOut.mutatedBody !== undefined) bodyStr = preOut.mutatedBody;
+          }
+
           if (typeof ExecuteHttpRequest === 'function') {
             const tlsFields = resolveTlsPayloadForUrl(urlStr);
             const backendAuth = buildBackendAuthPayload(req.auth, (t) => resolveText(t, workingEnv));
@@ -781,9 +796,23 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               ...(backendAuth ? { auth: backendAuth } : {}),
             });
             status = res?.status || 0;
+            resBody = res?.body || '';
+            resHeaders = (res?.headers || {}) as Record<string, string>;
           } else {
             const r = await fetch(urlStr, { method: req.method || 'GET', headers });
             status = r.status;
+            resBody = await r.text();
+          }
+
+          if (runLoadScripts && req.testScript?.trim()) {
+            const testOut = await runTestScript(
+              req.testScript,
+              { status, statusText: '', timeMs: Date.now() - reqStart, sizeBytes: resBody.length, headers: resHeaders, body: resBody },
+              workingEnv
+            );
+            if (testOut.results?.some((r) => !r.passed)) {
+              testsPassed = false;
+            }
           }
         } catch (err: any) {
           errMsg = err?.message || 'Network error';
@@ -795,8 +824,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           method: (req.method || 'GET').toUpperCase(),
           status,
           timeMs: elapsed,
-          success: status >= 200 && status < 400 && !errMsg,
-          error: errMsg,
+          success: status >= 200 && status < 400 && !errMsg && testsPassed,
+          error: errMsg || (!testsPassed ? 'Test assertion failed' : undefined),
         });
       }
     };
@@ -1430,6 +1459,16 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   disabled={isRunning}
                   className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
                 />
+              </label>
+              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={runLoadScripts}
+                  onChange={(e) => setRunLoadScripts(e.target.checked)}
+                  disabled={isRunning}
+                  className="accent-primary cursor-pointer"
+                />
+                <span className="font-semibold">Run Scripts</span>
               </label>
             </>
           )}

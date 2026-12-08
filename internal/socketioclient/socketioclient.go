@@ -2,7 +2,6 @@ package socketioclient
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,18 +12,23 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 )
 
 type Emitter func(event string, data any)
 
 type ConnectRequest struct {
-	ConnectionID string            `json:"connection_id"`
-	URL          string            `json:"url"`
-	Namespace    string            `json:"namespace,omitempty"`
-	Path         string            `json:"path,omitempty"`
-	AuthJSON     string            `json:"auth_json,omitempty"`
-	Headers      map[string]string `json:"headers,omitempty"`
-	VerifySSL    *bool             `json:"verify_ssl,omitempty"`
+	ConnectionID         string            `json:"connection_id"`
+	URL                  string            `json:"url"`
+	Namespace            string            `json:"namespace,omitempty"`
+	Path                 string            `json:"path,omitempty"`
+	AuthJSON             string            `json:"auth_json,omitempty"`
+	Headers              map[string]string `json:"headers,omitempty"`
+	VerifySSL            *bool             `json:"verify_ssl,omitempty"`
+	CACertPEM            string            `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string            `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string            `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string            `json:"client_cert_passphrase,omitempty"`
 }
 
 type EventPayload struct {
@@ -105,9 +109,15 @@ func (m *Manager) Connect(req ConnectRequest) error {
 		ns = "/" + ns
 	}
 
-	insecure := true
-	if req.VerifySSL != nil {
-		insecure = !*req.VerifySSL
+	tlsCfg, err := tlsconfig.Build(tlsconfig.Options{
+		VerifySSL:            req.VerifySSL,
+		CACertPEM:            req.CACertPEM,
+		ClientCertPEM:        req.ClientCertPEM,
+		ClientKeyPEM:         req.ClientKeyPEM,
+		ClientCertPassphrase: req.ClientCertPassphrase,
+	})
+	if err != nil {
+		return err
 	}
 	hdr := make(http.Header)
 	for k, v := range req.Headers {
@@ -122,7 +132,7 @@ func (m *Manager) Connect(req ConnectRequest) error {
 		HTTPHeader: hdr,
 		HTTPClient: &http.Client{
 			Transport: &http.Transport{
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: insecure},
+				TLSClientConfig: tlsCfg,
 			},
 		},
 	})

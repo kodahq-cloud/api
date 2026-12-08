@@ -194,6 +194,23 @@ export interface ApiRequestItem {
   testScript?: string;
   /** Mock server responses, in priority order (first enabled one is served). */
   mockResponses?: MockResponse[];
+  socketioConfig?: {
+    namespace?: string;
+    path?: string;
+    authJson?: string;
+    eventName?: string;
+    payloadJson?: string;
+  };
+  mqttConfig?: {
+    clientId?: string;
+    username?: string;
+    password?: string;
+    subTopic?: string;
+    pubTopic?: string;
+    pubQos?: number;
+    pubRetain?: boolean;
+    pubPayload?: string;
+  };
   sort?: number;
   isDraft?: boolean;
 }

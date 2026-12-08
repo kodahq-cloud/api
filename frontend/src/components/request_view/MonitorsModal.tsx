@@ -8,6 +8,8 @@ import {
   RunMonitorNow,
 } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { Events } from '@wailsio/runtime';
+import { buildBackendAuthPayload } from '../../utils/authPayload';
+import { loadTlsSettings } from '../../utils/tlsSettings';
 
 interface MonitorsModalProps {
   isOpen: boolean;
@@ -68,6 +70,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
   const [name, setName] = useState('');
   const [intervalSec, setIntervalSec] = useState(300);
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [verifySSL, setVerifySSL] = useState(() => loadTlsSettings().verifySSL);
   const [selectedReqIds, setSelectedReqIds] = useState<Set<string>>(new Set());
 
   const httpRequests = requests.filter((r) => !r.protocol || r.protocol === 'rest' || r.protocol === 'graphql');
@@ -148,6 +151,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
         });
         let url = resolveEnv(r.url || '');
         if (url && !/^https?:\/\//i.test(url)) url = 'http://' + url;
+        const backendAuth = buildBackendAuthPayload(r.auth, resolveEnv);
         return {
           id: r.id,
           name: r.name || url,
@@ -155,6 +159,8 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
           url,
           headers: hdrs,
           body: resolveEnv(r.body?.raw ?? r.body?.json ?? r.bodyContent ?? ''),
+          verify_ssl: verifySSL,
+          ...(backendAuth ? { auth: backendAuth } : {}),
         };
       });
 
@@ -301,6 +307,16 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                 className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant px-3 py-2 text-xs font-mono text-on-surface"
               />
             </div>
+
+            <label className="flex items-center gap-2 text-xs text-on-surface cursor-pointer">
+              <input
+                type="checkbox"
+                checked={verifySSL}
+                onChange={(e) => setVerifySSL(e.target.checked)}
+                className="accent-primary"
+              />
+              <span>Verify SSL Certificates</span>
+            </label>
 
             <div>
               <label className="block text-[11px] font-semibold text-on-surface-variant mb-1.5">

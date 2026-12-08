@@ -3,6 +3,7 @@ import { AuthConfig, AuthType, Environment, OAuth2Config, OAuth2GrantType, Varia
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { useI18n } from '../../utils/i18n';
 import { ExecuteHttpRequest, RunOAuth2Flow, CancelOAuth2Flow } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 
 interface RequestAuthTabProps {
   auth: AuthConfig;
@@ -244,6 +245,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
           url: tokenUrl,
           headers,
           body: bodyParams.toString(),
+          ...resolveTlsPayloadForUrl(tokenUrl),
         });
         status = backendRes?.status || 0;
         resBody = backendRes?.body || '';

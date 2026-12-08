@@ -32,16 +32,45 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
   showToast,
 }) => {
   const [status, setStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
-  const [clientId, setClientId] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [subTopic, setSubTopic] = useState('sensors/#');
+  const mqttCfg = request.mqttConfig || {};
+  const [clientId, setClientId] = useState(mqttCfg.clientId ?? '');
+  const [username, setUsername] = useState(mqttCfg.username ?? '');
+  const [password, setPassword] = useState(mqttCfg.password ?? '');
+  const [subTopic, setSubTopic] = useState(mqttCfg.subTopic ?? 'sensors/#');
   const [subscribedTopics, setSubscribedTopics] = useState<string[]>([]);
-  const [pubTopic, setPubTopic] = useState('sensors/temp');
-  const [pubQos, setPubQos] = useState(0);
-  const [pubRetain, setPubRetain] = useState(false);
-  const [pubPayload, setPubPayload] = useState('{"temp": 24.5}');
+  const [pubTopic, setPubTopic] = useState(mqttCfg.pubTopic ?? 'sensors/temp');
+  const [pubQos, setPubQos] = useState(mqttCfg.pubQos ?? 0);
+  const [pubRetain, setPubRetain] = useState(mqttCfg.pubRetain ?? false);
+  const [pubPayload, setPubPayload] = useState(mqttCfg.pubPayload ?? '{"temp": 24.5}');
   const [messages, setMessages] = useState<MqttMessage[]>([]);
+
+  useEffect(() => {
+    const cfg = request.mqttConfig || {};
+    setClientId(cfg.clientId ?? '');
+    setUsername(cfg.username ?? '');
+    setPassword(cfg.password ?? '');
+    setSubTopic(cfg.subTopic ?? 'sensors/#');
+    setPubTopic(cfg.pubTopic ?? 'sensors/temp');
+    setPubQos(cfg.pubQos ?? 0);
+    setPubRetain(cfg.pubRetain ?? false);
+    setPubPayload(cfg.pubPayload ?? '{"temp": 24.5}');
+  }, [request.id]);
+
+  const updateMqttField = (patch: NonNullable<ApiRequestItem['mqttConfig']>) => {
+    onUpdateRequest({
+      mqttConfig: {
+        clientId,
+        username,
+        password,
+        subTopic,
+        pubTopic,
+        pubQos,
+        pubRetain,
+        pubPayload,
+        ...patch,
+      },
+    });
+  };
 
   const resolveEnv = (str: string) => {
     if (!activeEnvironment?.variables) return str;
@@ -186,21 +215,30 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
         <input
           type="text"
           value={clientId}
-          onChange={(e) => setClientId(e.target.value)}
+          onChange={(e) => {
+            setClientId(e.target.value);
+            updateMqttField({ clientId: e.target.value });
+          }}
           placeholder="Client ID (optional)"
           className="rounded-lg bg-surface-container border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
         />
         <input
           type="text"
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          onChange={(e) => {
+            setUsername(e.target.value);
+            updateMqttField({ username: e.target.value });
+          }}
           placeholder="Username (optional)"
           className="rounded-lg bg-surface-container border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
         />
         <input
           type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            updateMqttField({ password: e.target.value });
+          }}
           placeholder="Password (optional)"
           className="rounded-lg bg-surface-container border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
         />
@@ -214,7 +252,10 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
             <input
               type="text"
               value={subTopic}
-              onChange={(e) => setSubTopic(e.target.value)}
+              onChange={(e) => {
+                setSubTopic(e.target.value);
+                updateMqttField({ subTopic: e.target.value });
+              }}
               placeholder="sensors/#"
               className="flex-1 rounded-lg bg-surface-container-lowest border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
             />
@@ -248,20 +289,34 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
             <input
               type="text"
               value={pubTopic}
-              onChange={(e) => setPubTopic(e.target.value)}
+              onChange={(e) => {
+                setPubTopic(e.target.value);
+                updateMqttField({ pubTopic: e.target.value });
+              }}
               placeholder="Publish topic"
               className="flex-1 rounded-lg bg-surface-container-lowest border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
             />
             <select
               value={pubQos}
-              onChange={(e) => setPubQos(Number(e.target.value))}
+              onChange={(e) => {
+                const q = Number(e.target.value);
+                setPubQos(q);
+                updateMqttField({ pubQos: q });
+              }}
               className="rounded-lg bg-surface-container-lowest border border-outline-variant px-2 py-1 text-xs text-on-surface"
             >
               <option value={0}>QoS 0</option>
               <option value={1}>QoS 1</option>
             </select>
             <label className="flex items-center gap-1 text-[11px] text-on-surface-variant">
-              <input type="checkbox" checked={pubRetain} onChange={(e) => setPubRetain(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={pubRetain}
+                onChange={(e) => {
+                  setPubRetain(e.target.checked);
+                  updateMqttField({ pubRetain: e.target.checked });
+                }}
+              />
               Retain
             </label>
             <button
@@ -276,7 +331,10 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
           <textarea
             rows={2}
             value={pubPayload}
-            onChange={(e) => setPubPayload(e.target.value)}
+            onChange={(e) => {
+              setPubPayload(e.target.value);
+              updateMqttField({ pubPayload: e.target.value });
+            }}
             className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant p-2 text-xs font-mono text-on-surface"
           />
         </div>

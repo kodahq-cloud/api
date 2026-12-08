@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/reflection/grpc_reflection_v1"
@@ -72,7 +73,7 @@ func TestReflectAndInvokeLiveServer(t *testing.T) {
 
 	client := NewClient(nil)
 	// Query reflection directly using grpc_reflection_v1 as a smoke test on live server
-	conn, err := dialTarget(lis.Addr().String(), false, nil)
+	conn, err := dialTarget(lis.Addr().String(), false, tlsconfig.Options{})
 	if err != nil {
 		t.Fatalf("dialTarget: %v", err)
 	}

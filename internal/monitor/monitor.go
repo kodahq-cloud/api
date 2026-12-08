@@ -15,15 +15,20 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/kodahq-cloud/api/internal/authscheme"
+	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 )
 
 type MonitorRequestSpec struct {
-	ID      string            `json:"id"`
-	Name    string            `json:"name"`
-	Method  string            `json:"method"`
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers,omitempty"`
-	Body    string            `json:"body,omitempty"`
+	ID        string                 `json:"id"`
+	Name      string                 `json:"name"`
+	Method    string                 `json:"method"`
+	URL       string                 `json:"url"`
+	Headers   map[string]string      `json:"headers,omitempty"`
+	Body      string                 `json:"body,omitempty"`
+	VerifySSL *bool                  `json:"verify_ssl,omitempty"`
+	Auth      *domain.HttpAuthConfig `json:"auth,omitempty"`
 }
 
 type Monitor struct {
@@ -86,7 +91,7 @@ func NewManager(db DB, emit func(string, any)) *Manager {
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 			Transport: &http.Transport{
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+				TLSClientConfig: &tls.Config{InsecureSkipVerify: false},
 			},
 		},
 	}
@@ -339,7 +344,33 @@ func (m *Manager) executeMonitor(mon *Monitor) *MonitorRun {
 		for k, v := range spec.Headers {
 			httpReq.Header.Set(k, v)
 		}
-		resp, err := m.client.Do(httpReq)
+		if spec.Auth != nil {
+			rawBody := []byte(spec.Body)
+			switch strings.ToLower(spec.Auth.Type) {
+			case "awsv4":
+				if spec.Auth.AWSV4 != nil {
+					_ = authscheme.SignAWSSigV4(httpReq, rawBody, *spec.Auth.AWSV4, time.Now())
+				}
+			case "oauth1":
+				if spec.Auth.OAuth1 != nil {
+					_ = authscheme.SignOAuth1(httpReq, rawBody, *spec.Auth.OAuth1, time.Now(), "")
+				}
+			case "hawk":
+				if spec.Auth.Hawk != nil {
+					_ = authscheme.SignHawk(httpReq, rawBody, *spec.Auth.Hawk, time.Now(), "")
+				}
+			}
+		}
+		reqClient := m.client
+		if spec.VerifySSL != nil {
+			if tlsCfg, terr := tlsconfig.Build(tlsconfig.Options{VerifySSL: spec.VerifySSL}); terr == nil {
+				reqClient = &http.Client{
+					Timeout:   30 * time.Second,
+					Transport: &http.Transport{TLSClientConfig: tlsCfg},
+				}
+			}
+		}
+		resp, err := reqClient.Do(httpReq)
 		detail.TimeMs = time.Since(reqStart).Milliseconds()
 		if err != nil {
 			detail.Error = err.Error()

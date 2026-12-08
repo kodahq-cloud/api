@@ -46,8 +46,19 @@ func TestBuild_Defaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
+	if cfg.InsecureSkipVerify {
+		t.Fatal("expected InsecureSkipVerify=false by default when VerifySSL is nil")
+	}
+}
+
+func TestBuild_VerifySSLFalse(t *testing.T) {
+	v := false
+	cfg, err := Build(Options{VerifySSL: &v})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 	if !cfg.InsecureSkipVerify {
-		t.Fatal("expected InsecureSkipVerify=true by default when VerifySSL is nil")
+		t.Fatal("expected InsecureSkipVerify=true when VerifySSL=false")
 	}
 }
 

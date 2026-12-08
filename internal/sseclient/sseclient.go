@@ -3,7 +3,6 @@ package sseclient
 import (
 	"bufio"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 )
 
 // Emitter pushes SSE events to the frontend.
@@ -83,12 +83,18 @@ func (m *Manager) Connect(req domain.SseConnectRequest) error {
 		}
 	}
 
-	insecureSkipVerify := true
-	if req.VerifySSL != nil {
-		insecureSkipVerify = !*req.VerifySSL
+	tlsCfg, err := tlsconfig.Build(tlsconfig.Options{
+		VerifySSL:            req.VerifySSL,
+		CACertPEM:            req.CACertPEM,
+		ClientCertPEM:        req.ClientCertPEM,
+		ClientKeyPEM:         req.ClientKeyPEM,
+		ClientCertPassphrase: req.ClientCertPassphrase,
+	})
+	if err != nil {
+		return err
 	}
 	tr := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureSkipVerify},
+		TLSClientConfig: tlsCfg,
 	}
 	if strings.TrimSpace(req.ProxyURL) != "" {
 		if parsedProxy, err := url.Parse(strings.TrimSpace(req.ProxyURL)); err == nil {

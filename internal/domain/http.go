@@ -45,12 +45,16 @@ type HttpResponsePayload struct {
 
 // WsConnectRequest represents a WebSocket connection request from the UI.
 type WsConnectRequest struct {
-	ConnectionID string            `json:"connection_id"`
-	ProjectID    string            `json:"project_id,omitempty"`
-	URL          string            `json:"url"`
-	Headers      map[string]string `json:"headers,omitempty"`
-	Subprotocols []string          `json:"subprotocols,omitempty"`
-	VerifySSL    *bool             `json:"verify_ssl,omitempty"`
+	ConnectionID         string            `json:"connection_id"`
+	ProjectID            string            `json:"project_id,omitempty"`
+	URL                  string            `json:"url"`
+	Headers              map[string]string `json:"headers,omitempty"`
+	Subprotocols         []string          `json:"subprotocols,omitempty"`
+	VerifySSL            *bool             `json:"verify_ssl,omitempty"`
+	CACertPEM            string            `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string            `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string            `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string            `json:"client_cert_passphrase,omitempty"`
 }
 
 // WsEventPayload represents a WebSocket lifecycle or message event pushed to the UI.
@@ -86,10 +90,14 @@ type GrpcServiceInfo struct {
 
 // GrpcReflectRequest configures a gRPC server reflection call.
 type GrpcReflectRequest struct {
-	Target    string            `json:"target"`
-	UseTLS    bool              `json:"use_tls"`
-	VerifySSL *bool             `json:"verify_ssl,omitempty"`
-	Metadata  map[string]string `json:"metadata,omitempty"`
+	Target               string            `json:"target"`
+	UseTLS               bool              `json:"use_tls"`
+	VerifySSL            *bool             `json:"verify_ssl,omitempty"`
+	CACertPEM            string            `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string            `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string            `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string            `json:"client_cert_passphrase,omitempty"`
+	Metadata             map[string]string `json:"metadata,omitempty"`
 }
 
 // GrpcReflectResponse returns discovered gRPC services and methods.
@@ -99,18 +107,22 @@ type GrpcReflectResponse struct {
 
 // GrpcInvokeRequest configures a native gRPC invocation.
 type GrpcInvokeRequest struct {
-	RequestID    string            `json:"request_id,omitempty"`
-	ProjectID    string            `json:"project_id,omitempty"`
-	Target       string            `json:"target"`
-	Service      string            `json:"service"`
-	Method       string            `json:"method"`
-	FullMethod   string            `json:"full_method"`
-	Body         string            `json:"body"`
-	Metadata     map[string]string `json:"metadata,omitempty"`
-	UseTLS       bool              `json:"use_tls"`
-	VerifySSL    *bool             `json:"verify_ssl,omitempty"`
-	TimeoutMs    int               `json:"timeout_ms,omitempty"`
-	ProtoContent string            `json:"proto_content,omitempty"`
+	RequestID            string            `json:"request_id,omitempty"`
+	ProjectID            string            `json:"project_id,omitempty"`
+	Target               string            `json:"target"`
+	Service              string            `json:"service"`
+	Method               string            `json:"method"`
+	FullMethod           string            `json:"full_method"`
+	Body                 string            `json:"body"`
+	Metadata             map[string]string `json:"metadata,omitempty"`
+	UseTLS               bool              `json:"use_tls"`
+	VerifySSL            *bool             `json:"verify_ssl,omitempty"`
+	CACertPEM            string            `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string            `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string            `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string            `json:"client_cert_passphrase,omitempty"`
+	TimeoutMs            int               `json:"timeout_ms,omitempty"`
+	ProtoContent         string            `json:"proto_content,omitempty"`
 }
 
 // GrpcInvokeResponse returns the native gRPC response, status, headers, and trailers.
@@ -127,14 +139,18 @@ type GrpcInvokeResponse struct {
 
 // SseConnectRequest configures a Server-Sent Events (SSE) stream connection.
 type SseConnectRequest struct {
-	ConnectionID string            `json:"connection_id"`
-	ProjectID    string            `json:"project_id,omitempty"`
-	Method       string            `json:"method,omitempty"`
-	URL          string            `json:"url"`
-	Headers      map[string]string `json:"headers,omitempty"`
-	Body         string            `json:"body,omitempty"`
-	VerifySSL    *bool             `json:"verify_ssl,omitempty"`
-	ProxyURL     string            `json:"proxy_url,omitempty"`
+	ConnectionID         string            `json:"connection_id"`
+	ProjectID            string            `json:"project_id,omitempty"`
+	Method               string            `json:"method,omitempty"`
+	URL                  string            `json:"url"`
+	Headers              map[string]string `json:"headers,omitempty"`
+	Body                 string            `json:"body,omitempty"`
+	VerifySSL            *bool             `json:"verify_ssl,omitempty"`
+	CACertPEM            string            `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string            `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string            `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string            `json:"client_cert_passphrase,omitempty"`
+	ProxyURL             string            `json:"proxy_url,omitempty"`
 }
 
 // SseEventPayload represents a parsed SSE event or lifecycle notification.

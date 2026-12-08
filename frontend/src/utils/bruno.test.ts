@@ -5,6 +5,7 @@ import {
   isGitYamlCollection,
   parseGitYamlCollection,
   exportToGitYaml,
+  parseBrunoDirectoryFiles,
 } from './bruno';
 
 describe('Bruno & Git-friendly YAML import/export', () => {
@@ -71,5 +72,28 @@ body:json {
     expect(parsed.requests).toHaveLength(1);
     expect(parsed.requests[0].method).toBe('POST');
     expect(parsed.requests[0].bodyContent).toBe('{"amount": 1000}');
+  });
+
+  it('parses Bruno directory with bruno.json and nested .bru files', () => {
+    const res = parseBrunoDirectoryFiles(
+      [
+        { path: 'my-api/bruno.json', content: '{"name":"My Bruno API"}' },
+        {
+          path: 'my-api/users/list.bru',
+          content: 'meta {\n  name: List Users\n}\nget {\n  url: https://api.test/users\n}',
+        },
+        {
+          path: 'my-api/users/admin/create.bru',
+          content: 'meta {\n  name: Create Admin\n}\npost {\n  url: https://api.test/admins\n}',
+        },
+      ],
+      'proj-1'
+    );
+
+    expect(res.projectName).toBe('My Bruno API');
+    expect(res.folders).toHaveLength(2);
+    expect(res.requests).toHaveLength(2);
+    expect(res.requests[0].folderId).toBe(res.folders[0].id);
+    expect(res.requests[1].folderId).toBe(res.folders[1].id);
   });
 });

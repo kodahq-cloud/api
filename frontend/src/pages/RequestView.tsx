@@ -112,6 +112,8 @@ export const buildSaveRequestPayload = (req: ApiRequestItem, projectId?: string)
     ...(req.mockResponses && req.mockResponses.length > 0
       ? { mockResponses: normalizeMockResponses(req.mockResponses) }
       : {}),
+    ...(req.socketioConfig ? { socketioConfig: req.socketioConfig } : {}),
+    ...(req.mqttConfig ? { mqttConfig: req.mqttConfig } : {}),
   };
 
   return {

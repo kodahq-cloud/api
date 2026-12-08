@@ -29,12 +29,35 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
   showToast,
 }) => {
   const [status, setStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
-  const [namespace, setNamespace] = useState('/');
-  const [sioPath, setSioPath] = useState('/socket.io/');
-  const [authJson, setAuthJson] = useState('');
-  const [eventName, setEventName] = useState('message');
-  const [payloadJson, setPayloadJson] = useState('{"hello": "world"}');
+  const sioCfg = request.socketioConfig || {};
+  const [namespace, setNamespace] = useState(sioCfg.namespace ?? '/');
+  const [sioPath, setSioPath] = useState(sioCfg.path ?? '/socket.io/');
+  const [authJson, setAuthJson] = useState(sioCfg.authJson ?? '');
+  const [eventName, setEventName] = useState(sioCfg.eventName ?? 'message');
+  const [payloadJson, setPayloadJson] = useState(sioCfg.payloadJson ?? '{"hello": "world"}');
   const [messages, setMessages] = useState<SioMessage[]>([]);
+
+  useEffect(() => {
+    const cfg = request.socketioConfig || {};
+    setNamespace(cfg.namespace ?? '/');
+    setSioPath(cfg.path ?? '/socket.io/');
+    setAuthJson(cfg.authJson ?? '');
+    setEventName(cfg.eventName ?? 'message');
+    setPayloadJson(cfg.payloadJson ?? '{"hello": "world"}');
+  }, [request.id]);
+
+  const updateSioField = (patch: NonNullable<ApiRequestItem['socketioConfig']>) => {
+    onUpdateRequest({
+      socketioConfig: {
+        namespace,
+        path: sioPath,
+        authJson,
+        eventName,
+        payloadJson,
+        ...patch,
+      },
+    });
+  };
 
   const resolveEnv = (str: string) => {
     if (!activeEnvironment?.variables) return str;
@@ -160,21 +183,30 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
         <input
           type="text"
           value={namespace}
-          onChange={(e) => setNamespace(e.target.value)}
+          onChange={(e) => {
+            setNamespace(e.target.value);
+            updateSioField({ namespace: e.target.value });
+          }}
           placeholder="Namespace (/)"
           className="rounded-lg bg-surface-container border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
         />
         <input
           type="text"
           value={sioPath}
-          onChange={(e) => setSioPath(e.target.value)}
+          onChange={(e) => {
+            setSioPath(e.target.value);
+            updateSioField({ path: e.target.value });
+          }}
           placeholder="Path (/socket.io/)"
           className="rounded-lg bg-surface-container border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
         />
         <input
           type="text"
           value={authJson}
-          onChange={(e) => setAuthJson(e.target.value)}
+          onChange={(e) => {
+            setAuthJson(e.target.value);
+            updateSioField({ authJson: e.target.value });
+          }}
           placeholder='Auth JSON ({"token":"..."})'
           className="rounded-lg bg-surface-container border border-outline-variant px-2.5 py-1 text-xs font-mono text-on-surface"
         />
@@ -185,7 +217,10 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
           <input
             type="text"
             value={eventName}
-            onChange={(e) => setEventName(e.target.value)}
+            onChange={(e) => {
+              setEventName(e.target.value);
+              updateSioField({ eventName: e.target.value });
+            }}
             placeholder="Event name"
             className="w-48 rounded-lg bg-surface-container-lowest border border-outline-variant px-2.5 py-1.5 text-xs font-mono text-on-surface"
           />
@@ -201,7 +236,10 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
         <textarea
           rows={3}
           value={payloadJson}
-          onChange={(e) => setPayloadJson(e.target.value)}
+          onChange={(e) => {
+            setPayloadJson(e.target.value);
+            updateSioField({ payloadJson: e.target.value });
+          }}
           placeholder='{"message": "hello"}'
           className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant p-2 text-xs font-mono text-on-surface"
         />

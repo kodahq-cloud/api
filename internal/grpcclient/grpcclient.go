@@ -2,7 +2,6 @@ package grpcclient
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -64,7 +64,7 @@ func normalizeTarget(target string) (string, bool) {
 	return t, useTLS
 }
 
-func dialTarget(target string, useTLS bool, verifySSL *bool) (*grpc.ClientConn, error) {
+func dialTarget(target string, useTLS bool, tlsOpts tlsconfig.Options) (*grpc.ClientConn, error) {
 	cleanTarget, inferredTLS := normalizeTarget(target)
 	if cleanTarget == "" {
 		return nil, errors.New("gRPC target host:port is required")
@@ -75,11 +75,11 @@ func dialTarget(target string, useTLS bool, verifySSL *bool) (*grpc.ClientConn, 
 
 	var creds credentials.TransportCredentials
 	if useTLS {
-		insecureSkipVerify := true
-		if verifySSL != nil {
-			insecureSkipVerify = !*verifySSL
+		tlsCfg, err := tlsconfig.Build(tlsOpts)
+		if err != nil {
+			return nil, err
 		}
-		creds = credentials.NewTLS(&tls.Config{InsecureSkipVerify: insecureSkipVerify})
+		creds = credentials.NewTLS(tlsCfg)
 	} else {
 		creds = insecure.NewCredentials()
 	}
@@ -98,7 +98,13 @@ func (c *Client) ParseProto(protoContent string) (*domain.GrpcReflectResponse, e
 
 // ReflectServices queries a gRPC server's reflection service to discover services and methods.
 func (c *Client) ReflectServices(req domain.GrpcReflectRequest) (*domain.GrpcReflectResponse, error) {
-	conn, err := dialTarget(req.Target, req.UseTLS, req.VerifySSL)
+	conn, err := dialTarget(req.Target, req.UseTLS, tlsconfig.Options{
+		VerifySSL:            req.VerifySSL,
+		CACertPEM:            req.CACertPEM,
+		ClientCertPEM:        req.ClientCertPEM,
+		ClientKeyPEM:         req.ClientKeyPEM,
+		ClientCertPassphrase: req.ClientCertPassphrase,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +126,13 @@ func (c *Client) ReflectServices(req domain.GrpcReflectRequest) (*domain.GrpcRef
 // Invoke executes a unary or server-streaming gRPC call using either .proto content or server reflection.
 func (c *Client) Invoke(req domain.GrpcInvokeRequest) (*domain.GrpcInvokeResponse, error) {
 	startTime := time.Now()
-	conn, err := dialTarget(req.Target, req.UseTLS, req.VerifySSL)
+	conn, err := dialTarget(req.Target, req.UseTLS, tlsconfig.Options{
+		VerifySSL:            req.VerifySSL,
+		CACertPEM:            req.CACertPEM,
+		ClientCertPEM:        req.ClientCertPEM,
+		ClientKeyPEM:         req.ClientKeyPEM,
+		ClientCertPassphrase: req.ClientCertPassphrase,
+	})
 	if err != nil {
 		return &domain.GrpcInvokeResponse{
 			GrpcCode:   int(codes.Unavailable),

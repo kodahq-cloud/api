@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/kodahq-cloud/api/internal/domain"
@@ -65,5 +66,43 @@ func TestRunFlowAuthorizationCodePKCE(t *testing.T) {
 	}
 	if gotCodeVerifier == "" {
 		t.Fatal("expected code_verifier to be sent to token endpoint")
+	}
+}
+
+func TestRunFlow_RejectsUnsafeAuthURLScheme(t *testing.T) {
+	mgr := NewManager(func(rawURL string) error {
+		t.Fatalf("browser should not be opened for unsafe URL: %s", rawURL)
+		return nil
+	})
+	_, err := mgr.RunFlow(domain.OAuthFlowRequest{
+		GrantType: "authorization_code",
+		AuthURL:   "file:///etc/passwd",
+		ClientID:  "cid",
+	})
+	if err == nil {
+		t.Fatal("expected error for non-http(s) auth_url")
+	}
+}
+
+func TestRunFlow_RejectsMissingStateCallback(t *testing.T) {
+	mgr := NewManager(func(rawURL string) error {
+		u, err := url.Parse(rawURL)
+		if err != nil {
+			return err
+		}
+		redir := u.Query().Get("redirect_uri")
+		go func() {
+			_, _ = http.Get(redir + "?code=abc123")
+		}()
+		return nil
+	})
+	_, err := mgr.RunFlow(domain.OAuthFlowRequest{
+		GrantType: "authorization_code",
+		AuthURL:   "https://auth.example.com/authorize",
+		TokenURL:  "https://auth.example.com/token",
+		ClientID:  "cid",
+	})
+	if err == nil || !strings.Contains(err.Error(), "state mismatch") {
+		t.Fatalf("expected state mismatch error, got: %v", err)
 	}
 }

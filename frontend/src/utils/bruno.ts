@@ -339,3 +339,68 @@ export function exportToGitYaml(
 
   return lines.join('\n') + '\n';
 }
+
+export function parseBrunoDirectoryFiles(
+  files: { path: string; content: string }[],
+  projectId: string
+): {
+  projectName: string;
+  folders: ApiFolder[];
+  requests: ApiRequestItem[];
+} {
+  let projectName = 'Bruno Collection';
+  const brunoJson = files.find((f) => f.path.endsWith('/bruno.json') || f.path === 'bruno.json');
+  if (brunoJson) {
+    try {
+      const parsed = JSON.parse(brunoJson.content);
+      if (parsed?.name) projectName = String(parsed.name);
+    } catch {
+      // ignore malformed bruno.json
+    }
+  }
+
+  const folders: ApiFolder[] = [];
+  const folderByPath = new Map<string, string>();
+
+  const ensureFolder = (segments: string[]): string | undefined => {
+    if (segments.length === 0) return undefined;
+    let parentId: string | undefined = undefined;
+    let accum = '';
+    for (const seg of segments) {
+      accum = accum ? `${accum}/${seg}` : seg;
+      let id = folderByPath.get(accum);
+      if (!id) {
+        id = generateUUID();
+        folderByPath.set(accum, id);
+        folders.push({
+          id,
+          name: seg,
+          project_id: projectId,
+          parentId,
+          sort: folders.length,
+        });
+      }
+      parentId = id;
+    }
+    return parentId;
+  };
+
+  const requests: ApiRequestItem[] = [];
+  for (const file of files) {
+    if (!file.path.toLowerCase().endsWith('.bru')) continue;
+    if (!isBruContent(file.content)) continue;
+
+    const norm = file.path.replace(/\\/g, '/').replace(/^\/+/, '');
+    const parts = norm.split('/');
+    // Strip root directory name if all files share one (webkitRelativePath starts with root folder)
+    const dirSegments = parts.length > 2 ? parts.slice(1, -1) : parts.length === 2 ? [] : [];
+    const folderId = ensureFolder(dirSegments);
+    const req = parseBruRequest(file.content, projectId);
+    req.folderId = folderId;
+    req.folder_id = folderId;
+    req.sort = requests.length;
+    requests.push(req);
+  }
+
+  return { projectName, folders, requests };
+}

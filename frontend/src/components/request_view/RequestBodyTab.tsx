@@ -7,6 +7,7 @@ import { useI18n } from '../../utils/i18n';
 import { stripJsonComments } from '../../utils/jsonComments';
 import { GRAPHQL_INTROSPECTION_QUERY, parseGraphQLSchema, formatGraphQLQuery, ParsedGraphQLSchema } from '../../utils/graphql';
 import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 
 interface RequestBodyTabProps {
   body: BodyConfig;
@@ -108,6 +109,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
         url: resolvedUrl,
         headers: reqHeaders,
         body: JSON.stringify({ query: GRAPHQL_INTROSPECTION_QUERY }),
+        ...resolveTlsPayloadForUrl(resolvedUrl),
       };
 
       const res = await ExecuteHttpRequest(payload as any);

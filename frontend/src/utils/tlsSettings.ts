@@ -18,7 +18,7 @@ export interface TlsSettings {
 const TLS_SETTINGS_STORAGE_KEY = 'koda_tls_settings';
 
 export const DEFAULT_TLS_SETTINGS: TlsSettings = {
-  verifySSL: false,
+  verifySSL: true,
   caCertPem: '',
   clientCertificates: [],
 };
@@ -29,7 +29,7 @@ export function loadTlsSettings(): TlsSettings {
     if (!raw) return { ...DEFAULT_TLS_SETTINGS, clientCertificates: [] };
     const parsed = JSON.parse(raw);
     return {
-      verifySSL: typeof parsed.verifySSL === 'boolean' ? parsed.verifySSL : false,
+      verifySSL: typeof parsed.verifySSL === 'boolean' ? parsed.verifySSL : true,
       caCertPem: typeof parsed.caCertPem === 'string' ? parsed.caCertPem : '',
       clientCertificates: Array.isArray(parsed.clientCertificates) ? parsed.clientCertificates : [],
     };

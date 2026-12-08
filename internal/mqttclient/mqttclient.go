@@ -15,19 +15,25 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 )
 
 type Emitter func(event string, data any)
 
 type ConnectRequest struct {
-	ConnectionID string `json:"connection_id"`
-	BrokerURL    string `json:"broker_url"`
-	ClientID     string `json:"client_id,omitempty"`
-	Username     string `json:"username,omitempty"`
-	Password     string `json:"password,omitempty"`
-	KeepAliveSec int    `json:"keep_alive_sec,omitempty"`
-	CleanSession *bool  `json:"clean_session,omitempty"`
-	VerifySSL    *bool  `json:"verify_ssl,omitempty"`
+	ConnectionID         string `json:"connection_id"`
+	BrokerURL            string `json:"broker_url"`
+	ClientID             string `json:"client_id,omitempty"`
+	Username             string `json:"username,omitempty"`
+	Password             string `json:"password,omitempty"`
+	KeepAliveSec         int    `json:"keep_alive_sec,omitempty"`
+	CleanSession         *bool  `json:"clean_session,omitempty"`
+	VerifySSL            *bool  `json:"verify_ssl,omitempty"`
+	CACertPEM            string `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string `json:"client_cert_passphrase,omitempty"`
 }
 
 type EventPayload struct {
@@ -147,11 +153,17 @@ func (m *Manager) Connect(req ConnectRequest) error {
 	var conn net.Conn
 	dialer := &net.Dialer{Timeout: 10 * time.Second}
 	if scheme == "mqtts" || scheme == "ssl" || scheme == "tls" {
-		insecure := true
-		if req.VerifySSL != nil {
-			insecure = !*req.VerifySSL
+		tlsCfg, err := tlsconfig.Build(tlsconfig.Options{
+			VerifySSL:            req.VerifySSL,
+			CACertPEM:            req.CACertPEM,
+			ClientCertPEM:        req.ClientCertPEM,
+			ClientKeyPEM:         req.ClientKeyPEM,
+			ClientCertPassphrase: req.ClientCertPassphrase,
+		})
+		if err != nil {
+			return err
 		}
-		conn, err = tls.DialWithDialer(dialer, "tcp", host, &tls.Config{InsecureSkipVerify: insecure})
+		conn, err = tls.DialWithDialer(dialer, "tcp", host, tlsCfg)
 	} else {
 		conn, err = dialer.Dial("tcp", host)
 	}

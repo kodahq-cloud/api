@@ -20,7 +20,7 @@ type Options struct {
 
 // Build constructs a *tls.Config from the provided options.
 func Build(opts Options) (*tls.Config, error) {
-	insecureSkipVerify := true
+	insecureSkipVerify := false
 	if opts.VerifySSL != nil {
 		insecureSkipVerify = !*opts.VerifySSL
 	}

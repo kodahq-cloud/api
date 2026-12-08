@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
@@ -100,6 +101,11 @@ func (m *Manager) RunFlow(req domain.OAuthFlowRequest) (*domain.OAuthFlowRespons
 		_ = lis.Close()
 		return nil, fmt.Errorf("invalid auth_url: %w", err)
 	}
+	authScheme := strings.ToLower(parsedAuth.Scheme)
+	if (authScheme != "http" && authScheme != "https") || parsedAuth.Host == "" {
+		_ = lis.Close()
+		return nil, errors.New("auth_url must use http or https scheme with a valid host")
+	}
 	q := parsedAuth.Query()
 	if req.GrantType == "implicit" {
 		q.Set("response_type", "token")
@@ -134,7 +140,7 @@ func (m *Manager) RunFlow(req domain.OAuthFlowRequest) (*domain.OAuthFlowRespons
 		if errMsg := rq.Get("error"); errMsg != "" {
 			desc := rq.Get("error_description")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, "<html><body><h3>Authorization failed: %s</h3><p>%s</p></body></html>", errMsg, desc)
+			fmt.Fprintf(w, "<html><body><h3>Authorization failed: %s</h3><p>%s</p></body></html>", html.EscapeString(errMsg), html.EscapeString(desc))
 			select {
 			case resCh <- callbackResult{err: fmt.Errorf("oauth error: %s %s", errMsg, desc)}:
 			default:
@@ -165,7 +171,7 @@ fetch('/callback/fragment', {
 			http.Error(w, "Missing authorization code", http.StatusBadRequest)
 			return
 		}
-		if gotState := rq.Get("state"); gotState != "" && gotState != state {
+		if gotState := rq.Get("state"); gotState != state {
 			http.Error(w, "State mismatch", http.StatusBadRequest)
 			select {
 			case resCh <- callbackResult{err: errors.New("oauth state mismatch")}:
@@ -190,6 +196,14 @@ fetch('/callback/fragment', {
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if body.State != state {
+			http.Error(w, "State mismatch", http.StatusBadRequest)
+			select {
+			case resCh <- callbackResult{err: errors.New("oauth state mismatch")}:
+			default:
+			}
 			return
 		}
 		w.WriteHeader(http.StatusOK)

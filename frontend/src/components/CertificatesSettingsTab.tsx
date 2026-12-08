@@ -1,13 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   TlsSettings,
-  ClientCertificateEntry,
   loadTlsSettings,
   saveTlsSettings,
 } from '../utils/tlsSettings';
+import {
+  ListClientCertificates,
+  SaveClientCertificate,
+  ToggleClientCertificate,
+  DeleteClientCertificate,
+} from '../../bindings/github.com/kodahq-cloud/api/app';
+
+interface CertView {
+  id: string;
+  name: string;
+  host: string;
+  port?: string;
+  has_key: boolean;
+  has_passphrase: boolean;
+  enabled: boolean;
+}
 
 export const CertificatesSettingsTab: React.FC = () => {
   const [settings, setSettings] = useState<TlsSettings>(() => loadTlsSettings());
+  const [certs, setCerts] = useState<CertView[]>([]);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [newHost, setNewHost] = useState('');
@@ -18,9 +34,28 @@ export const CertificatesSettingsTab: React.FC = () => {
   const [newPassphrase, setNewPassphrase] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
 
+  const refreshCerts = async () => {
+    if (typeof ListClientCertificates !== 'function') return;
+    try {
+      const list = await ListClientCertificates();
+      setCerts((list || []).filter(Boolean) as CertView[]);
+    } catch {
+      // ignore in browser preview
+    }
+  };
+
+  useEffect(() => {
+    refreshCerts();
+    // Migrate any legacy plaintext certs out of localStorage
+    if (settings.clientCertificates.length > 0) {
+      saveTlsSettings({ ...settings, clientCertificates: [] });
+    }
+  }, []);
+
   const updateSettings = (next: TlsSettings) => {
-    setSettings(next);
-    saveTlsSettings(next);
+    const sanitized = { ...next, clientCertificates: [] };
+    setSettings(sanitized);
+    saveTlsSettings(sanitized);
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 1800);
   };
@@ -40,23 +75,23 @@ export const CertificatesSettingsTab: React.FC = () => {
     reader.readAsText(file);
   };
 
-  const handleAddCert = (e: React.FormEvent) => {
+  const handleAddCert = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newHost.trim() || !newCertPem.trim() || !newKeyPem.trim()) return;
-    const entry: ClientCertificateEntry = {
-      id: crypto.randomUUID ? crypto.randomUUID() : `cert-${Date.now()}`,
-      name: newName.trim() || newHost.trim(),
-      host: newHost.trim(),
-      port: newPort.trim() || undefined,
-      certPem: newCertPem.trim(),
-      keyPem: newKeyPem.trim(),
-      passphrase: newPassphrase || undefined,
-      enabled: true,
-    };
-    updateSettings({
-      ...settings,
-      clientCertificates: [...settings.clientCertificates, entry],
-    });
+    if (typeof SaveClientCertificate === 'function') {
+      await SaveClientCertificate({
+        name: newName.trim() || newHost.trim(),
+        host: newHost.trim(),
+        port: newPort.trim(),
+        cert_pem: newCertPem.trim(),
+        key_pem: newKeyPem.trim(),
+        passphrase: newPassphrase,
+        enabled: true,
+      });
+      await refreshCerts();
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 1800);
+    }
     setNewHost('');
     setNewPort('');
     setNewName('');
@@ -66,20 +101,18 @@ export const CertificatesSettingsTab: React.FC = () => {
     setShowAddForm(false);
   };
 
-  const toggleCert = (id: string) => {
-    updateSettings({
-      ...settings,
-      clientCertificates: settings.clientCertificates.map((c) =>
-        c.id === id ? { ...c, enabled: !c.enabled } : c
-      ),
-    });
+  const toggleCert = async (id: string) => {
+    if (typeof ToggleClientCertificate === 'function') {
+      await ToggleClientCertificate(id);
+      await refreshCerts();
+    }
   };
 
-  const deleteCert = (id: string) => {
-    updateSettings({
-      ...settings,
-      clientCertificates: settings.clientCertificates.filter((c) => c.id !== id),
-    });
+  const deleteCert = async (id: string) => {
+    if (typeof DeleteClientCertificate === 'function') {
+      await DeleteClientCertificate(id);
+      await refreshCerts();
+    }
   };
 
   return (
@@ -90,7 +123,7 @@ export const CertificatesSettingsTab: React.FC = () => {
             SSL / TLS & Client Certificates (mTLS)
           </h3>
           <p className="text-xs text-on-surface-variant mt-0.5">
-            Configure certificate verification, custom CA trust stores, and per-host mTLS client certificates.
+            Configure certificate verification, custom CA trust stores, and encrypted per-host mTLS client certificates.
           </p>
         </div>
         {savedNotice && (
@@ -107,7 +140,7 @@ export const CertificatesSettingsTab: React.FC = () => {
             Verify SSL Certificates
           </div>
           <div className="text-xs text-on-surface-variant mt-0.5">
-            Enforce strict TLS certificate chain & hostname verification for HTTPS requests.
+            Enforce strict TLS certificate chain & hostname verification for HTTPS requests (recommended).
           </div>
         </div>
         <button
@@ -161,7 +194,7 @@ export const CertificatesSettingsTab: React.FC = () => {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-sm font-medium text-on-surface">mTLS Client Certificates</div>
+            <div className="text-sm font-medium text-on-surface">mTLS Client Certificates (Encrypted at Rest)</div>
             <div className="text-xs text-on-surface-variant">
               Automatically attach client certificate & private key when requesting matching hosts (supports wildcards like <code className="text-primary">*.internal.local</code>).
             </div>
@@ -294,13 +327,13 @@ export const CertificatesSettingsTab: React.FC = () => {
           </form>
         )}
 
-        {settings.clientCertificates.length === 0 ? (
+        {certs.length === 0 ? (
           <div className="p-6 text-center rounded-xl border border-dashed border-outline-variant/40 text-xs text-on-surface-variant">
             No mTLS client certificates configured yet.
           </div>
         ) : (
           <div className="space-y-2">
-            {settings.clientCertificates.map((cert) => (
+            {certs.map((cert) => (
               <div
                 key={cert.id}
                 className="p-3 rounded-xl bg-surface-container border border-outline-variant/40 flex items-center justify-between gap-3"
@@ -313,6 +346,9 @@ export const CertificatesSettingsTab: React.FC = () => {
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
                       {cert.host}
                       {cert.port ? `:${cert.port}` : ''}
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400">
+                      Encrypted
                     </span>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ApiFolder, ApiRequestItem, Environment } from '../../types/request';
 import { parseAnyCollection } from '../../utils/postman';
+import { parseBrunoDirectoryFiles } from '../../utils/bruno';
 import {
   resolveImportTargets,
   applyConflictResolutions,
@@ -41,6 +42,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
 }) => {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -91,6 +93,36 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     processFile(file);
+  };
+
+  const handleFolderChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+    setError(null);
+    setFileName(`${fileList.length} files (Bruno Folder)`);
+    try {
+      const entries: { path: string; content: string }[] = [];
+      for (const file of Array.from(fileList)) {
+        const rel = (file as any).webkitRelativePath || file.name;
+        if (rel.toLowerCase().endsWith('.bru') || rel.endsWith('bruno.json')) {
+          entries.push({ path: rel, content: await file.text() });
+        }
+      }
+      const res = parseBrunoDirectoryFiles(entries, activeProjectId);
+      if (res.requests.length === 0) {
+        throw new Error('No valid .bru requests found in the selected directory.');
+      }
+      setPreview({
+        format: 'bruno',
+        collectionName: res.projectName,
+        folders: res.folders,
+        requests: res.requests,
+        environments: [],
+      });
+    } catch (err: any) {
+      setError(err?.message || 'Failed to parse Bruno directory');
+      setPreview(null);
+    }
   };
 
   const processFile = (file: File) => {
@@ -297,8 +329,24 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               {fileName ? fileName : 'Click to upload or drag & drop collection/spec file'}
             </p>
             <p className="text-[11px] text-on-surface-variant mt-1">
-              Supports Postman (v2.0, v2.1), OpenAPI 3.x / Swagger 2.0 (JSON/YAML), and Koda API (.koda.json)
+              Supports Postman, OpenAPI/Swagger, HAR, Insomnia, Bruno (.bru / folder), Git YAML, and Koda API (.koda.json)
             </p>
+            <div className="mt-3 flex justify-center" onClick={(e) => e.stopPropagation()}>
+              <input
+                type="file"
+                ref={folderInputRef}
+                onChange={handleFolderChange}
+                {...({ webkitdirectory: '', directory: '' } as any)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => folderInputRef.current?.click()}
+                className="px-3 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant cursor-pointer"
+              >
+                Import Bruno Folder (.bru)
+              </button>
+            </div>
           </div>
 
           {/* Import Destination Selection */}

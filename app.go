@@ -51,6 +51,7 @@ type App struct {
 	monitorManager *monitor.Manager
 	sioManager     *socketioclient.Manager
 	mqttManager    *mqttclient.Manager
+	certStore      *tlsconfig.CertStore
 }
 
 // NewApp creates a new App application struct
@@ -66,6 +67,7 @@ func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *w
 	a.monitorManager = monitor.NewManager(db, a.emitFrontendEvent)
 	a.sioManager = socketioclient.NewManager(a.emitFrontendEvent)
 	a.mqttManager = mqttclient.NewManager(a.emitFrontendEvent)
+	a.certStore, _ = tlsconfig.NewCertStore("")
 	a.oauthManager = oauthclient.NewManager(func(rawURL string) error {
 		if a.wailsApp != nil && a.wailsApp.Browser != nil {
 			return a.wailsApp.Browser.OpenURL(rawURL)
@@ -678,12 +680,23 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 		}
 	}
 
+	clientCertPEM := req.ClientCertPEM
+	clientKeyPEM := req.ClientKeyPEM
+	clientCertPass := req.ClientCertPassphrase
+	if clientCertPEM == "" && a.certStore != nil {
+		if c, k, p, ok := a.certStore.MatchForURL(req.URL); ok {
+			clientCertPEM = c
+			clientKeyPEM = k
+			clientCertPass = p
+		}
+	}
+
 	tlsCfg, err := tlsconfig.Build(tlsconfig.Options{
 		VerifySSL:            req.VerifySSL,
 		CACertPEM:            req.CACertPEM,
-		ClientCertPEM:        req.ClientCertPEM,
-		ClientKeyPEM:         req.ClientKeyPEM,
-		ClientCertPassphrase: req.ClientCertPassphrase,
+		ClientCertPEM:        clientCertPEM,
+		ClientKeyPEM:         clientKeyPEM,
+		ClientCertPassphrase: clientCertPass,
 	})
 	if err != nil {
 		return &domain.HttpResponsePayload{
@@ -760,9 +773,14 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 	}
 	defer resp.Body.Close()
 
-	bodyBytes, err := io.ReadAll(resp.Body)
+	const maxResponseBodyBytes = 50 * 1024 * 1024 // 50 MB safety cap to prevent OOM
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBodyBytes+1))
+	truncated := false
 	if err != nil {
 		bodyBytes = []byte(fmt.Sprintf("Failed to read response body: %v", err))
+	} else if len(bodyBytes) > maxResponseBodyBytes {
+		bodyBytes = bodyBytes[:maxResponseBodyBytes]
+		truncated = true
 	}
 
 	resHeaders := make(map[string]string)
@@ -772,6 +790,9 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 		} else {
 			resHeaders[k] = strings.Join(vals, ", ")
 		}
+	}
+	if truncated {
+		resHeaders["X-Koda-Truncated"] = "true"
 	}
 
 	resCookies := make(map[string]string)
@@ -882,6 +903,16 @@ func (a *App) GetMockServerStatus() (map[string]interface{}, error) {
 	}, nil
 }
 
+// resolveMTLSForURL fills client certificate fields from CertStore if not already provided.
+func (a *App) resolveMTLSForURL(rawURL string, certPEM, keyPEM, pass string) (string, string, string) {
+	if certPEM == "" && a.certStore != nil {
+		if c, k, p, ok := a.certStore.MatchForURL(rawURL); ok {
+			return c, k, p
+		}
+	}
+	return certPEM, keyPEM, pass
+}
+
 // ConnectWebSocket opens a native Go WebSocket connection supporting custom headers and subprotocols.
 func (a *App) ConnectWebSocket(req domain.WsConnectRequest) error {
 	if req.ProjectID != "" {
@@ -889,6 +920,7 @@ func (a *App) ConnectWebSocket(req domain.WsConnectRequest) error {
 			return err
 		}
 	}
+	req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase = a.resolveMTLSForURL(req.URL, req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase)
 	return a.wsManager.Connect(req)
 }
 
@@ -904,6 +936,7 @@ func (a *App) DisconnectWebSocket(connectionID string) error {
 
 // ReflectGrpcServices discovers gRPC services and methods via server reflection.
 func (a *App) ReflectGrpcServices(req domain.GrpcReflectRequest) (*domain.GrpcReflectResponse, error) {
+	req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase = a.resolveMTLSForURL("https://"+strings.TrimPrefix(strings.TrimPrefix(req.Target, "grpcs://"), "grpc://"), req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase)
 	return a.grpcClient.ReflectServices(req)
 }
 
@@ -919,6 +952,7 @@ func (a *App) InvokeGrpc(req domain.GrpcInvokeRequest) (*domain.GrpcInvokeRespon
 			return nil, err
 		}
 	}
+	req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase = a.resolveMTLSForURL("https://"+strings.TrimPrefix(strings.TrimPrefix(req.Target, "grpcs://"), "grpc://"), req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase)
 	return a.grpcClient.Invoke(req)
 }
 
@@ -929,6 +963,7 @@ func (a *App) ConnectSSE(req domain.SseConnectRequest) error {
 			return err
 		}
 	}
+	req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase = a.resolveMTLSForURL(req.URL, req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase)
 	return a.sseManager.Connect(req)
 }
 
@@ -976,6 +1011,7 @@ func (a *App) RunMonitorNow(monitorID string) (*monitor.MonitorRun, error) {
 
 // ConnectSocketIO connects to a Socket.IO v4 server over WebSocket.
 func (a *App) ConnectSocketIO(req socketioclient.ConnectRequest) error {
+	req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase = a.resolveMTLSForURL(req.URL, req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase)
 	return a.sioManager.Connect(req)
 }
 
@@ -991,6 +1027,7 @@ func (a *App) DisconnectSocketIO(connectionID string) error {
 
 // ConnectMQTT connects to an MQTT 3.1.1 broker over TCP/TLS.
 func (a *App) ConnectMQTT(req mqttclient.ConnectRequest) error {
+	req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase = a.resolveMTLSForURL(req.BrokerURL, req.ClientCertPEM, req.ClientKeyPEM, req.ClientCertPassphrase)
 	return a.mqttManager.Connect(req)
 }
 
@@ -1012,4 +1049,40 @@ func (a *App) PublishMQTT(connectionID, topic, payload string, qos int, retain b
 // DisconnectMQTT disconnects from an MQTT broker.
 func (a *App) DisconnectMQTT(connectionID string) error {
 	return a.mqttManager.Disconnect(connectionID)
+}
+
+// ListClientCertificates returns mTLS client certificates without exposing secret key/passphrase material.
+func (a *App) ListClientCertificates() []tlsconfig.ClientCertificateView {
+	if a.certStore == nil {
+		return []tlsconfig.ClientCertificateView{}
+	}
+	return a.certStore.List()
+}
+
+// SaveClientCertificate encrypts and stores an mTLS client certificate and private key at rest.
+func (a *App) SaveClientCertificate(input tlsconfig.ClientCertificateInput) (*tlsconfig.ClientCertificateView, error) {
+	if a.certStore == nil {
+		var err error
+		a.certStore, err = tlsconfig.NewCertStore("")
+		if err != nil {
+			return nil, err
+		}
+	}
+	return a.certStore.Save(input)
+}
+
+// ToggleClientCertificate enables or disables an mTLS client certificate by ID.
+func (a *App) ToggleClientCertificate(id string) error {
+	if a.certStore == nil {
+		return nil
+	}
+	return a.certStore.Toggle(id)
+}
+
+// DeleteClientCertificate removes an mTLS client certificate by ID.
+func (a *App) DeleteClientCertificate(id string) error {
+	if a.certStore == nil {
+		return nil
+	}
+	return a.certStore.Delete(id)
 }

@@ -2,7 +2,6 @@ package wsclient
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 )
 
 // Emitter pushes WebSocket events to the frontend.
@@ -65,13 +65,19 @@ func (m *Manager) Connect(req domain.WsConnectRequest) error {
 		}
 	}
 
-	insecureSkipVerify := true
-	if req.VerifySSL != nil {
-		insecureSkipVerify = !*req.VerifySSL
+	tlsCfg, err := tlsconfig.Build(tlsconfig.Options{
+		VerifySSL:            req.VerifySSL,
+		CACertPEM:            req.CACertPEM,
+		ClientCertPEM:        req.ClientCertPEM,
+		ClientKeyPEM:         req.ClientKeyPEM,
+		ClientCertPassphrase: req.ClientCertPassphrase,
+	})
+	if err != nil {
+		return err
 	}
 	httpClient := &http.Client{
 		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureSkipVerify},
+			TLSClientConfig: tlsCfg,
 		},
 	}
 
