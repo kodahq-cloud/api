@@ -479,13 +479,19 @@ function inferJsonSchema(val: any): any {
   }
 }
 
+export interface OpenApiExportOptions {
+  version?: string;
+  serverUrl?: string;
+}
+
 /**
  * Exports a Koda API project (folders + requests) as an OpenAPI 3.0.3 specification object.
  */
 export function exportToOpenApi(
   projectName: string,
   folders: ApiFolder[],
-  requests: ApiRequestItem[]
+  requests: ApiRequestItem[],
+  options?: OpenApiExportOptions
 ): Record<string, any> {
   const folderMap = new Map<string, string>();
   for (const f of folders) {
@@ -493,6 +499,9 @@ export function exportToOpenApi(
   }
 
   const serversSet = new Set<string>();
+  if (options?.serverUrl?.trim()) {
+    serversSet.add(options.serverUrl.trim());
+  }
   const paths: Record<string, Record<string, any>> = {};
   const tagsSet = new Set<string>();
 
@@ -674,7 +683,7 @@ export function exportToOpenApi(
     openapi: '3.0.3',
     info: {
       title: projectName || 'Koda API Collection',
-      version: '1.0.0',
+      version: options?.version?.trim() || '1.0.0',
     },
     servers,
     paths,

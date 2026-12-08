@@ -240,6 +240,49 @@ export function parseKodaCollection(
 }
 
 /**
+ * Parse a standalone Postman Environment JSON (v2.1) into a Koda Environment.
+ */
+export function parsePostmanEnvironment(
+  jsonContent: string | object,
+  projectId: string
+): {
+  projectName: string;
+  folders: ApiFolder[];
+  requests: ApiRequestItem[];
+  environment: Environment;
+  environments: Environment[];
+} {
+  const data = typeof jsonContent === 'string' ? JSON.parse(jsonContent) : jsonContent;
+  const envName = data?.name || 'Imported Environment';
+  const variables = Array.isArray(data?.values)
+    ? data.values
+        .filter((v: any) => v && typeof v.key === 'string' && v.key.trim() !== '')
+        .map((v: any) => ({
+          id: generateUUID(),
+          key: v.key,
+          value: v.value !== undefined && v.value !== null ? String(v.value) : '',
+          enabled: v.enabled !== false,
+        }))
+    : [];
+
+  const environment: Environment = {
+    id: generateUUID(),
+    name: envName,
+    color: '#00d85e',
+    project_id: projectId,
+    variables,
+  };
+
+  return {
+    projectName: envName,
+    folders: [],
+    requests: [],
+    environment,
+    environments: [environment],
+  };
+}
+
+/**
  * Universal collection parser for Postman (v2.0, v2.1), Koda API (.koda.json), and OpenAPI 3.x / Swagger 2.0
  */
 export function parseAnyCollection(
@@ -281,6 +324,15 @@ export function parseAnyCollection(
       format: 'koda',
       ...result,
       environment: result.environments[0],
+    };
+  }
+
+  // Check if Postman Environment format
+  if (data._postman_variable_scope === 'environment' && Array.isArray(data.values)) {
+    const result = parsePostmanEnvironment(data, projectId);
+    return {
+      format: 'postman',
+      ...result,
     };
   }
 
@@ -880,6 +932,44 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
     bodyContent,
     body: bodyConfig,
     sort: 0,
+  };
+}
+
+/**
+ * Postman Environment v2.1 schema
+ */
+export interface PostmanEnvironmentValue {
+  key: string;
+  value: string;
+  type: 'default' | 'secret';
+  enabled: boolean;
+}
+
+export interface PostmanEnvironment {
+  id: string;
+  name: string;
+  values: PostmanEnvironmentValue[];
+  _postman_variable_scope: 'environment';
+  _postman_exported_at: string;
+  _postman_exported_using: string;
+}
+
+/**
+ * Exports a Koda Environment as a Postman Environment JSON object.
+ */
+export function exportToPostmanEnvironment(env: Environment): PostmanEnvironment {
+  return {
+    id: env.id || generateUUID(),
+    name: env.name || 'Koda Environment',
+    values: (env.variables || []).map((v) => ({
+      key: v.key,
+      value: v.value,
+      type: 'default',
+      enabled: v.enabled !== false,
+    })),
+    _postman_variable_scope: 'environment',
+    _postman_exported_at: new Date().toISOString(),
+    _postman_exported_using: 'Koda API',
   };
 }
 
