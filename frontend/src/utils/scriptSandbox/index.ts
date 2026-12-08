@@ -46,6 +46,9 @@ export interface SandboxRunOptions {
 export interface SandboxState {
   envVars: Array<{ id?: string; key: string; value: string; enabled?: boolean }>;
   hasUpdatedEnv: boolean;
+  globals?: Record<string, string>;
+  collectionVars?: Record<string, string>;
+  nextRequest?: string | null;
   request?: { url: string; body: string; headers: Record<string, string> };
 }
 

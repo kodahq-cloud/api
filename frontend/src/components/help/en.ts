@@ -142,9 +142,9 @@ export const en: HelpLocaleFactory = (mod) => ({
         'Equality: .to.equal(x), .to.eql(x) (deep equal)',
         'Numbers: .to.be.above(n) / below(n) / at.least(n) / at.most(n)',
         'Types: .to.be.a("string") / an("array"), .to.be.true / false / null / undefined / empty',
-        'Content: .to.include(x), .to.match(/regex/), .to.have.property(name, value?), .to.have.lengthOf(n)',
+        'Content: .to.include(x), .to.match(/regex/), .to.have.property(name, value?), .to.have.nested.property("a.b", value?), .to.have.keys(...), .to.have.lengthOf(n)',
+        'Extra: .to.be.ok, .to.be.oneOf([...]), .to.matchSchema(jsonSchema)',
         'Response shortcuts: ka.expect(ka.response).to.have.status(200) / header(name, value?)',
-        'Not supported yet: deep/nested property paths, oneOf, keys, to.be.ok, JSON schema validation.',
       ],
     },
     'script-sendrequest': {
@@ -170,7 +170,8 @@ export const en: HelpLocaleFactory = (mod) => ({
         'ka.crypto.base64Encode(text) / base64Decode(text)',
         'CryptoJS.SHA256 / HmacSHA256 / MD5 (call .toString()), CryptoJS.enc.Base64.stringify / parse',
         'Scripts use the ka. prefix only. Postman scripts (pm.) are converted to ka. on import, and back to pm. when exporting to Postman.',
-        'Not available: require() / external libraries, globals and collection variables, setNextRequest, ka.response.cookies.',
+        'ka.globals & ka.collectionVariables (get/set/has/unset/clear/toObject), ka.response.cookies (get/has/toObject), and ka.execution.setNextRequest(name) are supported.',
+        'Not available: require() / external libraries.',
       ],
     },
     'mock-setup': {

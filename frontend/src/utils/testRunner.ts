@@ -11,6 +11,7 @@ export interface TestResultItem {
 export interface TestExecutionOutput {
   results: TestResultItem[];
   updatedVariables?: KeyValuePair[];
+  nextRequest?: string | null;
   logs: string[];
   passedCount: number;
   totalCount: number;
@@ -360,6 +361,28 @@ function cloneEnvVars(activeEnvironment: Environment | null): KeyValuePair[] {
   return activeEnvironment?.variables ? JSON.parse(JSON.stringify(activeEnvironment.variables)) : [];
 }
 
+const memoryVarStore: Record<string, Record<string, string>> = {};
+
+function readScopedVars(scopeKey: string): Record<string, string> {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(scopeKey);
+      if (raw) return JSON.parse(raw);
+    }
+  } catch {}
+  return { ...(memoryVarStore[scopeKey] || {}) };
+}
+
+function writeScopedVars(scopeKey: string, vars?: Record<string, string>): void {
+  if (!vars) return;
+  memoryVarStore[scopeKey] = { ...vars };
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(scopeKey, JSON.stringify(vars));
+    }
+  } catch {}
+}
+
 // ==========================================
 // Pre-Request (Pre-test) Script Execution Engine
 // ==========================================
@@ -383,6 +406,8 @@ export async function runPreRequestScript(
     input: {
       mode: 'pre',
       envVars: cloneEnvVars(activeEnvironment),
+      globals: readScopedVars('koda:globals'),
+      collectionVars: readScopedVars(`koda:collectionVars:${activeEnvironment?.project_id || 'default'}`),
       request: {
         url: requestContext.url,
         method: requestContext.method,
@@ -395,6 +420,8 @@ export async function runPreRequestScript(
     crypto: runCrypto,
     sendRequest: options?.sendRequest,
   });
+  writeScopedVars('koda:globals', out.state?.globals);
+  writeScopedVars(`koda:collectionVars:${activeEnvironment?.project_id || 'default'}`, out.state?.collectionVars);
   const logs = out.logs;
   let executionError: string | undefined;
   if (out.error) {
@@ -436,6 +463,8 @@ export async function runTestScript(
     input: {
       mode: 'test',
       envVars: cloneEnvVars(activeEnvironment),
+      globals: readScopedVars('koda:globals'),
+      collectionVars: readScopedVars(`koda:collectionVars:${activeEnvironment?.project_id || 'default'}`),
       response: {
         status: response.status,
         statusText: response.statusText || 'OK',
@@ -450,6 +479,8 @@ export async function runTestScript(
     crypto: runCrypto,
     sendRequest: options?.sendRequest,
   });
+  writeScopedVars('koda:globals', out.state?.globals);
+  writeScopedVars(`koda:collectionVars:${activeEnvironment?.project_id || 'default'}`, out.state?.collectionVars);
   const results: TestResultItem[] = out.results;
   if (out.error) {
     results.push({
@@ -462,6 +493,7 @@ export async function runTestScript(
   return {
     results,
     updatedVariables: out.state?.hasUpdatedEnv ? (out.state.envVars as KeyValuePair[]) : undefined,
+    nextRequest: out.state?.nextRequest,
     logs: out.logs,
     passedCount,
     totalCount: results.length,

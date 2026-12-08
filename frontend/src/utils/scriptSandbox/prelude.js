@@ -11,6 +11,9 @@
   var pending = [];
   var envVars = input.envVars || [];
   var hasUpdatedEnv = false;
+  var globalVars = Object.assign({}, input.globals || {});
+  var collectionVars = Object.assign({}, input.collectionVars || {});
+  var nextRequest = undefined;
 
   function stringify(v) {
     if (typeof v === 'string') return v;
@@ -73,12 +76,46 @@
   // ---------- state sync ----------
   var request = null;
   function syncState() {
-    var state = { envVars: envVars, hasUpdatedEnv: hasUpdatedEnv };
+    var state = {
+      envVars: envVars,
+      hasUpdatedEnv: hasUpdatedEnv,
+      globals: globalVars,
+      collectionVars: collectionVars,
+    };
+    if (nextRequest !== undefined) state.nextRequest = nextRequest;
     if (request) {
       state.request = { url: String(request.url), body: String(request.body), headers: request.__headers };
     }
     host.state(JSON.stringify(state));
   }
+
+  function makeMapVarManager(store, label) {
+    return {
+      get: function (key) { return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : ''; },
+      set: function (key, value) {
+        var strVal = typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value == null ? '' : value);
+        store[key] = strVal;
+        log('[' + label + '.set] ' + key + ' = "' + strVal + '"');
+        syncState();
+      },
+      has: function (key) { return Object.prototype.hasOwnProperty.call(store, key); },
+      unset: function (key) {
+        if (Object.prototype.hasOwnProperty.call(store, key)) {
+          delete store[key];
+          log('[' + label + '.unset] ' + key);
+          syncState();
+        }
+      },
+      clear: function () {
+        for (var k in store) if (Object.prototype.hasOwnProperty.call(store, k)) delete store[k];
+        log('[' + label + '.clear] cleared all variables');
+        syncState();
+      },
+      toObject: function () { return Object.assign({}, store); },
+    };
+  }
+  var globalsManager = makeMapVarManager(globalVars, 'globals');
+  var collectionManager = makeMapVarManager(collectionVars, 'collectionVariables');
 
   // ---------- environment ----------
   function findVar(key) {
@@ -203,7 +240,7 @@
 
   // ---------- expect ----------
   function createExpect(actual) {
-    var flags = { not: false };
+    var flags = { not: false, nested: false };
     function check(match, message) {
       var passed = flags.not ? !match : match;
       if (!passed) throw new Error(message);
@@ -222,6 +259,7 @@
     }
     var assert = {
       get not() { flags.not = !flags.not; return assert; },
+      get nested() { flags.nested = true; return assert; },
       get to() { return assert; },
       get be() { return assert; },
       get been() { return assert; },
@@ -251,10 +289,72 @@
         return check(t === String(type).toLowerCase(), 'expected ' + desc() + ' ' + notText() + 'to be a ' + type + ' (was ' + t + ')');
       },
       an: function (type) { return assert.a(type); },
+      get ok() { return propAssertion(Boolean(actual), 'expected ' + desc() + ' ' + notText() + 'to be truthy'); },
       get true() { return propAssertion(actual === true, 'expected ' + desc() + ' ' + notText() + 'to be true'); },
       get false() { return propAssertion(actual === false, 'expected ' + desc() + ' ' + notText() + 'to be false'); },
       get null() { return propAssertion(actual === null, 'expected ' + desc() + ' ' + notText() + 'to be null'); },
       get undefined() { return propAssertion(actual === undefined, 'expected ' + desc() + ' ' + notText() + 'to be undefined'); },
+      oneOf: function (list) {
+        var found = Array.isArray(list) && list.indexOf(actual) !== -1;
+        return check(found, 'expected ' + desc() + ' ' + notText() + 'to be one of ' + stringify(list));
+      },
+      keys: function () {
+        var expectedKeys = arguments.length === 1 && Array.isArray(arguments[0])
+          ? arguments[0]
+          : Array.prototype.slice.call(arguments);
+        var actualKeys = actual && typeof actual === 'object' ? Object.keys(actual) : [];
+        var allPresent = expectedKeys.every(function (k) { return actualKeys.indexOf(String(k)) !== -1; });
+        return check(allPresent, 'expected ' + desc() + ' ' + notText() + 'to have keys ' + stringify(expectedKeys));
+      },
+      matchSchema: function (schema) {
+        function validate(val, sch, path) {
+          if (!sch || typeof sch !== 'object') return null;
+          if (sch.type) {
+            var actualType = Array.isArray(val) ? 'array' : val === null ? 'null' : typeof val;
+            var expectedTypes = Array.isArray(sch.type) ? sch.type : [sch.type];
+            var typeOk = expectedTypes.some(function (et) {
+              if (et === 'integer') return typeof val === 'number' && Math.floor(val) === val;
+              return actualType === et;
+            });
+            if (!typeOk) return path + ' expected type ' + stringify(sch.type) + ' but got ' + actualType;
+          }
+          if (Array.isArray(sch.enum) && sch.enum.indexOf(val) === -1) {
+            return path + ' expected to be one of ' + stringify(sch.enum);
+          }
+          if (typeof val === 'number') {
+            if (sch.minimum !== undefined && val < sch.minimum) return path + ' must be >= ' + sch.minimum;
+            if (sch.maximum !== undefined && val > sch.maximum) return path + ' must be <= ' + sch.maximum;
+          }
+          if (typeof val === 'string') {
+            if (sch.minLength !== undefined && val.length < sch.minLength) return path + ' length must be >= ' + sch.minLength;
+            if (sch.maxLength !== undefined && val.length > sch.maxLength) return path + ' length must be <= ' + sch.maxLength;
+          }
+          if (Array.isArray(val) && sch.items) {
+            for (var i = 0; i < val.length; i++) {
+              var itemErr = validate(val[i], sch.items, path + '[' + i + ']');
+              if (itemErr) return itemErr;
+            }
+          }
+          if (val && typeof val === 'object' && !Array.isArray(val)) {
+            if (Array.isArray(sch.required)) {
+              for (var r = 0; r < sch.required.length; r++) {
+                if (!(sch.required[r] in val)) return path + ' missing required property "' + sch.required[r] + '"';
+              }
+            }
+            if (sch.properties && typeof sch.properties === 'object') {
+              for (var pk in sch.properties) {
+                if (pk in val) {
+                  var propErr = validate(val[pk], sch.properties[pk], path + '.' + pk);
+                  if (propErr) return propErr;
+                }
+              }
+            }
+          }
+          return null;
+        }
+        var err = validate(actual, schema, 'value');
+        return check(err === null, err || ('expected ' + desc() + ' ' + notText() + 'to match JSON schema'));
+      },
       get empty() {
         var isEmpty =
           actual === null ||
@@ -272,15 +372,33 @@
         return check(m, 'expected ' + desc() + ' ' + notText() + 'to include ' + stringify(e));
       },
       property: function (name, expected) {
-        var has = actual !== null && typeof actual === 'object' && name in actual;
+        var target = actual;
+        var has = false;
+        var propVal;
+        if (flags.nested || (typeof name === 'string' && name.indexOf('.') !== -1 && (target === null || typeof target !== 'object' || !(name in target)))) {
+          var parts = String(name).split('.');
+          var cur = target;
+          has = true;
+          for (var pi = 0; pi < parts.length; pi++) {
+            if (cur === null || typeof cur !== 'object' || !(parts[pi] in cur)) {
+              has = false;
+              break;
+            }
+            cur = cur[parts[pi]];
+          }
+          propVal = cur;
+        } else {
+          has = target !== null && typeof target === 'object' && name in target;
+          propVal = has ? target[name] : undefined;
+        }
         if (!has) {
           if (!flags.not) throw new Error("expected target to have property '" + name + "'");
           return true;
         }
         if (expected !== undefined) {
           return check(
-            actual[name] === expected,
-            "expected property '" + name + "' with value " + stringify(actual[name]) + ' ' + notText() + 'to equal ' + stringify(expected)
+            propVal === expected,
+            "expected property '" + name + "' with value " + stringify(propVal) + ' ' + notText() + 'to equal ' + stringify(expected)
           );
         }
         if (flags.not) throw new Error("expected target not to have property '" + name + "'");
@@ -308,9 +426,31 @@
     return assert;
   }
 
+  function parseCookies(headers) {
+    var map = {};
+    if (!headers || typeof headers !== 'object') return map;
+    for (var k in headers) {
+      if (k.toLowerCase() === 'set-cookie') {
+        var raw = String(headers[k] || '');
+        var entries = raw.split(/\r?\n|,(?=\s*[^;=,\s]+=)/);
+        for (var i = 0; i < entries.length; i++) {
+          var first = entries[i].split(';')[0].trim();
+          var eq = first.indexOf('=');
+          if (eq > 0) {
+            var cname = first.slice(0, eq).trim();
+            var cval = first.slice(eq + 1).trim();
+            map[cname] = cval;
+          }
+        }
+      }
+    }
+    return map;
+  }
+
   // ---------- responses ----------
   function wrapResponse(res, withAssertions) {
     var body = res.body || '';
+    var cookieMap = parseCookies(res.headers || {});
     var r = {
       code: res.status,
       status: res.status,
@@ -318,6 +458,11 @@
       responseTime: res.timeMs || 0,
       responseSize: res.sizeBytes || 0,
       headers: res.headers || {},
+      cookies: {
+        has: function (name) { return Object.prototype.hasOwnProperty.call(cookieMap, name); },
+        get: function (name) { return Object.prototype.hasOwnProperty.call(cookieMap, name) ? cookieMap[name] : undefined; },
+        toObject: function () { return Object.assign({}, cookieMap); },
+      },
       text: function () { return body; },
       json: function () {
         try {
@@ -493,9 +638,35 @@
     }
   }
 
+  var variablesManager = {
+    get: function (key) {
+      if (envManager.has(key)) return envManager.get(key);
+      if (collectionManager.has(key)) return collectionManager.get(key);
+      if (globalsManager.has(key)) return globalsManager.get(key);
+      return '';
+    },
+    set: envManager.set,
+    has: function (key) { return envManager.has(key) || collectionManager.has(key) || globalsManager.has(key); },
+    unset: envManager.unset,
+    clear: envManager.clear,
+    toObject: function () {
+      return Object.assign({}, globalsManager.toObject(), collectionManager.toObject(), envManager.toObject());
+    },
+  };
+
+  function setNextRequest(nameOrId) {
+    nextRequest = nameOrId === null || nameOrId === undefined ? null : String(nameOrId);
+    log('[execution.setNextRequest] ' + String(nextRequest));
+    syncState();
+  }
+
   var ka = {
     environment: envManager,
-    variables: envManager,
+    globals: globalsManager,
+    collectionVariables: collectionManager,
+    variables: variablesManager,
+    execution: { setNextRequest: setNextRequest },
+    setNextRequest: setNextRequest,
     crypto: cryptoUtils,
     CryptoJS: CryptoJS,
     sendRequest: sendRequest,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOpenApi } from './openapi';
+import { parseOpenApi, exportToOpenApi, toOpenApiYaml } from './openapi';
 
 describe('parseOpenApi', () => {
   it('parses OpenAPI 3.0 JSON specification correctly', () => {
@@ -132,6 +132,52 @@ describe('parseOpenApi', () => {
     expect(res.requests[0].bodyType).toBe('json');
     expect(res.requests[0].body?.type).toBe('json');
     expect(res.requests[0].bodyContent).toContain('"email": "alice@example.com"');
+  });
+
+  it('exports folders and requests to OpenAPI 3.0.3 JSON and YAML', () => {
+    const folders = [{ id: 'f1', name: 'Users' }];
+    const requests = [
+      {
+        id: 'r1',
+        name: 'Get User',
+        protocol: 'rest' as const,
+        method: 'GET' as const,
+        url: 'https://api.example.com/users/:id?expand=profile',
+        folderId: 'f1',
+        params: [{ id: 'p1', key: 'expand', value: 'profile', enabled: true }],
+        headers: [{ id: 'h1', key: 'X-Trace', value: 'abc', enabled: true }],
+      },
+      {
+        id: 'r2',
+        name: 'Create User',
+        protocol: 'rest' as const,
+        method: 'POST' as const,
+        url: 'https://api.example.com/users',
+        folderId: 'f1',
+        params: [],
+        headers: [],
+        bodyType: 'json' as const,
+        bodyContent: '{"name":"Alice","age":30}',
+      },
+    ];
+
+    const spec = exportToOpenApi('Demo API', folders, requests);
+    expect(spec.openapi).toBe('3.0.3');
+    expect(spec.info.title).toBe('Demo API');
+    expect(spec.paths['/users/{id}'].get.tags).toEqual(['Users']);
+    expect(spec.paths['/users/{id}'].get.parameters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'id', in: 'path', required: true }),
+        expect.objectContaining({ name: 'expand', in: 'query' }),
+        expect.objectContaining({ name: 'X-Trace', in: 'header' }),
+      ])
+    );
+    expect(spec.paths['/users'].post.requestBody.content['application/json'].schema.properties.name.type).toBe('string');
+
+    const yaml = toOpenApiYaml(spec);
+    expect(yaml).toContain('openapi: 3.0.3');
+    expect(yaml).toContain('title: Demo API');
+    expect(yaml).toContain('"/users/{id}":');
   });
 });
 

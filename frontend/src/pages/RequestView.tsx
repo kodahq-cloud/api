@@ -56,6 +56,8 @@ import { ResponsePane } from '../components/request_view/ResponsePane';
 import { PaneSplitter } from '../components/request_view/PaneSplitter';
 import { WebSocketPane } from '../components/request_view/WebSocketPane';
 import { GrpcPane } from '../components/request_view/GrpcPane';
+import { SsePane } from '../components/request_view/SsePane';
+import { CollectionRunnerModal } from '../components/request_view/CollectionRunnerModal';
 import { RequestViewModals } from '../components/request_view/RequestViewModals';
 import { ImportTargetOption } from '../components/request_view/FolderPickerModal';
 
@@ -156,6 +158,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
   const [folders, setFolders] = useState<ApiFolder[]>([]);
   const [requests, setRequests] = useState<ApiRequestItem[]>([]);
   const [environments, setEnvironments] = useState<Environment[]>([]);
+  const [runnerState, setRunnerState] = useState<{ isOpen: boolean; folderId?: string | null }>({ isOpen: false });
   const [activeEnvironmentId, setActiveEnvironmentId] = useState<string>('');
   const [historyList, setHistoryList] = useState<HistoryItem[]>([]);
 
@@ -820,14 +823,16 @@ export const RequestView: React.FC<RequestViewProps> = ({
       name:
         protocol === 'websocket'
           ? 'New WebSocket Request'
-          : protocol === 'grpc'
-            ? 'New gRPC Request'
-            : protocol === 'graphql'
-              ? 'New GraphQL Request'
-              : 'New HTTP Request',
+          : protocol === 'sse'
+            ? 'New SSE Request'
+            : protocol === 'grpc'
+              ? 'New gRPC Request'
+              : protocol === 'graphql'
+                ? 'New GraphQL Request'
+                : 'New HTTP Request',
       protocol,
       type: protocol,
-      method: protocol === 'rest' ? 'GET' : protocol === 'graphql' ? 'POST' : (protocol as any),
+      method: protocol === 'rest' || protocol === 'sse' ? 'GET' : protocol === 'graphql' ? 'POST' : (protocol as any),
       url: '',
       project_id: activeProjectId,
       isDraft: true,
@@ -1636,6 +1641,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
                   if (req.isDraft || !isMockable(req)) return;
                   setMockEditRequestId(req.id);
                 }}
+                onOpenRunner={(folderId) => setRunnerState({ isOpen: true, folderId: folderId ?? null })}
                 onBatchDelete={() => {
                   if (blockIfReadOnly()) return;
                   setDeleteTarget({
@@ -1696,6 +1702,15 @@ export const RequestView: React.FC<RequestViewProps> = ({
           ) : currentRequest.protocol === 'grpc' ? (
             <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
               <GrpcPane
+                request={currentRequest}
+                activeEnvironment={activeEnvironment}
+                onUpdateRequest={handleUpdateRequest}
+                onHoverVar={handleHoverVar}
+              />
+            </fieldset>
+          ) : currentRequest.protocol === 'sse' ? (
+            <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
+              <SsePane
                 request={currentRequest}
                 activeEnvironment={activeEnvironment}
                 onUpdateRequest={handleUpdateRequest}
@@ -1881,6 +1896,20 @@ export const RequestView: React.FC<RequestViewProps> = ({
         onSelectMatch={handleSelectFindMatch}
         onReplaceSelected={handleReplaceSelected}
         onSwitchSubtab={setActiveBuilderSubtab}
+      />
+
+      <CollectionRunnerModal
+        isOpen={runnerState.isOpen}
+        projectId={activeProjectId}
+        projectName={currentProject?.name || 'Collection'}
+        folders={folders}
+        requests={requests}
+        initialFolderId={runnerState.folderId}
+        activeEnvironment={activeEnvironment}
+        onUpdateEnvironment={(updatedEnv) => {
+          setEnvironments((prev) => prev.map((e) => (e.id === updatedEnv.id ? updatedEnv : e)));
+        }}
+        onClose={() => setRunnerState({ isOpen: false })}
       />
     </div>
   );

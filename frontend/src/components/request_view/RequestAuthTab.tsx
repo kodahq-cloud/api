@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AuthConfig, AuthType, Environment, OAuth2Config, OAuth2GrantType, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { useI18n } from '../../utils/i18n';
-import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { ExecuteHttpRequest, RunOAuth2Flow, CancelOAuth2Flow } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 interface RequestAuthTabProps {
   auth: AuthConfig;
@@ -136,18 +136,61 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
       return;
     }
 
-    if (oauth2.grantType === 'authorization_code') {
+    if (oauth2.grantType === 'authorization_code' || oauth2.grantType === 'implicit') {
       const authUrl = resolveEnv(oauth2.authUrl, activeEnvironment).trim();
       if (!authUrl) {
         setTokenStatus({
           type: 'error',
-          message: 'Auth URL is required for Authorization Code grant.',
+          message: 'Auth URL is required for browser authorization.',
         });
         return;
       }
+
+      if (typeof RunOAuth2Flow === 'function') {
+        setIsFetchingToken(true);
+        setTokenStatus({
+          type: 'success',
+          message: 'Waiting for browser authorization callback on localhost...',
+        });
+        try {
+          const res = await RunOAuth2Flow({
+            grant_type: oauth2.grantType,
+            auth_url: authUrl,
+            token_url: tokenUrl,
+            client_id: clientId,
+            client_secret: clientSecret,
+            scope,
+          });
+          if (res?.access_token) {
+            const tokenType = res.token_type || 'Bearer';
+            onChange({
+              ...auth,
+              token: res.access_token,
+              oauth2: {
+                ...oauth2,
+                accessToken: res.access_token,
+                headerPrefix: tokenType,
+              },
+            });
+            setTokenStatus({
+              type: 'success',
+              message: `Access token captured automatically (${tokenType}).`,
+            });
+          }
+        } catch (err: any) {
+          setTokenStatus({
+            type: 'error',
+            message: err?.message || 'OAuth 2.0 browser flow failed',
+          });
+        } finally {
+          setIsFetchingToken(false);
+        }
+        return;
+      }
+
       try {
         const pkce = await generatePKCE();
-        const fullAuthUrl = `${authUrl}?response_type=code&client_id=${encodeURIComponent(clientId)}&scope=${encodeURIComponent(scope)}&code_challenge=${encodeURIComponent(pkce.challenge)}&code_challenge_method=S256`;
+        const fullAuthUrl = `${authUrl}?response_type=${oauth2.grantType === 'implicit' ? 'token' : 'code'}&client_id=${encodeURIComponent(clientId)}&scope=${encodeURIComponent(scope)}&code_challenge=${encodeURIComponent(pkce.challenge)}&code_challenge_method=S256`;
         window.open(fullAuthUrl, '_blank');
         setTokenStatus({
           type: 'success',
@@ -519,13 +562,13 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             </div>
 
             {/* Token Fetch Button */}
-            <div className="pt-1">
+            <div className="pt-1 flex items-center gap-2">
               <button
                 type="button"
                 data-testid="get-oauth-token-btn"
                 disabled={isFetchingToken}
                 onClick={handleFetchOAuthToken}
-                className={`w-full py-1.5 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1.5 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all ${
                   isFetchingToken
                     ? 'bg-surface-container-highest text-on-surface-variant/50 cursor-not-allowed'
                     : 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
@@ -543,6 +586,18 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                   </>
                 )}
               </button>
+              {isFetchingToken && typeof CancelOAuth2Flow === 'function' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    CancelOAuth2Flow().catch(() => {});
+                    setIsFetchingToken(false);
+                  }}
+                  className="py-1.5 px-3 rounded-lg font-semibold text-[11px] bg-error/15 text-error border border-error/30 hover:bg-error/25 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
             </div>
 
             {/* Token Status Feedback */}

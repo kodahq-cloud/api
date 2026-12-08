@@ -17,8 +17,12 @@ import (
 
 	"github.com/kodahq-cloud/api/internal/adapters/wails"
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/grpcclient"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/mockserver"
+	"github.com/kodahq-cloud/api/internal/oauthclient"
+	"github.com/kodahq-cloud/api/internal/sseclient"
+	"github.com/kodahq-cloud/api/internal/wsclient"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -35,14 +39,34 @@ type App struct {
 	mockServerPort int
 	mockProjectID  string
 	mockMu         sync.Mutex
+	wsManager      *wsclient.Manager
+	grpcClient     *grpcclient.Client
+	sseManager     *sseclient.Manager
+	oauthManager   *oauthclient.Manager
 }
 
 // NewApp creates a new App application struct
 func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *wails.UpdateHandler) *App {
-	return &App{
+	a := &App{
 		config:        cfg,
 		AuthHandler:   authHandler,
 		UpdateHandler: updateHandler,
+	}
+	a.wsManager = wsclient.NewManager(a.emitFrontendEvent)
+	a.grpcClient = grpcclient.NewClient(a.emitFrontendEvent)
+	a.sseManager = sseclient.NewManager(a.emitFrontendEvent)
+	a.oauthManager = oauthclient.NewManager(func(rawURL string) error {
+		if a.wailsApp != nil && a.wailsApp.Browser != nil {
+			return a.wailsApp.Browser.OpenURL(rawURL)
+		}
+		return nil
+	})
+	return a
+}
+
+func (a *App) emitFrontendEvent(name string, data any) {
+	if a.wailsApp != nil && a.wailsApp.Event != nil {
+		a.wailsApp.Event.Emit(name, data)
 	}
 }
 
@@ -749,4 +773,71 @@ func (a *App) GetMockServerStatus() (map[string]interface{}, error) {
 		"port":       a.mockServerPort,
 		"project_id": a.mockProjectID,
 	}, nil
+}
+
+// ConnectWebSocket opens a native Go WebSocket connection supporting custom headers and subprotocols.
+func (a *App) ConnectWebSocket(req domain.WsConnectRequest) error {
+	if req.ProjectID != "" {
+		if err := a.AuthHandler.EnsureProjectWritable(a.ctx, req.ProjectID); err != nil {
+			return err
+		}
+	}
+	return a.wsManager.Connect(req)
+}
+
+// SendWebSocketMessage sends a text or binary frame over an active WebSocket connection.
+func (a *App) SendWebSocketMessage(connectionID, message string, isBinary bool) error {
+	return a.wsManager.Send(connectionID, message, isBinary)
+}
+
+// DisconnectWebSocket closes an active WebSocket connection.
+func (a *App) DisconnectWebSocket(connectionID string) error {
+	return a.wsManager.Disconnect(connectionID)
+}
+
+// ReflectGrpcServices discovers gRPC services and methods via server reflection.
+func (a *App) ReflectGrpcServices(req domain.GrpcReflectRequest) (*domain.GrpcReflectResponse, error) {
+	return a.grpcClient.ReflectServices(req)
+}
+
+// ParseGrpcProto parses .proto text into gRPC services and methods.
+func (a *App) ParseGrpcProto(protoContent string) (*domain.GrpcReflectResponse, error) {
+	return a.grpcClient.ParseProto(protoContent)
+}
+
+// InvokeGrpc executes a native unary or server-streaming gRPC call.
+func (a *App) InvokeGrpc(req domain.GrpcInvokeRequest) (*domain.GrpcInvokeResponse, error) {
+	if req.ProjectID != "" {
+		if err := a.AuthHandler.EnsureProjectWritable(a.ctx, req.ProjectID); err != nil {
+			return nil, err
+		}
+	}
+	return a.grpcClient.Invoke(req)
+}
+
+// ConnectSSE opens a Server-Sent Events (SSE) stream and emits parsed events.
+func (a *App) ConnectSSE(req domain.SseConnectRequest) error {
+	if req.ProjectID != "" {
+		if err := a.AuthHandler.EnsureProjectWritable(a.ctx, req.ProjectID); err != nil {
+			return err
+		}
+	}
+	return a.sseManager.Connect(req)
+}
+
+// DisconnectSSE closes an active SSE stream.
+func (a *App) DisconnectSSE(connectionID string) error {
+	return a.sseManager.Disconnect(connectionID)
+}
+
+// RunOAuth2Flow starts a local localhost callback server, opens the system browser for OAuth 2.0,
+// and exchanges the authorization code (PKCE) or implicit fragment for an access token.
+func (a *App) RunOAuth2Flow(req domain.OAuthFlowRequest) (*domain.OAuthFlowResponse, error) {
+	return a.oauthManager.RunFlow(req)
+}
+
+// CancelOAuth2Flow aborts any pending OAuth 2.0 browser authorization flow.
+func (a *App) CancelOAuth2Flow() error {
+	a.oauthManager.Cancel()
+	return nil
 }

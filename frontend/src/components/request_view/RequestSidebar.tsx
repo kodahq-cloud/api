@@ -40,6 +40,7 @@ interface RequestSidebarProps {
   onRenameRequest: (req: ApiRequestItem) => void;
   onDuplicateRequest: (req: ApiRequestItem) => void;
   onSetupMock?: (req: ApiRequestItem) => void;
+  onOpenRunner?: (folderId?: string) => void;
   onDeleteRequest: (req: ApiRequestItem) => void;
   onBatchDelete: () => void;
   onBatchDuplicate: () => void;
@@ -85,6 +86,7 @@ export const RequestSidebar: React.FC<RequestSidebarProps> = ({
   onRenameRequest,
   onDuplicateRequest,
   onSetupMock,
+  onOpenRunner,
   onDeleteRequest,
   onBatchDelete,
   onBatchDuplicate,
@@ -777,6 +779,17 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
         })()}
 
         {/* Add Dropdown (+ Folder, + REST, + GraphQL, + gRPC, + WebSocket) */}
+        {onOpenRunner && (
+          <button
+            type="button"
+            data-testid="run-collection-btn"
+            onClick={() => onOpenRunner(undefined)}
+            className="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer shrink-0 flex items-center"
+            title="Run Collection"
+          >
+            <span className="material-symbols-outlined text-[18px]">play_circle</span>
+          </button>
+        )}
         <div className="relative">
           <button
             type="button"
@@ -854,6 +867,17 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               >
                 <span className="material-symbols-outlined text-[16px] text-emerald-400">sync_alt</span>
                 <span>WebSocket</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onNewRequest('sse');
+                  setShowAddDropdown(false);
+                }}
+                className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] text-teal-400">podcasts</span>
+                <span>SSE (Event Stream)</span>
               </button>
             </div>
           )}
@@ -1203,6 +1227,18 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               <span className="material-symbols-outlined text-[16px] text-emerald-400">sync_alt</span>
                               <span>WebSocket</span>
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onNewRequest('sse', folder.id);
+                                setExpandedFolders((prev) => ({ ...prev, [folder.id]: true }));
+                                setActiveFolderAddMenu(null);
+                              }}
+                              className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[16px] text-teal-400">podcasts</span>
+                              <span>SSE (Event Stream)</span>
+                            </button>
                           </div>
                         )}
                       </div>
@@ -1323,7 +1359,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                                 <GraphqlIcon size={12} className="text-[#e535ab] shrink-0" />
                               ) : (
                                 <span className={`text-[10px] font-mono font-bold shrink-0 ${methodColor}`}>
-                                  {req.protocol === 'grpc' ? 'gRPC' : req.protocol === 'websocket' ? 'WS' : method}
+                                  {req.protocol === 'grpc' ? 'gRPC' : req.protocol === 'websocket' ? 'WS' : req.protocol === 'sse' ? 'SSE' : method}
                                 </span>
                               )}
                               {editingItemId === req.id ? (
@@ -1499,7 +1535,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       <GraphqlIcon size={12} className="text-[#e535ab] shrink-0" />
                     ) : (
                       <span className={`text-[10px] font-mono font-bold shrink-0 ${methodColor}`}>
-                        {req.protocol === 'grpc' ? 'gRPC' : req.protocol === 'websocket' ? 'WS' : method}
+                        {req.protocol === 'grpc' ? 'gRPC' : req.protocol === 'websocket' ? 'WS' : req.protocol === 'sse' ? 'SSE' : method}
                       </span>
                     )}
                     {editingItemId === req.id ? (
@@ -1809,12 +1845,40 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         <span className="material-symbols-outlined text-[15px] text-emerald-400">sync_alt</span>
                         <span>WebSocket</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetFolderId = contextMenu.targetType === 'folder' ? contextMenu.targetId : undefined;
+                          onNewRequest('sse', targetFolderId);
+                          if (targetFolderId) {
+                            setExpandedFolders((prev) => ({ ...prev, [targetFolderId]: true }));
+                          }
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-teal-400">podcasts</span>
+                        <span>SSE (Event Stream)</span>
+                      </button>
                     </div>
                   )}
                 </div>
 
                 {contextMenu.targetId && (
                   <>
+                    {contextMenu.targetType === 'folder' && onOpenRunner && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenRunner(contextMenu.targetId);
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-primary">play_circle</span>
+                        <span>Run Folder</span>
+                      </button>
+                    )}
                     {!isGuest && (
                       <>
                         <button

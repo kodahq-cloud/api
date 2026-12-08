@@ -1,9 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ApiRequestItem, Environment, KeyValuePair, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { CodeEditor } from '../CodeEditor';
 import { useI18n } from '../../utils/i18n';
-import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { EventsOn } from '../../lib/wails';
+import {
+  InvokeGrpc,
+  ReflectGrpcServices,
+  ParseGrpcProto,
+} from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { generateUUID } from '../../utils/uuid';
 
 interface GrpcPaneProps {
@@ -33,6 +38,46 @@ const GRPC_STATUS_MAP: Record<number, { name: string; color: string; desc: strin
   16: { name: 'UNAUTHENTICATED', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Request does not have valid authentication' },
 };
 
+interface DiscoveredMethod {
+  name: string;
+  full_method: string;
+  input_type: string;
+  output_type: string;
+  client_streaming: boolean;
+  server_streaming: boolean;
+  sample_input: string;
+}
+
+interface DiscoveredService {
+  name: string;
+  methods: DiscoveredMethod[];
+}
+
+function splitGrpcUrl(raw: string): { target: string; fullMethod: string; useTLS: boolean } {
+  let s = (raw || '').trim();
+  let useTLS = false;
+  if (s.startsWith('grpcs://')) {
+    useTLS = true;
+    s = s.slice('grpcs://'.length);
+  } else if (s.startsWith('https://')) {
+    useTLS = true;
+    s = s.slice('https://'.length);
+  } else if (s.startsWith('grpc://')) {
+    s = s.slice('grpc://'.length);
+  } else if (s.startsWith('http://')) {
+    s = s.slice('http://'.length);
+  }
+  const slashIdx = s.indexOf('/');
+  if (slashIdx === -1) {
+    return { target: s, fullMethod: '', useTLS };
+  }
+  return {
+    target: s.slice(0, slashIdx),
+    fullMethod: s.slice(slashIdx),
+    useTLS,
+  };
+}
+
 export const GrpcPane: React.FC<GrpcPaneProps> = ({
   request,
   activeEnvironment,
@@ -40,16 +85,39 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
   onHoverVar,
 }) => {
   const { t } = useI18n();
-  const [activeSubTab, setActiveSubTab] = useState<'message' | 'metadata'>('message');
+  const [activeSubTab, setActiveSubTab] = useState<'message' | 'metadata' | 'proto'>('message');
+  const [activeRespTab, setActiveRespTab] = useState<'body' | 'headers'>('body');
   const [isLoading, setIsLoading] = useState(false);
+  const [isReflecting, setIsReflecting] = useState(false);
+  const [reflectError, setReflectError] = useState<string | null>(null);
+  const [services, setServices] = useState<DiscoveredService[]>([]);
+  const [selectedFullMethod, setSelectedFullMethod] = useState<string>('');
+  const [useTLS, setUseTLS] = useState<boolean>(false);
+  const [protoContent, setProtoContent] = useState<string>(request.body?.raw || '');
+  const [streamMessages, setStreamMessages] = useState<string[]>([]);
   const [responseResult, setResponseResult] = useState<{
     grpcCode: number;
     statusText: string;
     body: string;
     headers: Record<string, string>;
+    trailers: Record<string, string>;
     timeMs: number;
     sizeBytes: number;
   } | null>(null);
+
+  useEffect(() => {
+    setProtoContent(request.body?.raw || '');
+  }, [request.id]);
+
+  useEffect(() => {
+    if (typeof EventsOn !== 'function' || !request.id) return;
+    const unsub = EventsOn(`grpc:stream:message:${request.id}`, (payload: any) => {
+      if (payload?.data) {
+        setStreamMessages((prev) => [...prev, payload.data]);
+      }
+    });
+    return () => unsub();
+  }, [request.id]);
 
   const resolveEnv = (text?: string): string => {
     if (!text || !activeEnvironment?.variables) return text || '';
@@ -84,81 +152,128 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
     onUpdateRequest({ headers: headers.filter((h) => h.id !== id) });
   };
 
-  const handleInvoke = async () => {
-    let targetUrl = resolveEnv(request.url).trim();
-    if (!targetUrl) return;
+  const buildMetadataMap = (): Record<string, string> => {
+    const map: Record<string, string> = {};
+    headers
+      .filter((h) => h.enabled && h.key.trim())
+      .forEach((h) => {
+        map[h.key.trim()] = resolveEnv(h.value);
+      });
+    return map;
+  };
 
-    // Normalize grpc:// to http:// for HTTP/2 & gRPC-Web transport
-    if (targetUrl.startsWith('grpc://')) {
-      targetUrl = targetUrl.replace('grpc://', 'http://');
+  const handleReflect = async () => {
+    const resolved = resolveEnv(request.url);
+    const parsed = splitGrpcUrl(resolved);
+    if (!parsed.target) {
+      setReflectError('Enter a gRPC server host:port (e.g. localhost:50051)');
+      return;
     }
+    setReflectError(null);
+    setIsReflecting(true);
+    try {
+      const res = await ReflectGrpcServices({
+        target: parsed.target,
+        use_tls: useTLS || parsed.useTLS,
+        metadata: buildMetadataMap(),
+      });
+      const svcs = (res?.services || []) as DiscoveredService[];
+      setServices(svcs);
+      if (svcs.length > 0 && svcs[0].methods.length > 0) {
+        const firstMethod = svcs[0].methods[0];
+        setSelectedFullMethod(firstMethod.full_method);
+      } else {
+        setReflectError('No gRPC services returned by reflection');
+      }
+    } catch (err: any) {
+      setReflectError(err?.message || 'Server reflection failed');
+    } finally {
+      setIsReflecting(false);
+    }
+  };
+
+  const handleParseProto = async (content: string) => {
+    setProtoContent(content);
+    onUpdateRequest({
+      body: { ...(request.body || { type: 'raw' }), type: 'raw', raw: content },
+    });
+    if (!content.trim()) {
+      setServices([]);
+      return;
+    }
+    try {
+      const res = await ParseGrpcProto(content);
+      const svcs = (res?.services || []) as DiscoveredService[];
+      setServices(svcs);
+      setReflectError(null);
+      if (svcs.length > 0 && svcs[0].methods.length > 0 && !selectedFullMethod) {
+        setSelectedFullMethod(svcs[0].methods[0].full_method);
+      }
+    } catch (err: any) {
+      setReflectError(err?.message || 'Failed to parse .proto definition');
+    }
+  };
+
+  const handleSelectMethod = (fullMethod: string) => {
+    setSelectedFullMethod(fullMethod);
+    const resolved = resolveEnv(request.url);
+    const parsed = splitGrpcUrl(resolved);
+    if (parsed.target && fullMethod) {
+      const scheme = useTLS || parsed.useTLS ? 'grpcs://' : 'grpc://';
+      onUpdateRequest({ url: `${scheme}${parsed.target}${fullMethod}` });
+    }
+    for (const svc of services) {
+      const m = svc.methods.find((item) => item.full_method === fullMethod);
+      if (m && m.sample_input && (!requestBody.trim() || requestBody.trim() === '{}')) {
+        onUpdateRequest({ bodyContent: m.sample_input });
+        break;
+      }
+    }
+  };
+
+  const handleInvoke = async () => {
+    const resolved = resolveEnv(request.url).trim();
+    if (!resolved) return;
+
+    const parsed = splitGrpcUrl(resolved);
+    const fullMethod = selectedFullMethod || parsed.fullMethod;
 
     setIsLoading(true);
     setResponseResult(null);
+    setStreamMessages([]);
+    setReflectError(null);
     const startTime = Date.now();
 
-    const reqHeaders: Record<string, string> = {
-      'Content-Type': 'application/grpc+proto',
-      'Accept': 'application/grpc+proto, application/json',
-    };
-
-    headers
-      .filter((h) => h.enabled && h.key)
-      .forEach((h) => {
-        reqHeaders[h.key] = resolveEnv(h.value);
+    try {
+      const res = await InvokeGrpc({
+        request_id: request.id || '',
+        project_id: request.project_id || '',
+        target: parsed.target,
+        service: '',
+        method: '',
+        full_method: fullMethod,
+        body: resolveEnv(requestBody),
+        metadata: buildMetadataMap(),
+        use_tls: useTLS || parsed.useTLS,
+        proto_content: protoContent.trim() ? protoContent : undefined,
       });
 
-    try {
-      let resBody = '';
-      let status = 0;
-      let resHeaders: Record<string, string> = {};
-      let sizeBytes = 0;
-
-      if (typeof ExecuteHttpRequest === 'function') {
-        const res = await ExecuteHttpRequest({
-          method: 'POST',
-          url: targetUrl,
-          headers: reqHeaders,
-          body: resolveEnv(requestBody),
-        });
-        status = res?.status || 0;
-        resBody = res?.body || '';
-        resHeaders = (res?.headers || {}) as Record<string, string>;
-        sizeBytes = res?.size_bytes || (res?.body ? new Blob([res.body]).size : 0);
-      } else {
-        const fetchRes = await fetch(targetUrl, {
-          method: 'POST',
-          headers: reqHeaders,
-          body: resolveEnv(requestBody),
-        });
-        status = fetchRes.status;
-        resBody = await fetchRes.text();
-        sizeBytes = new Blob([resBody]).size;
-      }
-
-      const elapsed = Date.now() - startTime;
-
-      // Extract grpc-status header if present, else infer from HTTP status
-      const grpcStatusHeader = resHeaders['grpc-status'] || resHeaders['Grpc-Status'];
-      let grpcCode = grpcStatusHeader !== undefined ? parseInt(grpcStatusHeader, 10) : 0;
-      if (isNaN(grpcCode)) {
-        grpcCode = status >= 200 && status < 300 ? 0 : status === 401 ? 16 : status === 404 ? 5 : 2;
-      }
-
       setResponseResult({
-        grpcCode,
-        statusText: GRPC_STATUS_MAP[grpcCode]?.name || 'UNKNOWN',
-        body: resBody,
-        headers: resHeaders,
-        timeMs: elapsed,
-        sizeBytes,
+        grpcCode: res?.grpc_code ?? 2,
+        statusText: res?.status_text || GRPC_STATUS_MAP[res?.grpc_code ?? 2]?.name || 'UNKNOWN',
+        body: res?.body || '',
+        headers: (res?.headers || {}) as Record<string, string>,
+        trailers: (res?.trailers || {}) as Record<string, string>,
+        timeMs: res?.time_ms ?? Date.now() - startTime,
+        sizeBytes: res?.size_bytes ?? (res?.body ? new Blob([res.body]).size : 0),
       });
     } catch (err: any) {
       setResponseResult({
-        grpcCode: 14, // UNAVAILABLE
+        grpcCode: 14,
         statusText: 'UNAVAILABLE',
-        body: JSON.stringify({ error: err?.message || 'Failed to connect to gRPC server' }, null, 2),
+        body: JSON.stringify({ error: err?.message || 'Failed to invoke gRPC method' }, null, 2),
         headers: {},
+        trailers: {},
         timeMs: Date.now() - startTime,
         sizeBytes: 0,
       });
@@ -172,45 +287,96 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
   return (
     <div className="flex flex-col h-full overflow-hidden bg-surface text-xs select-none">
       {/* Top Address & Invoke Bar */}
-      <div className="p-3 border-b border-outline-variant/60 bg-surface-container-low flex items-center gap-3">
-        <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 font-mono font-bold text-xs">
-          gRPC
+      <div className="p-3 border-b border-outline-variant/60 bg-surface-container-low space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 font-mono font-bold text-xs">
+            gRPC
+          </div>
+
+          <div className="flex-1">
+            <VariableHighlightInput
+              value={request.url || ''}
+              onChange={(url) => onUpdateRequest({ url })}
+              activeEnvironment={activeEnvironment}
+              onHoverVar={onHoverVar}
+              placeholder="grpc://localhost:50051/pkg.Service/Method or {{grpc_url}}"
+              className="py-1.5 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-xs text-on-surface w-full"
+            />
+          </div>
+
+          <label className="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-[11px] text-on-surface cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useTLS}
+              onChange={(e) => setUseTLS(e.target.checked)}
+              className="accent-primary cursor-pointer"
+            />
+            <span>TLS</span>
+          </label>
+
+          <button
+            type="button"
+            onClick={handleReflect}
+            disabled={isReflecting || !request.url?.trim()}
+            className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            title="Discover services via gRPC Server Reflection"
+          >
+            <span className={`material-symbols-outlined text-[15px] ${isReflecting ? 'animate-spin' : ''}`}>
+              {isReflecting ? 'progress_activity' : 'sync'}
+            </span>
+            <span>Reflect</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="grpc-invoke-btn"
+            disabled={isLoading || !request.url?.trim()}
+            onClick={handleInvoke}
+            className={`px-5 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
+              !isLoading && request.url?.trim()
+                ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
+                : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
+            }`}
+          >
+            {isLoading ? (
+              <>
+                <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                <span>Invoking...</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[16px]">play_arrow</span>
+                <span>Invoke RPC</span>
+              </>
+            )}
+          </button>
         </div>
 
-        <div className="flex-1">
-          <VariableHighlightInput
-            value={request.url || ''}
-            onChange={(url) => onUpdateRequest({ url })}
-            activeEnvironment={activeEnvironment}
-            onHoverVar={onHoverVar}
-            placeholder="grpc://localhost:50051/api.UserService/GetUser or {{grpc_url}}"
-            className="py-1.5 px-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-xs text-on-surface w-full"
-          />
-        </div>
-
-        <button
-          type="button"
-          data-testid="grpc-invoke-btn"
-          disabled={isLoading || !request.url?.trim()}
-          onClick={handleInvoke}
-          className={`px-5 py-2 rounded-xl font-bold flex items-center gap-1.5 transition-all ${
-            !isLoading && request.url?.trim()
-              ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
-              : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
-          }`}
-        >
-          {isLoading ? (
-            <>
-              <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-              <span>Invoking...</span>
-            </>
-          ) : (
-            <>
-              <span className="material-symbols-outlined text-[16px]">play_arrow</span>
-              <span>Invoke RPC</span>
-            </>
-          )}
-        </button>
+        {(services.length > 0 || reflectError) && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {services.length > 0 && (
+              <select
+                value={selectedFullMethod}
+                onChange={(e) => handleSelectMethod(e.target.value)}
+                className="px-2.5 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-[11px] text-on-surface outline-none"
+              >
+                <option value="">Select discovered method...</option>
+                {services.map((svc) => (
+                  <optgroup key={svc.name} label={svc.name}>
+                    {svc.methods.map((m) => (
+                      <option key={m.full_method} value={m.full_method}>
+                        {m.name} {m.server_streaming ? '(stream)' : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
+            {reflectError && (
+              <span className="text-[11px] text-error">{reflectError}</span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Editor & Response Split Area */}
@@ -240,6 +406,17 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
               }`}
             >
               Metadata ({headers.filter((h) => h.key).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('proto')}
+              className={`py-2.5 px-3 text-xs font-semibold border-b-2 uppercase tracking-wider transition-colors cursor-pointer ${
+                activeSubTab === 'proto'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              .proto {protoContent.trim() ? '✓' : ''}
             </button>
           </div>
 
@@ -326,6 +503,40 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                 </div>
               </div>
             )}
+            {activeSubTab === 'proto' && (
+              <div className="flex flex-col h-full space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-on-surface-variant">
+                    Paste or upload a .proto file (optional if Server Reflection is enabled)
+                  </span>
+                  <label className="px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-[11px] font-bold hover:bg-primary/20 cursor-pointer">
+                    Load .proto
+                    <input
+                      type="file"
+                      accept=".proto,text/plain"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') {
+                            handleParseProto(reader.result);
+                          }
+                        };
+                        reader.readAsText(file);
+                      }}
+                    />
+                  </label>
+                </div>
+                <textarea
+                  value={protoContent}
+                  onChange={(e) => handleParseProto(e.target.value)}
+                  placeholder={'syntax = "proto3";\npackage demo;\n\nservice Greeter {\n  rpc SayHello (HelloReq) returns (HelloRes);\n}'}
+                  className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-[11px] text-on-surface focus:outline-none focus:border-primary resize-none"
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -344,21 +555,81 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-[11px] text-on-surface-variant font-mono">
+                  <div className="flex items-center bg-surface-container rounded-lg border border-outline-variant/40 p-0.5 text-[10px] font-sans">
+                    <button
+                      type="button"
+                      onClick={() => setActiveRespTab('body')}
+                      className={`px-2 py-0.5 rounded cursor-pointer ${
+                        activeRespTab === 'body' ? 'bg-primary text-on-primary font-bold' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      Body
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveRespTab('headers')}
+                      className={`px-2 py-0.5 rounded cursor-pointer ${
+                        activeRespTab === 'headers' ? 'bg-primary text-on-primary font-bold' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      Headers & Trailers
+                    </button>
+                  </div>
                   <span>{responseResult.timeMs} ms</span>
                   <span>{responseResult.sizeBytes} B</span>
                 </div>
               </div>
 
-              {/* Response JSON Output */}
-              <div className="flex-1 p-3 overflow-hidden bg-surface-container-lowest/50 flex flex-col">
-                <CodeEditor
-                  language="json"
-                  value={responseResult.body}
-                  readOnly={true}
-                  height="100%"
-                  className="w-full h-full border border-outline-variant/60 rounded-xl"
-                />
-              </div>
+              {/* Response Output */}
+              {activeRespTab === 'body' ? (
+                <div className="flex-1 p-3 overflow-hidden bg-surface-container-lowest/50 flex flex-col">
+                  <CodeEditor
+                    language="json"
+                    value={responseResult.body}
+                    readOnly={true}
+                    height="100%"
+                    className="w-full h-full border border-outline-variant/60 rounded-xl"
+                  />
+                </div>
+              ) : (
+                <div className="flex-1 p-3 overflow-y-auto space-y-3 font-mono text-[11px]">
+                  <div>
+                    <div className="font-sans font-bold text-on-surface mb-1">Response Headers</div>
+                    {Object.keys(responseResult.headers).length === 0 ? (
+                      <p className="text-on-surface-variant/60">No headers</p>
+                    ) : (
+                      Object.entries(responseResult.headers).map(([k, v]) => (
+                        <div key={k} className="flex gap-2 py-0.5 border-b border-outline-variant/30">
+                          <span className="text-primary font-semibold">{k}:</span>
+                          <span className="text-on-surface break-all">{v}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div>
+                    <div className="font-sans font-bold text-on-surface mb-1">Trailers</div>
+                    {Object.keys(responseResult.trailers).length === 0 ? (
+                      <p className="text-on-surface-variant/60">No trailers</p>
+                    ) : (
+                      Object.entries(responseResult.trailers).map(([k, v]) => (
+                        <div key={k} className="flex gap-2 py-0.5 border-b border-outline-variant/30">
+                          <span className="text-primary font-semibold">{k}:</span>
+                          <span className="text-on-surface break-all">{v}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : streamMessages.length > 0 ? (
+            <div className="flex-1 p-3 overflow-y-auto space-y-2 font-mono text-[11px]">
+              <div className="text-xs font-sans font-bold text-purple-400">Streaming Messages ({streamMessages.length})</div>
+              {streamMessages.map((msg, idx) => (
+                <pre key={idx} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/60 whitespace-pre-wrap">
+                  {msg}
+                </pre>
+              ))}
             </div>
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant p-6">

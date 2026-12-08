@@ -142,9 +142,9 @@ export const id: HelpLocaleFactory = (mod) => ({
         'Kesamaan: .to.equal(x), .to.eql(x) (deep equal)',
         'Angka: .to.be.above(n) / below(n) / at.least(n) / at.most(n)',
         'Tipe: .to.be.a("string") / an("array"), .to.be.true / false / null / undefined / empty',
-        'Isi: .to.include(x), .to.match(/regex/), .to.have.property(nama, nilai?), .to.have.lengthOf(n)',
+        'Isi: .to.include(x), .to.match(/regex/), .to.have.property(nama, nilai?), .to.have.nested.property("a.b", nilai?), .to.have.keys(...), .to.have.lengthOf(n)',
+        'Tambahan: .to.be.ok, .to.be.oneOf([...]), .to.matchSchema(jsonSchema)',
         'Shortcut response: ka.expect(ka.response).to.have.status(200) / header(nama, nilai?)',
-        'Belum didukung: path property deep/nested, oneOf, keys, to.be.ok, validasi JSON schema.',
       ],
     },
     'script-sendrequest': {
@@ -170,7 +170,8 @@ export const id: HelpLocaleFactory = (mod) => ({
         'ka.crypto.base64Encode(teks) / base64Decode(teks)',
         'CryptoJS.SHA256 / HmacSHA256 / MD5 (panggil .toString()), CryptoJS.enc.Base64.stringify / parse',
         'Script hanya memakai prefix ka. Script Postman (pm.) diubah menjadi ka. saat import, dan kembali menjadi pm. saat export ke Postman.',
-        'Belum tersedia: require() / library eksternal, variabel globals dan collection, setNextRequest, ka.response.cookies.',
+        'Mendukung ka.globals & ka.collectionVariables (get/set/has/unset/clear/toObject), ka.response.cookies (get/has/toObject), dan ka.execution.setNextRequest(nama).',
+        'Belum tersedia: require() / library eksternal.',
       ],
     },
     'mock-setup': {

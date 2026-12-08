@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ApiFolder, ApiRequestItem, Environment } from '../../types/request';
 import { exportToPostmanCollection, downloadJsonFile } from '../../utils/postman';
+import { exportToOpenApi, toOpenApiYaml, downloadTextFile } from '../../utils/openapi';
 import { useI18n } from '../../utils/i18n';
 
 interface ExportCollectionModalProps {
@@ -21,7 +22,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
   onClose,
 }) => {
   const { t } = useI18n();
-  const [format, setFormat] = useState<'postman' | 'koda'>('postman');
+  const [format, setFormat] = useState<'postman' | 'openapi-json' | 'openapi-yaml' | 'koda'>('postman');
   const [includeEnvironments, setIncludeEnvironments] = useState(true);
 
   if (!isOpen) return null;
@@ -32,6 +33,12 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
     if (format === 'postman') {
       const collection = exportToPostmanCollection(safeProjectName, folders, requests);
       downloadJsonFile(`${safeProjectName}.postman_collection.json`, collection);
+    } else if (format === 'openapi-json') {
+      const spec = exportToOpenApi(safeProjectName, folders, requests);
+      downloadJsonFile(`${safeProjectName}.openapi.json`, spec);
+    } else if (format === 'openapi-yaml') {
+      const spec = exportToOpenApi(safeProjectName, folders, requests);
+      downloadTextFile(`${safeProjectName}.openapi.yaml`, toOpenApiYaml(spec), 'text/yaml');
     } else {
       // Native Koda API Backup Format
       const kodaBackup = {
@@ -103,6 +110,46 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 </div>
                 <span className="text-[10px] text-on-surface-variant font-normal">
                   Standard collection format (.json) compatible with Postman, Insomnia, and Bruno.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFormat('openapi-json')}
+                className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
+                  format === 'openapi-json'
+                    ? 'border-primary bg-primary/10 text-primary font-bold shadow-xs'
+                    : 'border-outline-variant hover:border-outline bg-surface-container-lowest text-on-surface'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs">OpenAPI 3.0 (JSON)</span>
+                  {format === 'openapi-json' && (
+                    <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+                  )}
+                </div>
+                <span className="text-[10px] text-on-surface-variant font-normal">
+                  OpenAPI 3.0.3 specification (.openapi.json) for Swagger UI and codegen.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFormat('openapi-yaml')}
+                className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
+                  format === 'openapi-yaml'
+                    ? 'border-primary bg-primary/10 text-primary font-bold shadow-xs'
+                    : 'border-outline-variant hover:border-outline bg-surface-container-lowest text-on-surface'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs">OpenAPI 3.0 (YAML)</span>
+                  {format === 'openapi-yaml' && (
+                    <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+                  )}
+                </div>
+                <span className="text-[10px] text-on-surface-variant font-normal">
+                  OpenAPI 3.0.3 specification (.openapi.yaml) for docs and gateways.
                 </span>
               </button>
 
@@ -180,7 +227,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
             className="px-4 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[14px]">file_download</span>
-            <span>Download .json</span>
+            <span>{format === 'openapi-yaml' ? 'Download .yaml' : 'Download .json'}</span>
           </button>
         </div>
       </div>

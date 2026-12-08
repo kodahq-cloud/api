@@ -2,7 +2,7 @@ import { LocalWorkspace, LocalProject } from './workspace';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'QUERY' | 'DELETE' | 'HEAD' | 'OPTIONS';
 
-export type RequestProtocol = 'rest' | 'graphql' | 'grpc' | 'websocket';
+export type RequestProtocol = 'rest' | 'graphql' | 'grpc' | 'websocket' | 'sse';
 
 export type RailTabType = 'request' | 'history' | 'activity' | 'import';
 

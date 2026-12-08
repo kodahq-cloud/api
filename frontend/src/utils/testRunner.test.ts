@@ -125,4 +125,50 @@ describe('runTestScript', () => {
     expect(output.results[0].passed).toBe(false);
     expect(output.results[0].error).toContain('404');
   });
+
+  it('supports globals, collectionVariables, cookies, nested/oneOf/keys/ok/matchSchema, and setNextRequest', async () => {
+    const script = `
+      ka.globals.set('g_key', 'g_val');
+      ka.collectionVariables.set('c_key', 'c_val');
+      ka.execution.setNextRequest('Follow Up Request');
+
+      ka.test("Variables & Cookies", function () {
+        ka.expect(ka.globals.get('g_key')).to.equal('g_val');
+        ka.expect(ka.collectionVariables.get('c_key')).to.equal('c_val');
+        ka.expect(ka.variables.get('c_key')).to.equal('c_val');
+        ka.expect(ka.response.cookies.has('sid')).to.be.true;
+        ka.expect(ka.response.cookies.get('sid')).to.equal('xyz123');
+      });
+
+      ka.test("Extended expect assertions", function () {
+        const data = ka.response.json();
+        ka.expect(data).to.have.nested.property('user.profile.role', 'admin');
+        ka.expect(data.status).to.be.oneOf(['active', 'pending']);
+        ka.expect(data).to.have.keys('user', 'status');
+        ka.expect(data.user).to.be.ok;
+        ka.expect(data).to.matchSchema({
+          type: 'object',
+          required: ['user', 'status'],
+          properties: {
+            status: { type: 'string', enum: ['active', 'pending'] },
+            user: {
+              type: 'object',
+              required: ['profile'],
+            },
+          },
+        });
+      });
+    `;
+
+    const res = {
+      status: 200,
+      body: JSON.stringify({ status: 'active', user: { profile: { role: 'admin' } } }),
+      headers: { 'Set-Cookie': 'sid=xyz123; Path=/; HttpOnly' },
+    };
+
+    const output = await runTestScript(script, res, mockEnv);
+    expect(output.passedCount).toBe(2);
+    expect(output.totalCount).toBe(2);
+    expect(output.nextRequest).toBe('Follow Up Request');
+  });
 });
