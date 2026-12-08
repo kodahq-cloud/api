@@ -779,17 +779,6 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
         })()}
 
         {/* Add Dropdown (+ Folder, + REST, + GraphQL, + gRPC, + WebSocket) */}
-        {onOpenRunner && (
-          <button
-            type="button"
-            data-testid="run-collection-btn"
-            onClick={() => onOpenRunner(undefined)}
-            className="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer shrink-0 flex items-center"
-            title="Run Collection"
-          >
-            <span className="material-symbols-outlined text-[18px]">play_circle</span>
-          </button>
-        )}
         <div className="relative">
           <button
             type="button"

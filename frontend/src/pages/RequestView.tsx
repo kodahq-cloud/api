@@ -1448,6 +1448,16 @@ export const RequestView: React.FC<RequestViewProps> = ({
             ))}
             <button
               type="button"
+              data-testid="run-collection-btn"
+              aria-label="Test Runner"
+              title="Test Runner"
+              onClick={() => setRunnerState({ isOpen: true, folderId: null })}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[20px]">play_circle</span>
+            </button>
+            <button
+              type="button"
               data-testid="mock-server-btn"
               aria-label={t('mock.serverTitle', 'Mock Server')}
               title={t('mock.serverTitle', 'Mock Server')}
@@ -1600,7 +1610,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 onClearInlineRenameTarget={() => setInlineRenameTarget(null)}
                 onOpenEnvModal={() => setShowEnvModal(true)}
                 onOpenCookieJarModal={() => setShowCookieJarModal(true)}
-                onSelectEnvironment={(id) => setActiveEnvironmentId(id)}
+                onSelectEnvironment={(id) => setActiveEnvironmentId(id || '')}
                 onOpenEditProjectModal={() => { if (!blockIfReadOnly()) setShowEditProjectModal(true); }}
                 onNewFolder={handleNewFolder}
                 onNewRequest={handleCreateNewRequest}
@@ -1905,7 +1915,9 @@ export const RequestView: React.FC<RequestViewProps> = ({
         folders={folders}
         requests={requests}
         initialFolderId={runnerState.folderId}
+        environments={environments}
         activeEnvironment={activeEnvironment}
+        onSelectEnvironment={(id) => setActiveEnvironmentId(id || '')}
         onUpdateEnvironment={(updatedEnv) => {
           setEnvironments((prev) => prev.map((e) => (e.id === updatedEnv.id ? updatedEnv : e)));
           if (activeProjectId && typeof SaveEnvironment === 'function') {

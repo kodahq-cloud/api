@@ -46,7 +46,9 @@ interface CollectionRunnerModalProps {
   folders: ApiFolder[];
   requests: ApiRequestItem[];
   initialFolderId?: string | null;
+  environments?: Environment[];
   activeEnvironment: Environment | null;
+  onSelectEnvironment?: (envId: string | null) => void;
   onUpdateEnvironment?: (env: Environment) => void;
   onSaveRequest?: (req: ApiRequestItem) => void;
   onClose: () => void;
@@ -76,7 +78,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   folders,
   requests,
   initialFolderId,
+  environments,
   activeEnvironment,
+  onSelectEnvironment,
   onUpdateEnvironment,
   onSaveRequest,
   onClose,
@@ -115,6 +119,38 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   const [editingDraft, setEditingDraft] = useState<ApiRequestItem | null>(null);
   const [editTab, setEditTab] = useState<'general' | 'headers' | 'body' | 'scripts'>('general');
   const [envDraft, setEnvDraft] = useState<Environment | null>(null);
+  const [selectedEnvId, setSelectedEnvId] = useState<string | null>(activeEnvironment?.id ?? null);
+  const [showEnvDropdown, setShowEnvDropdown] = useState(false);
+  const envDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setSelectedEnvId(activeEnvironment?.id ?? null);
+  }, [activeEnvironment?.id, isOpen]);
+
+  useEffect(() => {
+    if (!showEnvDropdown) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (envDropdownRef.current && !envDropdownRef.current.contains(e.target as Node)) {
+        setShowEnvDropdown(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowEnvDropdown(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showEnvDropdown]);
+
+  const currentEnv = useMemo(() => {
+    if (environments && environments.length > 0) {
+      return selectedEnvId ? environments.find((e) => e.id === selectedEnvId) || null : null;
+    }
+    return activeEnvironment;
+  }, [environments, selectedEnvId, activeEnvironment]);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState<string | null>(null);
   const [importFlowText, setImportFlowText] = useState('');
@@ -277,8 +313,6 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     return map;
   }, [results]);
 
-  if (!isOpen) return null;
-
   const targetTitle = initialFolderId
     ? folders.find((f) => f.id === initialFolderId)?.name || 'Folder'
     : projectName || 'Collection';
@@ -393,6 +427,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     () => suites.find((s) => s.id === activeSuiteId) || suites[0],
     [suites, activeSuiteId]
   );
+
+  if (!isOpen) return null;
 
   const saveSuiteToBackend = async (suite: RunnerTestSuite, sortIndex: number): Promise<string> => {
     if (!projectId || typeof SaveTestSuite !== 'function') return suite.id;
@@ -573,7 +609,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     exportedAt: new Date().toISOString(),
     projectName: targetTitle,
     suiteName: activeSuite?.name || 'Test 1',
-    environmentName: activeEnvironment?.name || null,
+    environmentName: currentEnv?.name || null,
     iterations,
     delayMs,
     stopOnError,
@@ -599,7 +635,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   const buildMarkdownReport = () => {
     const lines = [
       `# Collection Runner Report — ${targetTitle}`,
-      `- Environment: ${activeEnvironment?.name || 'None'}`,
+      `- Environment: ${currentEnv?.name || 'None'}`,
       `- Summary: ${greenCount} 2xx OK, ${redCount} Error, ${orangeCount} Pending`,
       '',
       '| # | Method | Request | Status | Time |',
@@ -651,8 +687,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   };
 
   const openEnvEditor = () => {
-    if (!activeEnvironment) return;
-    setEnvDraft(JSON.parse(JSON.stringify(activeEnvironment)));
+    if (!currentEnv) return;
+    setEnvDraft(JSON.parse(JSON.stringify(currentEnv)));
   };
 
   const saveEnvEditor = () => {
@@ -696,8 +732,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     setResults([]);
     setRunningQueueId(null);
 
-    let workingEnv: Environment | null = activeEnvironment
-      ? JSON.parse(JSON.stringify(activeEnvironment))
+    let workingEnv: Environment | null = currentEnv
+      ? JSON.parse(JSON.stringify(currentEnv))
       : null;
 
     const totalIter = Math.max(1, Math.min(50, iterations));
@@ -1089,26 +1125,105 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            data-testid="runner-env-btn"
-            disabled={isRunning || !activeEnvironment}
-            onClick={openEnvEditor}
-            title={
-              activeEnvironment
-                ? 'View & edit active environment variables'
-                : 'No active environment selected'
-            }
-            className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-[11px] font-semibold text-on-surface flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
-          >
-            <span className="material-symbols-outlined text-[14px] text-amber-500">tune</span>
-            <span>
-              {activeEnvironment
-                ? `${activeEnvironment.name} (${activeEnvironment.variables?.length || 0})`
-                : 'No Env'}
-            </span>
-          </button>
+          {environments && environments.length > 0 && (
+            <div ref={envDropdownRef} className="relative min-w-[140px]">
+              {(() => {
+                const activeColor = currentEnv?.color || '#3b82f6';
+                return (
+                  <button
+                    type="button"
+                    data-testid="runner-env-select"
+                    disabled={isRunning}
+                    onClick={() => setShowEnvDropdown((prev) => !prev)}
+                    aria-haspopup="listbox"
+                    aria-expanded={showEnvDropdown}
+                    style={
+                      currentEnv
+                        ? {
+                            backgroundColor: `${activeColor}1f`,
+                            borderColor: `${activeColor}66`,
+                            color: activeColor,
+                          }
+                        : undefined
+                    }
+                    className={`w-full flex items-center justify-between gap-1.5 border rounded-lg pl-2.5 pr-1.5 py-1 text-[11px] font-semibold focus:outline-none transition-colors cursor-pointer disabled:opacity-40 ${
+                      currentEnv
+                        ? 'hover:brightness-110'
+                        : 'bg-surface-container-lowest hover:bg-surface-container-high border-outline-variant text-on-surface font-normal'
+                    }`}
+                  >
+                    <span className="truncate">{currentEnv?.name || 'No Environment'}</span>
+                    <span
+                      className={`material-symbols-outlined text-[16px] shrink-0 transition-transform ${
+                        currentEnv ? '' : 'text-on-surface-variant'
+                      } ${showEnvDropdown ? 'rotate-180' : ''}`}
+                    >
+                      expand_more
+                    </span>
+                  </button>
+                );
+              })()}
 
+              {showEnvDropdown && (
+                <div
+                  role="listbox"
+                  className="absolute left-0 right-0 top-full mt-1.5 bg-surface-container-high border border-outline-variant rounded-xl shadow-2xl z-50 py-1 max-h-60 overflow-y-auto animate-fade-in min-w-[160px]"
+                >
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={!selectedEnvId}
+                    onClick={() => {
+                      setSelectedEnvId(null);
+                      onSelectEnvironment?.(null);
+                      setShowEnvDropdown(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer ${
+                      !selectedEnvId
+                        ? 'bg-primary/15 text-primary font-semibold'
+                        : 'text-on-surface hover:bg-surface-container-highest'
+                    }`}
+                  >
+                    <span className="truncate">No Environment</span>
+                    {!selectedEnvId && (
+                      <span className="material-symbols-outlined text-[14px] text-primary shrink-0">check</span>
+                    )}
+                  </button>
+
+                  {environments.map((env) => {
+                    const isSelected = env.id === selectedEnvId;
+                    const itemColor = env.color || '#3b82f6';
+                    return (
+                      <button
+                        key={env.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          setSelectedEnvId(env.id);
+                          onSelectEnvironment?.(env.id);
+                          setShowEnvDropdown(false);
+                        }}
+                        style={
+                          isSelected
+                            ? { backgroundColor: `${itemColor}26`, color: itemColor }
+                            : { color: itemColor }
+                        }
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer ${
+                          isSelected ? 'font-semibold' : 'hover:bg-surface-container-highest'
+                        }`}
+                      >
+                        <span className="truncate">{env.name}</span>
+                        {isSelected && (
+                          <span className="material-symbols-outlined text-[14px] shrink-0">check</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           <button
             type="button"
             data-testid="runner-save-flow-btn"

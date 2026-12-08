@@ -234,14 +234,20 @@ describe('CollectionRunnerModal 3-column full screen', () => {
     expect((ExecuteHttpRequest as any).mock.calls[0][0].url).toBe('https://api.example.com/v2/login');
   });
 
-  it('allows viewing, editing, and saving active environment variables', () => {
-    const onUpdateEnvironment = vi.fn();
-    const env = {
+  it('allows switching active environment from the dropdown', () => {
+    const devEnv = {
       id: 'env-1',
-      name: 'Staging',
-      color: '#00d85e',
-      variables: [{ id: 'v-1', key: 'TOKEN', value: 'old-token', enabled: true }],
+      name: 'dev',
+      color: '#3b82f6',
+      variables: [{ id: 'v1', key: 'token', value: 'dev-token', enabled: true }],
     };
+    const prodEnv = {
+      id: 'env-2',
+      name: 'prod',
+      color: '#ef4444',
+      variables: [{ id: 'v2', key: 'token', value: 'prod-token', enabled: true }],
+    };
+    const onSelectEnvironment = vi.fn();
 
     render(
       <CollectionRunnerModal
@@ -250,20 +256,17 @@ describe('CollectionRunnerModal 3-column full screen', () => {
         projectName="Shop API"
         folders={mockFolders}
         requests={mockRequests}
-        activeEnvironment={env}
-        onUpdateEnvironment={onUpdateEnvironment}
+        environments={[devEnv, prodEnv]}
+        activeEnvironment={devEnv}
+        onSelectEnvironment={onSelectEnvironment}
         onClose={vi.fn()}
       />
     );
 
-    fireEvent.click(screen.getByTestId('runner-env-btn'));
-    fireEvent.change(screen.getByTestId('runner-env-val-0'), {
-      target: { value: 'new-token-123' },
-    });
-    fireEvent.click(screen.getByTestId('runner-env-save-btn'));
+    fireEvent.click(screen.getByTestId('runner-env-select'));
+    fireEvent.click(screen.getByRole('option', { name: 'prod' }));
 
-    expect(onUpdateEnvironment).toHaveBeenCalledTimes(1);
-    expect(onUpdateEnvironment.mock.calls[0][0].variables[0].value).toBe('new-token-123');
+    expect(onSelectEnvironment).toHaveBeenCalledWith('env-2');
   });
 
   it('saves flow and supports sharing and importing flow JSON', () => {
