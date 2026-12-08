@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -53,24 +54,48 @@ func cleanGRPCError(err error) error {
 	return err
 }
 
-// NewGRPCAuthClient creates a new gRPC implementation of ports.AuthClient
-func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
-	addr := cfg.GRPCServerAddr
+func isLoopbackAddr(hostPort string) bool {
+	host := hostPort
+	if h, _, err := net.SplitHostPort(hostPort); err == nil {
+		host = h
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.IsLoopback()
+	}
+	return false
+}
+
+func resolveGRPCTransport(cfg *config.Config) (string, credentials.TransportCredentials) {
+	addr := ""
+	useTLS := false
+	if cfg != nil {
+		addr = strings.TrimSpace(cfg.GRPCServerAddr)
+		useTLS = cfg.GRPCUseTLS
+	}
 	if addr == "" {
 		addr = "127.0.0.1:50051"
 	}
+
+	explicitPlaintext := strings.HasPrefix(addr, "http://") || strings.HasPrefix(addr, "grpc://")
+	explicitTLS := strings.HasPrefix(addr, "https://") || strings.HasPrefix(addr, "grpcs://")
 
 	cleanAddr := strings.TrimPrefix(addr, "https://")
 	cleanAddr = strings.TrimPrefix(cleanAddr, "http://")
 	cleanAddr = strings.TrimPrefix(cleanAddr, "grpcs://")
 	cleanAddr = strings.TrimPrefix(cleanAddr, "grpc://")
 
-	var creds credentials.TransportCredentials
-	if cfg.GRPCUseTLS || strings.HasSuffix(cleanAddr, ":443") || strings.HasPrefix(addr, "https://") || strings.HasPrefix(addr, "grpcs://") {
-		creds = credentials.NewTLS(&tls.Config{})
-	} else {
-		creds = insecure.NewCredentials()
+	if useTLS || explicitTLS || strings.HasSuffix(cleanAddr, ":443") || (!explicitPlaintext && !isLoopbackAddr(cleanAddr)) {
+		return cleanAddr, credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
 	}
+	return cleanAddr, insecure.NewCredentials()
+}
+
+// NewGRPCAuthClient creates a new gRPC implementation of ports.AuthClient
+func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
+	cleanAddr, creds := resolveGRPCTransport(cfg)
 
 	conn, err := grpc.NewClient(cleanAddr, grpc.WithTransportCredentials(creds))
 	if err != nil {

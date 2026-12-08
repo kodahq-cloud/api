@@ -2,10 +2,18 @@ package security_test
 
 import (
 	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/pem"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/kodahq-cloud/api/internal/infrastructure/security"
@@ -212,5 +220,57 @@ func TestKeyManager_EdgeCases(t *testing.T) {
 	decSecretPKCS8, err := security.DecryptWithPrivateKey(encSecretPKCS8, string(pkcs8PEMBlock))
 	if err != nil || string(decSecretPKCS8) != "TestSecret" {
 		t.Errorf("DecryptWithPrivateKey PKCS8 failed: %v", err)
+	}
+}
+
+func TestKeyManager_V2FormatAndLegacyDecryptAndNoDiskLeak(t *testing.T) {
+	keyring.MockInit()
+	t.Setenv("HOME", t.TempDir())
+	km := security.NewKeyManager()
+
+	pubKey, privKey, err := km.GenerateRSAKeyPair()
+	if err != nil {
+		t.Fatalf("GenerateRSAKeyPair failed: %v", err)
+	}
+	password := "StrongPass!2026"
+
+	// 1. EncryptPrivateKey must use v2 PBKDF2 format
+	encV2, err := km.EncryptPrivateKey(privKey, password)
+	if err != nil {
+		t.Fatalf("EncryptPrivateKey failed: %v", err)
+	}
+	if !strings.HasPrefix(encV2, "v2:") {
+		t.Fatalf("expected v2: prefix on encrypted private key")
+	}
+
+	// 2. DecryptPrivateKey must still support legacy unsalted SHA-256 format
+	legacyKey := sha256.Sum256([]byte(password))
+	block, err := aes.NewCipher(legacyKey[:])
+	if err != nil {
+		t.Fatalf("aes.NewCipher failed: %v", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		t.Fatalf("cipher.NewGCM failed: %v", err)
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		t.Fatalf("rand.Read failed: %v", err)
+	}
+	legacyCipher := base64.StdEncoding.EncodeToString(gcm.Seal(nonce, nonce, []byte(privKey), nil))
+	decLegacy, err := km.DecryptPrivateKey(legacyCipher, password)
+	if err != nil || decLegacy != privKey {
+		t.Fatalf("expected legacy DecryptPrivateKey to succeed, got err=%v", err)
+	}
+
+	// 3. SaveKeyPair must not write plaintext private key to disk when keyring succeeds
+	email := "secure-user@example.com"
+	if err := km.SaveKeyPair(email, pubKey, privKey); err != nil {
+		t.Fatalf("SaveKeyPair failed: %v", err)
+	}
+	h := sha256.Sum256([]byte(email))
+	privPath := filepath.Join(os.Getenv("HOME"), ".koda-api", "keys", hex.EncodeToString(h[:16])+"_priv.pem")
+	if _, err := os.Stat(privPath); !os.IsNotExist(err) {
+		t.Fatalf("expected no plaintext private key file on disk when keyring succeeds, stat err=%v", err)
 	}
 }

@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"strings"
 
@@ -11,8 +10,6 @@ import (
 	"github.com/kodahq-cloud/api/internal/ports"
 
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
@@ -23,22 +20,7 @@ type releaseGRPCClient struct {
 
 // NewGRPCReleaseClient creates a gRPC client for ReleaseService.
 func NewGRPCReleaseClient(cfg *config.Config) (ports.ReleaseClient, error) {
-	addr := cfg.GRPCServerAddr
-	if addr == "" {
-		addr = "127.0.0.1:50051"
-	}
-
-	cleanAddr := strings.TrimPrefix(addr, "https://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "http://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "grpcs://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "grpc://")
-
-	var creds credentials.TransportCredentials
-	if cfg.GRPCUseTLS || strings.HasSuffix(cleanAddr, ":443") || strings.HasPrefix(addr, "https://") || strings.HasPrefix(addr, "grpcs://") {
-		creds = credentials.NewTLS(&tls.Config{})
-	} else {
-		creds = insecure.NewCredentials()
-	}
+	cleanAddr, creds := resolveGRPCTransport(cfg)
 
 	conn, err := grpc.NewClient(cleanAddr, grpc.WithTransportCredentials(creds))
 	if err != nil {

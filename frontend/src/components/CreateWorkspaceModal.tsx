@@ -11,6 +11,7 @@ import {
 import { BrowserOpenURL } from '../lib/wails';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { useI18n } from '../utils/i18n';
+import { safeWindowOpen } from '../utils/safeOpenUrl';
 
 interface CreateWorkspaceModalProps {
   isOpen: boolean;
@@ -302,7 +303,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
         BrowserOpenURL(url);
       } catch (err) {
         console.warn('Failed to open URL via BrowserOpenURL, falling back to window.open:', err);
-        window.open(url, '_blank');
+        safeWindowOpen(url);
       }
     }
   };

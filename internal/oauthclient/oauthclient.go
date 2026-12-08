@@ -188,6 +188,11 @@ fetch('/callback/fragment', {
 	})
 
 	mux.HandleFunc("/callback/fragment", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 		var body struct {
 			AccessToken string `json:"access_token"`
 			TokenType   string `json:"token_type"`
@@ -217,7 +222,10 @@ fetch('/callback/fragment', {
 		}
 	})
 
-	srv := &http.Server{Handler: mux}
+	srv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
 	go func() {
 		_ = srv.Serve(lis)
 	}()

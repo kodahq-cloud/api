@@ -118,3 +118,41 @@ func TestUpdateService_DownloadAndInstallUpdate_ChecksumMismatch(t *testing.T) {
 		t.Fatalf("installFn must not be called on checksum mismatch")
 	}
 }
+
+func TestUpdateService_DownloadAndInstallUpdate_MissingChecksum(t *testing.T) {
+	cfg := &config.Config{AppVersion: "1.1.10"}
+	svc := NewUpdateService(cfg, &mockReleaseClient{}).(*updateService)
+
+	installCalled := false
+	svc.installFn = func(filePath string, info domain.UpdateInfo) error {
+		installCalled = true
+		return nil
+	}
+
+	err := svc.DownloadAndInstallUpdate(context.Background(), domain.UpdateInfo{
+		LatestVersion: "1.2.0",
+		FileName:      "Koda-API-1.2.0.AppImage",
+		DownloadURL:   "https://s3.example.com/Koda-API-1.2.0.AppImage",
+	})
+	if err == nil {
+		t.Fatalf("expected error when checksum is missing, got nil")
+	}
+	if installCalled {
+		t.Fatalf("installFn must not be called when checksum is missing")
+	}
+}
+
+func TestUpdateService_DownloadAndInstallUpdate_InsecureURL(t *testing.T) {
+	cfg := &config.Config{AppVersion: "1.1.10"}
+	svc := NewUpdateService(cfg, &mockReleaseClient{}).(*updateService)
+
+	err := svc.DownloadAndInstallUpdate(context.Background(), domain.UpdateInfo{
+		LatestVersion:  "1.2.0",
+		FileName:       "Koda-API-1.2.0.AppImage",
+		DownloadURL:    "http://evil.example.com/Koda-API-1.2.0.AppImage",
+		ChecksumSHA256: "0000000000000000000000000000000000000000000000000000000000000000",
+	})
+	if err == nil {
+		t.Fatalf("expected error for non-HTTPS remote URL, got nil")
+	}
+}

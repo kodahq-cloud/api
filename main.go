@@ -18,13 +18,10 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-//go:embed .env*
+//go:embed .env.example
 var envFS embed.FS
 
 func getEmbeddedEnv() []byte {
-	if data, err := envFS.ReadFile(".env"); err == nil {
-		return data
-	}
 	if data, err := envFS.ReadFile(".env.example"); err == nil {
 		return data
 	}

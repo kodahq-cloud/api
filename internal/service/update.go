@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -75,8 +77,17 @@ func (s *updateService) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo,
 }
 
 func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error {
-	if strings.TrimSpace(info.DownloadURL) == "" {
+	downloadURL := strings.TrimSpace(info.DownloadURL)
+	if downloadURL == "" {
 		return errors.New("download URL is empty")
+	}
+	if err := validateDownloadURL(downloadURL); err != nil {
+		return err
+	}
+
+	expectedChecksum := strings.ToLower(strings.TrimSpace(info.ChecksumSHA256))
+	if !isValidSHA256Hex(expectedChecksum) {
+		return errors.New("update checksum (SHA-256) is required and must be a valid 64-character hex string")
 	}
 
 	// Best-effort download tracking on backend
@@ -94,7 +105,11 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 	if fileName == "" || fileName == "." || fileName == "/" {
 		fileName = "koda-api-update"
 	}
-	destPath := filepath.Join(os.TempDir(), fmt.Sprintf("koda-api-update-%s-%s", sanitizeFilePart(info.LatestVersion), sanitizeFilePart(fileName)))
+	tmpDir, err := os.MkdirTemp("", "koda-api-update-*")
+	if err != nil {
+		return fmt.Errorf("failed to create private update directory: %w", err)
+	}
+	destPath := filepath.Join(tmpDir, fmt.Sprintf("koda-api-update-%s-%s", sanitizeFilePart(info.LatestVersion), sanitizeFilePart(fileName)))
 
 	emitEvent("update:progress", domain.UpdateProgress{
 		Status:     "downloading",
@@ -102,8 +117,8 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 		Message:    fmt.Sprintf("Downloading %s...", fileName),
 	})
 
-	if err := s.downloadFile(ctx, info.DownloadURL, destPath, info.FileSizeBytes); err != nil {
-		_ = os.Remove(destPath)
+	if err := s.downloadFile(ctx, downloadURL, destPath, info.FileSizeBytes); err != nil {
+		_ = os.RemoveAll(tmpDir)
 		emitEvent("update:progress", domain.UpdateProgress{
 			Status: "error",
 			Error:  err.Error(),
@@ -111,31 +126,29 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 		return err
 	}
 
-	if expected := strings.ToLower(strings.TrimSpace(info.ChecksumSHA256)); expected != "" {
-		emitEvent("update:progress", domain.UpdateProgress{
-			Status:     "verifying",
-			Percentage: 100,
-			Message:    "Verifying package checksum...",
-		})
+	emitEvent("update:progress", domain.UpdateProgress{
+		Status:     "verifying",
+		Percentage: 100,
+		Message:    "Verifying package checksum...",
+	})
 
-		actual, err := computeFileSHA256(destPath)
-		if err != nil {
-			_ = os.Remove(destPath)
-			emitEvent("update:progress", domain.UpdateProgress{
-				Status: "error",
-				Error:  err.Error(),
-			})
-			return fmt.Errorf("failed to verify checksum: %w", err)
-		}
-		if !strings.EqualFold(actual, expected) {
-			_ = os.Remove(destPath)
-			errMsg := fmt.Sprintf("checksum mismatch: expected %s, got %s", expected, actual)
-			emitEvent("update:progress", domain.UpdateProgress{
-				Status: "error",
-				Error:  errMsg,
-			})
-			return errors.New(errMsg)
-		}
+	actual, err := computeFileSHA256(destPath)
+	if err != nil {
+		_ = os.RemoveAll(tmpDir)
+		emitEvent("update:progress", domain.UpdateProgress{
+			Status: "error",
+			Error:  err.Error(),
+		})
+		return fmt.Errorf("failed to verify checksum: %w", err)
+	}
+	if !strings.EqualFold(actual, expectedChecksum) {
+		_ = os.RemoveAll(tmpDir)
+		errMsg := fmt.Sprintf("checksum mismatch: expected %s, got %s", expectedChecksum, actual)
+		emitEvent("update:progress", domain.UpdateProgress{
+			Status: "error",
+			Error:  errMsg,
+		})
+		return errors.New(errMsg)
 	}
 
 	emitEvent("update:progress", domain.UpdateProgress{
@@ -145,6 +158,7 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 	})
 
 	if err := s.installFn(destPath, info); err != nil {
+		_ = os.RemoveAll(tmpDir)
 		emitEvent("update:progress", domain.UpdateProgress{
 			Status: "error",
 			Error:  err.Error(),
@@ -186,7 +200,7 @@ func (s *updateService) downloadFile(ctx context.Context, downloadURL, destPath 
 		totalBytes = expectedSize
 	}
 
-	out, err := os.Create(destPath)
+	out, err := os.OpenFile(destPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return fmt.Errorf("failed to create temp update file: %w", err)
 	}
@@ -276,6 +290,36 @@ func detectRuntimeTarget() (platform, arch, pkgType string) {
 	}
 
 	return platform, arch, pkgType
+}
+
+func validateDownloadURL(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Host == "" {
+		return errors.New("invalid update download URL")
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme == "https" {
+		return nil
+	}
+	// Allow plain HTTP only for loopback addresses (used in local tests).
+	if scheme == "http" {
+		host := parsed.Hostname()
+		if host == "localhost" {
+			return nil
+		}
+		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+			return nil
+		}
+	}
+	return errors.New("update download URL must use https")
+}
+
+func isValidSHA256Hex(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(s)
+	return err == nil
 }
 
 func sanitizeFilePart(s string) string {

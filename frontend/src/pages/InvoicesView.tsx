@@ -8,6 +8,7 @@ import { BrowserOpenURL } from '../lib/wails';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { useI18n } from '../utils/i18n';
 import { formatPaymentMethod } from '../utils/payment';
+import { safeWindowOpen } from '../utils/safeOpenUrl';
 
 export interface InvoiceItem {
   id: string;
@@ -171,7 +172,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ currentWorkspace }) 
         BrowserOpenURL(url);
       } catch (err) {
         console.warn('Failed to open BrowserOpenURL, falling back to window.open:', err);
-        window.open(url, '_blank');
+        safeWindowOpen(url);
       }
     }
   };

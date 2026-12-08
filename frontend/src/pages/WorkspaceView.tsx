@@ -11,6 +11,7 @@ import { useToast } from '../components/Toast';
 import { useI18n } from '../utils/i18n';
 import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import { COMMON_PAYMENT_METHODS, formatPaymentMethod } from '../utils/payment';
+import { safeWindowOpen } from '../utils/safeOpenUrl';
 
 interface WorkspaceViewProps {
   currentWorkspace?: LocalWorkspace | null;
@@ -164,7 +165,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         try {
           BrowserOpenURL(paymentUrl);
         } catch {
-          window.open(paymentUrl, '_blank');
+          safeWindowOpen(paymentUrl);
         }
       }
 
@@ -208,7 +209,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         try {
           BrowserOpenURL(paymentUrl);
         } catch {
-          window.open(paymentUrl, '_blank');
+          safeWindowOpen(paymentUrl);
         }
       }
 
@@ -252,7 +253,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         try {
           BrowserOpenURL(paymentUrl);
         } catch {
-          window.open(paymentUrl, '_blank');
+          safeWindowOpen(paymentUrl);
         }
       }
 

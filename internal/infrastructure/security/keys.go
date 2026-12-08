@@ -3,6 +3,7 @@ package security
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -116,33 +117,36 @@ func (k *keyManager) SaveKeyPair(userEmail, publicKeyPEM, privateKeyPEM string) 
 		return errors.New("email is required to save keypair")
 	}
 
-	keyringSuccess := true
+	pubKeyringSuccess := true
 	if publicKeyPEM != "" {
 		if err := keyring.Set(k.serviceName, userEmail+":rsa_public_key", publicKeyPEM); err != nil {
 			log.Warn().Err(err).Str("email", userEmail).Msg("Failed to save public key to OS Keychain, using local keystore fallback")
-			keyringSuccess = false
+			pubKeyringSuccess = false
 		}
 	}
 
+	privKeyringSuccess := true
 	if privateKeyPEM != "" {
 		if err := keyring.Set(k.serviceName, userEmail+":rsa_private_key", privateKeyPEM); err != nil {
 			log.Warn().Err(err).Str("email", userEmail).Msg("Failed to save private key to OS Keychain, using local keystore fallback")
-			keyringSuccess = false
+			privKeyringSuccess = false
 		}
 	}
 
-	// Always ensure fallback file exists or save fallback if keyring fails
+	// Only write plaintext private key to disk as a fallback when OS Keychain fails.
 	pubFile, privFile, errPaths := getEmailKeyFilePaths(userEmail)
 	if errPaths == nil {
-		if publicKeyPEM != "" {
+		if publicKeyPEM != "" && !pubKeyringSuccess {
 			_ = os.WriteFile(pubFile, []byte(publicKeyPEM), 0600)
 		}
 		if privateKeyPEM != "" {
-			if err := os.WriteFile(privFile, []byte(privateKeyPEM), 0600); err != nil && !keyringSuccess {
+			if privKeyringSuccess {
+				_ = os.Remove(privFile)
+			} else if err := os.WriteFile(privFile, []byte(privateKeyPEM), 0600); err != nil {
 				return fmt.Errorf("failed to save private key to both Keychain and fallback file: %w", err)
 			}
 		}
-	} else if !keyringSuccess {
+	} else if !privKeyringSuccess {
 		return fmt.Errorf("failed to save private key to OS Keychain: %w", errPaths)
 	}
 
@@ -244,13 +248,28 @@ func (k *keyManager) GetOrGenerateKeyPair(userEmail string) (string, string, err
 	return newPubPEM, newPrivPEM, nil
 }
 
-func deriveAESKey(password string) []byte {
+const (
+	privateKeyV2Prefix     = "v2:"
+	privateKeySaltSize     = 16
+	privateKeyPBKDF2Iters  = 600000
+)
+
+func deriveAESKeyLegacy(password string) []byte {
 	hash := sha256.Sum256([]byte(password))
 	return hash[:]
 }
 
 func (k *keyManager) EncryptPrivateKey(privateKeyPEM, password string) (string, error) {
-	key := deriveAESKey(password)
+	salt := make([]byte, privateKeySaltSize)
+	if _, err := io.ReadFull(rand.Reader, salt); err != nil {
+		return "", fmt.Errorf("failed to generate salt: %w", err)
+	}
+
+	key, err := pbkdf2.Key(sha256.New, password, salt, privateKeyPBKDF2Iters, 32)
+	if err != nil {
+		return "", fmt.Errorf("failed to derive encryption key: %w", err)
+	}
+
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return "", fmt.Errorf("failed to create cipher: %w", err)
@@ -266,17 +285,44 @@ func (k *keyManager) EncryptPrivateKey(privateKeyPEM, password string) (string, 
 		return "", fmt.Errorf("failed to generate nonce: %w", err)
 	}
 
-	ciphertext := gcm.Seal(nonce, nonce, []byte(privateKeyPEM), nil)
-	return base64.StdEncoding.EncodeToString(ciphertext), nil
+	ciphertext := gcm.Seal(nil, nonce, []byte(privateKeyPEM), nil)
+	payload := make([]byte, 0, len(salt)+len(nonce)+len(ciphertext))
+	payload = append(payload, salt...)
+	payload = append(payload, nonce...)
+	payload = append(payload, ciphertext...)
+	return privateKeyV2Prefix + base64.StdEncoding.EncodeToString(payload), nil
 }
 
 func (k *keyManager) DecryptPrivateKey(encryptedPrivateKey, password string) (string, error) {
+	if strings.HasPrefix(encryptedPrivateKey, privateKeyV2Prefix) {
+		data, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(encryptedPrivateKey, privateKeyV2Prefix))
+		if err != nil {
+			return "", fmt.Errorf("failed to decode base64 encrypted private key: %w", err)
+		}
+		if len(data) < privateKeySaltSize {
+			return "", errors.New("ciphertext too short")
+		}
+		salt := data[:privateKeySaltSize]
+		rest := data[privateKeySaltSize:]
+
+		key, err := pbkdf2.Key(sha256.New, password, salt, privateKeyPBKDF2Iters, 32)
+		if err != nil {
+			return "", fmt.Errorf("failed to derive decryption key: %w", err)
+		}
+		return decryptGCMWithKey(rest, key)
+	}
+
+	// Legacy unsalted SHA-256 format fallback for existing accounts
 	data, err := base64.StdEncoding.DecodeString(encryptedPrivateKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to decode base64 encrypted private key: %w", err)
 	}
 
-	key := deriveAESKey(password)
+	key := deriveAESKeyLegacy(password)
+	return decryptGCMWithKey(data, key)
+}
+
+func decryptGCMWithKey(data, key []byte) (string, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return "", fmt.Errorf("failed to create cipher: %w", err)

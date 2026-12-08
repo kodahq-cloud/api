@@ -4,6 +4,7 @@ import { VariableHighlightInput } from './VariableHighlightInput';
 import { useI18n } from '../../utils/i18n';
 import { ExecuteHttpRequest, RunOAuth2Flow, CancelOAuth2Flow } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
+import { safeWindowOpen } from '../../utils/safeOpenUrl';
 
 interface RequestAuthTabProps {
   auth: AuthConfig;
@@ -197,7 +198,9 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
       try {
         const pkce = await generatePKCE();
         const fullAuthUrl = `${authUrl}?response_type=${oauth2.grantType === 'implicit' ? 'token' : 'code'}&client_id=${encodeURIComponent(clientId)}&scope=${encodeURIComponent(scope)}&code_challenge=${encodeURIComponent(pkce.challenge)}&code_challenge_method=S256`;
-        window.open(fullAuthUrl, '_blank');
+        if (!safeWindowOpen(fullAuthUrl)) {
+          throw new Error('Authorization URL must use http:// or https://');
+        }
         setTokenStatus({
           type: 'success',
           message: 'Opened Authorization URL in browser. Copy the authorization code or token and paste it into the Access Token field.',
