@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { ExportCollectionModal } from './ExportCollectionModal';
 import { ApiFolder, ApiRequestItem, Environment } from '../../types/request';
 import * as postmanUtils from '../../utils/postman';
+import * as openApiUtils from '../../utils/openapi';
 
 const mockFolders: ApiFolder[] = [
   { id: 'f-1', name: 'Users', project_id: 'p-1', sort: 1 },
@@ -224,5 +225,75 @@ describe('ExportCollectionModal', () => {
     const folderCheckbox = checkboxes.find((cb) => cb.indeterminate);
     expect(folderCheckbox).toBeDefined();
     expect(folderCheckbox?.indeterminate).toBe(true);
+  });
+
+  it('exports runnable cURL shell script and skips non-HTTP requests', () => {
+    const downloadTextSpy = vi.spyOn(openApiUtils, 'downloadTextFile').mockImplementation(() => {});
+
+    render(
+      <ExportCollectionModal
+        isOpen
+        projectName="Test Project"
+        folders={mockFolders}
+        requests={mockRequests}
+        environments={mockEnvs}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByText('cURL Script (.sh)'));
+    fireEvent.click(screen.getByTestId('confirm-export-btn'));
+
+    expect(downloadTextSpy).toHaveBeenCalledTimes(1);
+    expect(downloadTextSpy.mock.calls[0][0]).toBe('Test Project.sh');
+    const script = downloadTextSpy.mock.calls[0][1];
+    expect(script).toContain('#!/usr/bin/env bash');
+    expect(script).toContain('curl -X GET "https://api.example.com/users"');
+    expect(script).not.toContain('Stream Events');
+  });
+
+  it('minifies JSON output when Minify JSON checkbox is checked', () => {
+    render(
+      <ExportCollectionModal
+        isOpen
+        projectName="Test Project"
+        folders={mockFolders}
+        requests={mockRequests}
+        environments={mockEnvs}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('toggle-preview-btn'));
+    const pretty = screen.getByTestId('export-preview-code').textContent || '';
+    expect(pretty).toContain('\n');
+
+    fireEvent.click(screen.getByTestId('minify-json-checkbox'));
+    const minified = screen.getByTestId('export-preview-code').textContent || '';
+    expect(minified).not.toContain('\n');
+  });
+
+  it('filters selective export tree using search input', () => {
+    render(
+      <ExportCollectionModal
+        isOpen
+        projectName="Test Project"
+        folders={mockFolders}
+        requests={mockRequests}
+        environments={mockEnvs}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId('export-scope-toggle'));
+    expect(screen.getByText('Get Users')).toBeTruthy();
+    expect(screen.getByText('Stream Events')).toBeTruthy();
+
+    fireEvent.change(screen.getByTestId('export-scope-search'), {
+      target: { value: 'Users' },
+    });
+
+    expect(screen.getByText('Get Users')).toBeTruthy();
+    expect(screen.queryByText('Stream Events')).toBeNull();
   });
 });

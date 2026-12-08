@@ -452,4 +452,9 @@ export const zh: Record<string, string> = {
   'export.filenameLabel': '文件名',
   'export.openApiVersion': 'API 版本',
   'export.openApiServerUrl': '服务器 URL（可选）',
+  'export.formatCurlSh': 'cURL 脚本 (.sh)',
+  'export.formatCurlShDesc': '包含 HTTP 请求 cURL 命令的可运行 Bash 脚本。',
+  'export.searchScopePlaceholder': '按名称、方法或 URL 筛选请求...',
+  'export.minifyJson': '压缩 JSON 输出',
+  'export.downloadSh': '下载 .sh',
 };

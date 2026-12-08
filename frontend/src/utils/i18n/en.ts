@@ -452,4 +452,9 @@ export const en: Record<string, string> = {
   'export.filenameLabel': 'File Name',
   'export.openApiVersion': 'API Version',
   'export.openApiServerUrl': 'Server URL (optional)',
+  'export.formatCurlSh': 'cURL Script (.sh)',
+  'export.formatCurlShDesc': 'Runnable bash script containing cURL commands for HTTP requests.',
+  'export.searchScopePlaceholder': 'Filter requests by name, method, or URL...',
+  'export.minifyJson': 'Minify JSON output',
+  'export.downloadSh': 'Download .sh',
 };

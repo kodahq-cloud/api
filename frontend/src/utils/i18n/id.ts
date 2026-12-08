@@ -452,4 +452,9 @@ export const id: Record<string, string> = {
   'export.filenameLabel': 'Nama File',
   'export.openApiVersion': 'Versi API',
   'export.openApiServerUrl': 'Server URL (opsional)',
+  'export.formatCurlSh': 'Skrip cURL (.sh)',
+  'export.formatCurlShDesc': 'Skrip bash siap jalan berisi perintah cURL untuk request HTTP.',
+  'export.searchScopePlaceholder': 'Filter request berdasarkan nama, metode, atau URL...',
+  'export.minifyJson': 'Perkecil (Minify) output JSON',
+  'export.downloadSh': 'Unduh .sh',
 };

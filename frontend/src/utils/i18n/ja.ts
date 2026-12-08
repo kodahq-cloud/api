@@ -452,4 +452,9 @@ export const ja: Record<string, string> = {
   'export.filenameLabel': 'ファイル名',
   'export.openApiVersion': 'API バージョン',
   'export.openApiServerUrl': 'サーバー URL（任意）',
+  'export.formatCurlSh': 'cURL スクリプト (.sh)',
+  'export.formatCurlShDesc': 'HTTP リクエスト用の cURL コマンドを含む実行可能な Bash スクリプト。',
+  'export.searchScopePlaceholder': '名前・メソッド・URL で絞り込み...',
+  'export.minifyJson': 'JSON 出力を圧縮',
+  'export.downloadSh': '.sh をダウンロード',
 };

@@ -10,6 +10,7 @@ import {
   sanitizeEnvironmentsForExport,
   sanitizeRequestsForExport,
 } from '../../utils/exportSanitizer';
+import { generateSnippet } from '../../utils/codeGenerator';
 import { useI18n } from '../../utils/i18n';
 
 export type ExportFormat =
@@ -17,7 +18,8 @@ export type ExportFormat =
   | 'postman-env'
   | 'openapi-json'
   | 'openapi-yaml'
-  | 'koda';
+  | 'koda'
+  | 'curl-sh';
 
 interface ExportCollectionModalProps {
   isOpen: boolean;
@@ -36,13 +38,20 @@ const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
   'openapi-json': '.openapi.json',
   'openapi-yaml': '.openapi.yaml',
   koda: '.koda.json',
+  'curl-sh': '.sh',
 };
 
 function buildExportFilename(baseName: string, format: ExportFormat): string {
   const ext = FORMAT_EXTENSIONS[format];
   const trimmed = baseName.trim();
   if (!trimmed) return `Koda_API_Collection${ext}`;
-  if (trimmed.endsWith(ext) || trimmed.endsWith('.json') || trimmed.endsWith('.yaml') || trimmed.endsWith('.yml')) {
+  if (
+    trimmed.endsWith(ext) ||
+    trimmed.endsWith('.json') ||
+    trimmed.endsWith('.yaml') ||
+    trimmed.endsWith('.yml') ||
+    trimmed.endsWith('.sh')
+  ) {
     return trimmed;
   }
   return `${trimmed}${ext}`;
@@ -131,8 +140,10 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
   const [openApiServerUrl, setOpenApiServerUrl] = useState('');
   const [includeEnvironments, setIncludeEnvironments] = useState(true);
   const [sanitizeSecrets, setSanitizeSecrets] = useState(false);
+  const [minifyJson, setMinifyJson] = useState(false);
   const [selectedEnvId, setSelectedEnvId] = useState<string>('');
   const [customSelection, setCustomSelection] = useState(false);
+  const [scopeQuery, setScopeQuery] = useState('');
   const [selectedRequestIds, setSelectedRequestIds] = useState<Set<string>>(new Set());
   const [showPreview, setShowPreview] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -161,15 +172,17 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
   }, [customSelection, folders, filteredRequests]);
 
   const isOpenApi = format === 'openapi-json' || format === 'openapi-yaml';
+  const isHttpOnlyFormat = isOpenApi || format === 'curl-sh';
+  const isJsonFormat = format !== 'openapi-yaml' && format !== 'curl-sh';
 
-  const openApiCompatibleCount = useMemo(() => {
+  const httpCompatibleCount = useMemo(() => {
     return filteredRequests.filter(
       (r) => !r.protocol || r.protocol === 'rest' || r.protocol === 'graphql'
     ).length;
   }, [filteredRequests]);
 
-  const skippedProtocolCount = isOpenApi
-    ? filteredRequests.length - openApiCompatibleCount
+  const skippedProtocolCount = isHttpOnlyFormat
+    ? filteredRequests.length - httpCompatibleCount
     : 0;
 
   const selectedEnv = useMemo(
@@ -198,6 +211,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
       ? sanitizeEnvironmentsForExport(environments)
       : environments;
 
+    const jsonIndent = minifyJson ? undefined : 2;
+
     if (format === 'postman-env') {
       if (!selectedEnv) return null;
       const targetEnv = sanitizeSecrets
@@ -206,8 +221,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
       const envPayload = exportToPostmanEnvironment(targetEnv);
       return {
         filename: resolvedFilename,
-        content: JSON.stringify(envPayload, null, 2),
-        isYaml: false,
+        content: JSON.stringify(envPayload, null, jsonIndent),
+        mimeType: 'application/json',
       };
     }
 
@@ -215,8 +230,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
       const collection = exportToPostmanCollection(safeProjectName, filteredFolders, exportRequests);
       return {
         filename: resolvedFilename,
-        content: JSON.stringify(collection, null, 2),
-        isYaml: false,
+        content: JSON.stringify(collection, null, jsonIndent),
+        mimeType: 'application/json',
       };
     }
 
@@ -227,8 +242,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
       });
       return {
         filename: resolvedFilename,
-        content: JSON.stringify(spec, null, 2),
-        isYaml: false,
+        content: JSON.stringify(spec, null, jsonIndent),
+        mimeType: 'application/json',
       };
     }
 
@@ -240,7 +255,24 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
       return {
         filename: resolvedFilename,
         content: toOpenApiYaml(spec),
-        isYaml: true,
+        mimeType: 'text/yaml',
+      };
+    }
+
+    if (format === 'curl-sh') {
+      const httpReqs = exportRequests.filter(
+        (r) => !r.protocol || r.protocol === 'rest' || r.protocol === 'graphql'
+      );
+      const lines = [
+        '#!/usr/bin/env bash',
+        `# Exported from ${safeProjectName}`,
+        '',
+        ...httpReqs.map((req, idx) => `# [${idx + 1}] ${req.name}\n${generateSnippet('curl', req, null)}\n`),
+      ];
+      return {
+        filename: resolvedFilename,
+        content: lines.join('\n'),
+        mimeType: 'text/x-shellscript',
       };
     }
 
@@ -256,8 +288,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
     };
     return {
       filename: resolvedFilename,
-      content: JSON.stringify(kodaBackup, null, 2),
-      isYaml: false,
+      content: JSON.stringify(kodaBackup, null, jsonIndent),
+      mimeType: 'application/json',
     };
   }, [
     projectName,
@@ -269,6 +301,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
     selectedEnv,
     includeEnvironments,
     sanitizeSecrets,
+    minifyJson,
     openApiVersion,
     openApiServerUrl,
   ]);
@@ -280,8 +313,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
 
   const handleExport = () => {
     if (!exportPayload || !canExport) return;
-    if (exportPayload.isYaml) {
-      downloadTextFile(exportPayload.filename, exportPayload.content, 'text/yaml');
+    if (exportPayload.mimeType !== 'application/json') {
+      downloadTextFile(exportPayload.filename, exportPayload.content, exportPayload.mimeType);
     } else {
       downloadJsonFile(exportPayload.filename, exportPayload.content);
     }
@@ -338,8 +371,20 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
     setSelectedRequestIds(new Set());
   };
 
+  const normalizedQuery = scopeQuery.trim().toLowerCase();
+  const matchesScopeQuery = (req: ApiRequestItem) => {
+    if (!normalizedQuery) return true;
+    return (
+      (req.name || '').toLowerCase().includes(normalizedQuery) ||
+      (req.method || '').toLowerCase().includes(normalizedQuery) ||
+      (req.url || '').toLowerCase().includes(normalizedQuery)
+    );
+  };
+
   const folderIdSet = new Set(folders.map((f) => f.id));
-  const rootRequests = requests.filter((r) => !(r.folder_id || r.folderId));
+  const rootRequests = requests.filter(
+    (r) => !(r.folder_id || r.folderId) && matchesScopeQuery(r)
+  );
 
   const renderFolderTree = (parentId?: string, depth = 0): React.ReactNode => {
     const childFolders = folders.filter((f) =>
@@ -348,11 +393,16 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
 
     return childFolders.map((folder) => {
       const descendantIds = collectDescendantFolderIds(folder.id, folders);
-      const directReqs = requests.filter((r) => (r.folder_id || r.folderId) === folder.id);
+      const directReqs = requests.filter(
+        (r) => (r.folder_id || r.folderId) === folder.id && matchesScopeQuery(r)
+      );
       const descendantReqs = requests.filter((r) => {
         const fId = r.folder_id || r.folderId;
-        return fId && descendantIds.has(fId);
+        return fId && descendantIds.has(fId) && matchesScopeQuery(r);
       });
+      if (normalizedQuery && descendantReqs.length === 0) {
+        return null;
+      }
       const selectedCount = descendantReqs.filter((r) => selectedRequestIds.has(r.id)).length;
       const allChecked = descendantReqs.length > 0 && selectedCount === descendantReqs.length;
       const isIndeterminate = selectedCount > 0 && selectedCount < descendantReqs.length;
@@ -442,6 +492,14 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
         'Standalone environment variables (.postman_environment.json).'
       ),
     },
+    {
+      id: 'curl-sh',
+      label: t('export.formatCurlSh', 'cURL Script (.sh)'),
+      desc: t(
+        'export.formatCurlShDesc',
+        'Runnable bash script containing cURL commands for HTTP requests.'
+      ),
+    },
   ];
 
   return (
@@ -495,7 +553,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                     format === card.id
                       ? 'border-primary bg-primary/10 text-primary font-bold shadow-xs'
                       : 'border-outline-variant hover:border-outline bg-surface-container-lowest text-on-surface'
-                  } ${card.id === 'postman-env' ? 'col-span-2' : ''}`}
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs">{card.label}</span>
@@ -612,6 +670,14 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
 
               {customSelection && (
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-2.5 space-y-2">
+                  <input
+                    type="text"
+                    data-testid="export-scope-search"
+                    value={scopeQuery}
+                    onChange={(e) => setScopeQuery(e.target.value)}
+                    placeholder={t('export.searchScopePlaceholder', 'Filter requests by name, method, or URL...')}
+                    className="w-full px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant text-on-surface text-[11px] focus:outline-none focus:border-primary"
+                  />
                   <div className="flex items-center justify-between border-b border-outline-variant/50 pb-1.5 text-[11px]">
                     <span className="text-on-surface-variant">
                       {selectedRequestIds.size} / {requests.length}{' '}
@@ -694,6 +760,19 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 )}
               </span>
             </label>
+
+            {isJsonFormat && (
+              <label className="flex items-center gap-2 text-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="minify-json-checkbox"
+                  checked={minifyJson}
+                  onChange={(e) => setMinifyJson(e.target.checked)}
+                  className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
+                />
+                <span>{t('export.minifyJson', 'Minify JSON output')}</span>
+              </label>
+            )}
           </div>
 
           {/* OpenAPI Protocol Warning */}
@@ -742,7 +821,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 <div className="h-6 border-r border-outline-variant/60" />
                 <div className="text-center">
                   <div className="font-bold text-sm text-emerald-500">
-                    {isOpenApi ? openApiCompatibleCount : filteredRequests.length}
+                    {isHttpOnlyFormat ? httpCompatibleCount : filteredRequests.length}
                     {skippedProtocolCount > 0 && (
                       <span className="text-[11px] text-on-surface-variant font-normal">
                         {' '}
@@ -844,7 +923,9 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               <span>
                 {format === 'openapi-yaml'
                   ? t('export.downloadYaml', 'Download .yaml')
-                  : t('export.downloadJson', 'Download .json')}
+                  : format === 'curl-sh'
+                    ? t('export.downloadSh', 'Download .sh')
+                    : t('export.downloadJson', 'Download .json')}
               </span>
             </button>
           </div>
