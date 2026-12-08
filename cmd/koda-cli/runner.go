@@ -1,17 +1,22 @@
 package main
 
 import (
+	"bytes"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/kodahq-cloud/api/internal/authscheme"
 )
 
 type CLIRunOptions struct {
@@ -25,22 +30,26 @@ type CLIRunOptions struct {
 }
 
 type CLIRequestSpec struct {
-	Name    string
-	Method  string
-	URL     string
-	Headers map[string]string
-	Body    string
+	Name             string
+	Method           string
+	URL              string
+	Headers          map[string]string
+	Body             string
+	Auth             map[string]any
+	PreRequestScript string
+	TestScript       string
 }
 
 type CLIResult struct {
-	Iteration int    `json:"iteration"`
-	Name      string `json:"name"`
-	Method    string `json:"method"`
-	URL       string `json:"url"`
-	Status    int    `json:"status"`
-	TimeMs    int64  `json:"time_ms"`
-	Passed    bool   `json:"passed"`
-	Error     string `json:"error,omitempty"`
+	Iteration   int                `json:"iteration"`
+	Name        string             `json:"name"`
+	Method      string             `json:"method"`
+	URL         string             `json:"url"`
+	Status      int                `json:"status"`
+	TimeMs      int64              `json:"time_ms"`
+	Passed      bool               `json:"passed"`
+	Error       string             `json:"error,omitempty"`
+	TestResults []ScriptTestResult `json:"test_results,omitempty"`
 }
 
 type CLISummary struct {
@@ -164,12 +173,18 @@ func loadCollectionRequests(path string) (string, []CLIRequestSpec, error) {
 					}
 				}
 			}
+			preScript, _ := m["preRequestScript"].(string)
+			testScript, _ := m["testScript"].(string)
+			authMap, _ := m["auth"].(map[string]any)
 			specs = append(specs, CLIRequestSpec{
-				Name:    name,
-				Method:  method,
-				URL:     rawURL,
-				Headers: hdrs,
-				Body:    body,
+				Name:             name,
+				Method:           method,
+				URL:              rawURL,
+				Headers:          hdrs,
+				Body:             body,
+				Auth:             authMap,
+				PreRequestScript: preScript,
+				TestScript:       testScript,
 			})
 		}
 		return colName, specs, nil
@@ -279,58 +294,108 @@ func RunCollectionCLI(opts CLIRunOptions) (*CLISummary, error) {
 					method = "GET"
 				}
 			}
-			targetURL := substituteVars(spec.URL, vars)
-			if targetURL != "" && !strings.HasPrefix(targetURL, "http://") && !strings.HasPrefix(targetURL, "https://") {
-				targetURL = "http://" + targetURL
-			}
-			bodyStr := substituteVars(spec.Body, vars)
-			var bodyReader io.Reader
-			if method != "GET" && method != "HEAD" && bodyStr != "" {
-				bodyReader = strings.NewReader(bodyStr)
-			}
-
-			reqStart := time.Now()
-			httpReq, err := http.NewRequest(method, targetURL, bodyReader)
-			res := CLIResult{
-				Iteration: iter,
-				Name:      spec.Name,
-				Method:    method,
-				URL:       targetURL,
-			}
-			if err != nil {
-				res.Error = err.Error()
-				res.TimeMs = time.Since(reqStart).Milliseconds()
-				summary.Failed++
-				summary.Total++
-				summary.Results = append(summary.Results, res)
-				if opts.Bail {
-					summary.DurationMs = time.Since(startAll).Milliseconds()
-					return summary, nil
+				// Clone headers so pre-request mutations stay isolated
+				reqHeaders := make(map[string]string, len(spec.Headers))
+				for k, v := range spec.Headers {
+					reqHeaders[k] = v
 				}
-				continue
-			}
+				evalPreRequestScript(spec.PreRequestScript, vars, reqHeaders)
 
-			for k, v := range spec.Headers {
-				httpReq.Header.Set(substituteVars(k, vars), substituteVars(v, vars))
-			}
+				targetURL := substituteVars(spec.URL, vars)
+				if targetURL != "" && !strings.HasPrefix(targetURL, "http://") && !strings.HasPrefix(targetURL, "https://") {
+					targetURL = "http://" + targetURL
+				}
+				bodyStr := substituteVars(spec.Body, vars)
+				rawBody := []byte(bodyStr)
+				makeBody := func() io.Reader {
+					if method == "GET" || method == "HEAD" || len(rawBody) == 0 {
+						return nil
+					}
+					return bytes.NewReader(rawBody)
+				}
 
-			resp, err := client.Do(httpReq)
-			res.TimeMs = time.Since(reqStart).Milliseconds()
-			if err != nil {
-				res.Error = err.Error()
-				summary.Failed++
-			} else {
-				_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4*1024*1024))
-				resp.Body.Close()
-				res.Status = resp.StatusCode
-				if resp.StatusCode >= 200 && resp.StatusCode < 400 {
-					res.Passed = true
-					summary.Passed++
-				} else {
-					res.Error = fmt.Sprintf("HTTP %d", resp.StatusCode)
+				reqStart := time.Now()
+				httpReq, err := http.NewRequest(method, targetURL, makeBody())
+				res := CLIResult{
+					Iteration: iter,
+					Name:      spec.Name,
+					Method:    method,
+					URL:       targetURL,
+				}
+				if err != nil {
+					res.Error = err.Error()
+					res.TimeMs = time.Since(reqStart).Milliseconds()
 					summary.Failed++
+					summary.Total++
+					summary.Results = append(summary.Results, res)
+					if opts.Bail {
+						summary.DurationMs = time.Since(startAll).Milliseconds()
+						return summary, nil
+					}
+					continue
 				}
-			}
+
+				applyHeaderMap(httpReq, reqHeaders, vars)
+				applyCLIAuth(httpReq, rawBody, spec.Auth, vars)
+
+				resp, err := client.Do(httpReq)
+				if err == nil && resp.StatusCode == http.StatusUnauthorized && spec.Auth != nil {
+					if retryHdr := buildCLI401RetryAuth(method, httpReq.URL.RequestURI(), resp.Header.Get("WWW-Authenticate"), spec.Auth, vars); retryHdr != "" {
+						_, _ = io.Copy(io.Discard, resp.Body)
+						resp.Body.Close()
+						if retryReq, rerr := http.NewRequest(method, targetURL, makeBody()); rerr == nil {
+							for k, v := range httpReq.Header {
+								retryReq.Header[k] = append([]string(nil), v...)
+							}
+							retryReq.Header.Set("Authorization", retryHdr)
+							resp, err = client.Do(retryReq)
+						}
+					}
+				}
+				res.TimeMs = time.Since(reqStart).Milliseconds()
+				if err != nil {
+					res.Error = err.Error()
+					summary.Failed++
+				} else {
+					bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
+					resp.Body.Close()
+					res.Status = resp.StatusCode
+					resHdrs := make(map[string]string)
+					for k, vals := range resp.Header {
+						resHdrs[k] = strings.Join(vals, ", ")
+					}
+					testResults := evalTestScript(spec.TestScript, ScriptResponseCtx{
+						Status:  resp.StatusCode,
+						Body:    string(bodyBytes),
+						Headers: resHdrs,
+						TimeMs:  res.TimeMs,
+					}, vars)
+					res.TestResults = testResults
+
+					allTestsPassed := true
+					var failMsgs []string
+					for _, tr := range testResults {
+						if !tr.Passed {
+							allTestsPassed = false
+							failMsgs = append(failMsgs, fmt.Sprintf("%s: %s", tr.Name, tr.Error))
+						}
+					}
+					statusOK := resp.StatusCode >= 200 && resp.StatusCode < 400
+					if len(testResults) > 0 {
+						// When explicit test assertions exist, trust test assertions
+						statusOK = true
+					}
+					if statusOK && allTestsPassed {
+						res.Passed = true
+						summary.Passed++
+					} else {
+						if !statusOK {
+							failMsgs = append(failMsgs, fmt.Sprintf("HTTP %d", resp.StatusCode))
+						}
+						res.Error = strings.Join(failMsgs, "; ")
+						summary.Failed++
+					}
+				}
 			summary.Total++
 			summary.Results = append(summary.Results, res)
 
@@ -410,4 +475,139 @@ func RenderJUnitXML(s *CLISummary) ([]byte, error) {
 		return nil, err
 	}
 	return append([]byte(xml.Header), b...), nil
+}
+
+func strField(m map[string]any, key string, vars map[string]string) string {
+	if m == nil {
+		return ""
+	}
+	if v, ok := m[key].(string); ok {
+		return substituteVars(v, vars)
+	}
+	return ""
+}
+
+func subMap(m map[string]any, key string) map[string]any {
+	if m == nil {
+		return nil
+	}
+	sub, _ := m[key].(map[string]any)
+	return sub
+}
+
+func applyCLIAuth(req *http.Request, rawBody []byte, auth map[string]any, vars map[string]string) {
+	if auth == nil {
+		return
+	}
+	authType := strings.ToLower(strField(auth, "type", vars))
+	switch authType {
+	case "bearer":
+		tok := strField(subMap(auth, "bearer"), "token", vars)
+		if tok == "" {
+			tok = strField(auth, "token", vars)
+		}
+		if tok != "" && req.Header.Get("Authorization") == "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+	case "basic":
+		b := subMap(auth, "basic")
+		u := strField(b, "username", vars)
+		p := strField(b, "password", vars)
+		if u == "" {
+			u = strField(auth, "username", vars)
+		}
+		if p == "" {
+			p = strField(auth, "password", vars)
+		}
+		if (u != "" || p != "") && req.Header.Get("Authorization") == "" {
+			req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(u+":"+p)))
+		}
+	case "apikey":
+		ak := subMap(auth, "apiKey")
+		k := strField(ak, "key", vars)
+		v := strField(ak, "value", vars)
+		addTo := strField(ak, "addTo", vars)
+		if k == "" {
+			k, _ = auth["apiKey"].(string)
+			k = substituteVars(k, vars)
+		}
+		if v == "" {
+			v = strField(auth, "apiValue", vars)
+		}
+		if addTo == "" {
+			addTo = strField(auth, "addTo", vars)
+		}
+		if k != "" {
+			if strings.EqualFold(addTo, "query") {
+				q := req.URL.Query()
+				q.Set(k, v)
+				req.URL.RawQuery = q.Encode()
+			} else {
+				req.Header.Set(k, v)
+			}
+		}
+	case "oauth2":
+		oa := subMap(auth, "oauth2")
+		tok := strField(oa, "accessToken", vars)
+		if tok == "" {
+			tok = strField(auth, "token", vars)
+		}
+		prefix := strField(oa, "headerPrefix", vars)
+		if prefix == "" {
+			prefix = "Bearer"
+		}
+		if tok != "" && req.Header.Get("Authorization") == "" {
+			req.Header.Set("Authorization", prefix+" "+tok)
+		}
+	case "awsv4":
+		aw := subMap(auth, "awsv4")
+		_ = authscheme.SignAWSSigV4(req, rawBody, authscheme.AWSSigV4Config{
+			AccessKeyID:     strField(aw, "accessKeyId", vars),
+			SecretAccessKey: strField(aw, "secretAccessKey", vars),
+			Region:          strField(aw, "region", vars),
+			Service:         strField(aw, "service", vars),
+			SessionToken:    strField(aw, "sessionToken", vars),
+		}, time.Now())
+	case "hawk":
+		hk := subMap(auth, "hawk")
+		_ = authscheme.SignHawk(req, rawBody, authscheme.HawkConfig{
+			AuthID:    strField(hk, "authId", vars),
+			AuthKey:   strField(hk, "authKey", vars),
+			Algorithm: strField(hk, "algorithm", vars),
+			Ext:       strField(hk, "ext", vars),
+		}, time.Now(), "")
+	case "oauth1":
+		o1 := subMap(auth, "oauth1")
+		_ = authscheme.SignOAuth1(req, rawBody, authscheme.OAuth1Config{
+			ConsumerKey:     strField(o1, "consumerKey", vars),
+			ConsumerSecret:  strField(o1, "consumerSecret", vars),
+			Token:           strField(o1, "token", vars),
+			TokenSecret:     strField(o1, "tokenSecret", vars),
+			SignatureMethod: strField(o1, "signatureMethod", vars),
+			Realm:           strField(o1, "realm", vars),
+		}, time.Now(), "")
+	case "ntlm":
+		nt := subMap(auth, "ntlm")
+		req.Header.Set("Authorization", authscheme.BuildNTLMNegotiateMessage(strField(nt, "domain", vars), strField(nt, "workstation", vars)))
+	}
+	_ = url.Values{}
+}
+
+func buildCLI401RetryAuth(method, uri, wwwAuth string, auth map[string]any, vars map[string]string) string {
+	authType := strings.ToLower(strField(auth, "type", vars))
+	if authType == "digest" && strings.Contains(strings.ToLower(wwwAuth), "digest ") {
+		dg := subMap(auth, "digest")
+		h, err := authscheme.BuildDigestAuthHeader(method, uri, wwwAuth, strField(dg, "username", vars), strField(dg, "password", vars), "", 1)
+		if err == nil {
+			return h
+		}
+	}
+	if authType == "ntlm" && strings.Contains(strings.ToLower(wwwAuth), "ntlm ") {
+		nt := subMap(auth, "ntlm")
+		h, err := authscheme.BuildNTLMAuthenticateMessage(wwwAuth, strField(nt, "username", vars), strField(nt, "password", vars), strField(nt, "domain", vars), strField(nt, "workstation", vars), nil)
+		if err == nil {
+			return h
+		}
+	}
+	return ""
 }
