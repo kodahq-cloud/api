@@ -1,6 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { ApiFolder, ApiRequestItem, Environment, EnvironmentVariable, HttpMethod } from '../../types/request';
-import { ExecuteHttpRequest } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { ExecuteHttpRequest, GetTestSuites, SaveTestSuite, DeleteTestSuite } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { runPreRequestScript, runTestScript, TestResultItem } from '../../utils/testRunner';
 import { downloadJsonFile } from '../../utils/postman';
 
@@ -134,54 +134,131 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    try {
-      const rawSuites = localStorage.getItem(suitesStorageKey);
-      if (rawSuites) {
-        const parsed = JSON.parse(rawSuites);
-        if (Array.isArray(parsed.suites) && parsed.suites.length > 0) {
-          setSuites(parsed.suites);
-          const targetId =
-            parsed.activeSuiteId && parsed.suites.some((s: RunnerTestSuite) => s.id === parsed.activeSuiteId)
-              ? parsed.activeSuiteId
-              : parsed.suites[0].id;
-          setActiveSuiteId(targetId);
-          const active = parsed.suites.find((s: RunnerTestSuite) => s.id === targetId) || parsed.suites[0];
-          const restored = (active.requestIds || [])
-            .filter((id: string) => requestById.has(id))
-            .map((id: string) => ({ queueId: `q-${queueSeqRef.current++}`, requestId: id }));
-          setQueue(restored);
-          setIterations(active.iterations ?? 1);
-          setDelayMs(active.delayMs ?? 0);
-          setStopOnError(active.stopOnError ?? true);
-          return;
+    let cancelled = false;
+
+    const applyLoadedSuites = (loaded: RunnerTestSuite[], preferredActiveId?: string) => {
+      if (cancelled || loaded.length === 0) return;
+      setSuites(loaded);
+      const targetId =
+        preferredActiveId && loaded.some((s) => s.id === preferredActiveId)
+          ? preferredActiveId
+          : loaded[0].id;
+      setActiveSuiteId(targetId);
+      const active = loaded.find((s) => s.id === targetId) || loaded[0];
+      const restored = (active.requestIds || [])
+        .filter((id: string) => requestById.has(id))
+        .map((id: string) => ({ queueId: `q-${queueSeqRef.current++}`, requestId: id }));
+      setQueue(restored);
+      setIterations(active.iterations ?? 1);
+      setDelayMs(active.delayMs ?? 0);
+      setStopOnError(active.stopOnError ?? true);
+    };
+
+    const loadSuites = async () => {
+      let preferredActiveId: string | undefined;
+      let localParsedSuites: RunnerTestSuite[] = [];
+
+      try {
+        const rawSuites = localStorage.getItem(suitesStorageKey);
+        if (rawSuites) {
+          const parsed = JSON.parse(rawSuites);
+          preferredActiveId = parsed.activeSuiteId;
+          if (Array.isArray(parsed.suites) && parsed.suites.length > 0) {
+            localParsedSuites = parsed.suites;
+          }
+        }
+      } catch {
+        // Ignore malformed localStorage
+      }
+
+      if (projectId && typeof GetTestSuites === 'function') {
+        try {
+          const remoteSuites = await GetTestSuites(projectId);
+          if (!cancelled && Array.isArray(remoteSuites) && remoteSuites.length > 0) {
+            const validSuites = remoteSuites.filter((ts): ts is NonNullable<typeof ts> => Boolean(ts));
+            const mapped: RunnerTestSuite[] = validSuites.map((ts, idx) => {
+              let cfg: Partial<RunnerTestSuite> = {};
+              try {
+                if (ts.config) cfg = JSON.parse(ts.config);
+              } catch {
+                // Ignore malformed config
+              }
+              return {
+                id: ts.id,
+                name: ts.name || `Test ${idx + 1}`,
+                requestIds: Array.isArray(cfg.requestIds) ? cfg.requestIds : [],
+                iterations: typeof cfg.iterations === 'number' ? cfg.iterations : 1,
+                delayMs: typeof cfg.delayMs === 'number' ? cfg.delayMs : 0,
+                stopOnError: typeof cfg.stopOnError === 'boolean' ? cfg.stopOnError : true,
+              };
+            });
+            applyLoadedSuites(mapped, preferredActiveId);
+            return;
+          }
+
+          // Migrate existing localStorage suites to backend if backend is empty
+          if (!cancelled && localParsedSuites.length > 0 && typeof SaveTestSuite === 'function') {
+            const migrated: RunnerTestSuite[] = [];
+            for (let i = 0; i < localParsedSuites.length; i++) {
+              const s = localParsedSuites[i];
+              try {
+                const saved = await SaveTestSuite(projectId, {
+                  id: s.id,
+                  project_id: projectId,
+                  name: s.name,
+                  config: JSON.stringify({
+                    requestIds: s.requestIds || [],
+                    iterations: s.iterations ?? 1,
+                    delayMs: s.delayMs ?? 0,
+                    stopOnError: s.stopOnError ?? true,
+                  }),
+                  sort: i,
+                } as any);
+                migrated.push({ ...s, id: saved?.id || s.id });
+              } catch {
+                migrated.push(s);
+              }
+            }
+            applyLoadedSuites(migrated, preferredActiveId);
+            return;
+          }
+        } catch {
+          // Fall back to localStorage below
         }
       }
 
-      const raw = localStorage.getItem(flowStorageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const ids = Array.isArray(parsed.requestIds)
-          ? parsed.requestIds.filter((id: string) => requestById.has(id))
-          : [];
-        const migratedSuite: RunnerTestSuite = {
-          id: 'suite-1',
-          name: 'Test 1',
-          requestIds: ids,
-          iterations: typeof parsed.iterations === 'number' ? parsed.iterations : 1,
-          delayMs: typeof parsed.delayMs === 'number' ? parsed.delayMs : 0,
-          stopOnError: typeof parsed.stopOnError === 'boolean' ? parsed.stopOnError : true,
-        };
-        setSuites([migratedSuite]);
-        setActiveSuiteId('suite-1');
-        setQueue(ids.map((id: string) => ({ queueId: `q-${queueSeqRef.current++}`, requestId: id })));
-        setIterations(migratedSuite.iterations);
-        setDelayMs(migratedSuite.delayMs);
-        setStopOnError(migratedSuite.stopOnError);
+      if (localParsedSuites.length > 0) {
+        applyLoadedSuites(localParsedSuites, preferredActiveId);
+        return;
       }
-    } catch {
-      // Ignore malformed stored suites
-    }
-  }, [isOpen, suitesStorageKey, flowStorageKey]);
+
+      try {
+        const raw = localStorage.getItem(flowStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const ids = Array.isArray(parsed.requestIds)
+            ? parsed.requestIds.filter((id: string) => requestById.has(id))
+            : [];
+          const migratedSuite: RunnerTestSuite = {
+            id: 'suite-1',
+            name: 'Test 1',
+            requestIds: ids,
+            iterations: typeof parsed.iterations === 'number' ? parsed.iterations : 1,
+            delayMs: typeof parsed.delayMs === 'number' ? parsed.delayMs : 0,
+            stopOnError: typeof parsed.stopOnError === 'boolean' ? parsed.stopOnError : true,
+          };
+          applyLoadedSuites([migratedSuite], 'suite-1');
+        }
+      } catch {
+        // Ignore malformed stored flow
+      }
+    };
+
+    loadSuites();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, projectId, suitesStorageKey, flowStorageKey]);
 
   const resolvedQueue = useMemo(() => {
     return queue
@@ -317,6 +394,27 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     [suites, activeSuiteId]
   );
 
+  const saveSuiteToBackend = async (suite: RunnerTestSuite, sortIndex: number): Promise<string> => {
+    if (!projectId || typeof SaveTestSuite !== 'function') return suite.id;
+    try {
+      const saved = await SaveTestSuite(projectId, {
+        id: suite.id,
+        project_id: projectId,
+        name: suite.name,
+        config: JSON.stringify({
+          requestIds: suite.requestIds || [],
+          iterations: suite.iterations ?? 1,
+          delayMs: suite.delayMs ?? 0,
+          stopOnError: suite.stopOnError ?? true,
+        }),
+        sort: sortIndex,
+      } as any);
+      return saved?.id || suite.id;
+    } catch {
+      return suite.id;
+    }
+  };
+
   const persistSuites = (nextSuites: RunnerTestSuite[], nextActiveId: string) => {
     try {
       localStorage.setItem(
@@ -357,13 +455,14 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     persistSuites(synced, suiteId);
   };
 
-  const handleCreateSuite = () => {
+  const handleCreateSuite = async () => {
     if (isRunning) return;
     const synced = syncCurrentSuiteSnapshot(suites);
     let idx = synced.length + 1;
     while (synced.some((s) => s.name === `Test ${idx}`)) idx++;
+    const tempId = `suite-${Date.now()}-${idx}`;
     const newSuite: RunnerTestSuite = {
-      id: `suite-${Date.now()}-${idx}`,
+      id: tempId,
       name: `Test ${idx}`,
       requestIds: [],
       iterations: 1,
@@ -380,9 +479,19 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     setResults([]);
     setIsRenamingSuite(false);
     persistSuites(nextSuites, newSuite.id);
+
+    const savedId = await saveSuiteToBackend(newSuite, nextSuites.length - 1);
+    if (savedId !== tempId) {
+      setSuites((prev) => {
+        const updated = prev.map((s) => (s.id === tempId ? { ...s, id: savedId } : s));
+        persistSuites(updated, savedId);
+        return updated;
+      });
+      setActiveSuiteId((prev) => (prev === tempId ? savedId : prev));
+    }
   };
 
-  const handleConfirmRenameSuite = () => {
+  const handleConfirmRenameSuite = async () => {
     const trimmed = renameSuiteText.trim();
     if (!trimmed) {
       setIsRenamingSuite(false);
@@ -394,11 +503,25 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     setSuites(nextSuites);
     setIsRenamingSuite(false);
     persistSuites(nextSuites, activeSuiteId);
+
+    const idx = nextSuites.findIndex((s) => s.id === activeSuiteId);
+    if (idx >= 0) {
+      const savedId = await saveSuiteToBackend(nextSuites[idx], idx);
+      if (savedId !== activeSuiteId) {
+        setSuites((prev) => {
+          const updated = prev.map((s) => (s.id === activeSuiteId ? { ...s, id: savedId } : s));
+          persistSuites(updated, savedId);
+          return updated;
+        });
+        setActiveSuiteId(savedId);
+      }
+    }
   };
 
-  const handleDeleteSuite = () => {
+  const handleDeleteSuite = async () => {
     if (isRunning || suites.length <= 1) return;
-    const remaining = suites.filter((s) => s.id !== activeSuiteId);
+    const deletedId = activeSuiteId;
+    const remaining = suites.filter((s) => s.id !== deletedId);
     const nextActive = remaining[0];
     setSuites(remaining);
     setActiveSuiteId(nextActive.id);
@@ -413,12 +536,34 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     setResults([]);
     setIsRenamingSuite(false);
     persistSuites(remaining, nextActive.id);
+
+    if (projectId && typeof DeleteTestSuite === 'function') {
+      try {
+        await DeleteTestSuite(projectId, deletedId);
+      } catch {
+        // Ignore backend delete error if local-only
+      }
+    }
   };
 
-  const saveFlowToStorage = () => {
+  const saveFlowToStorage = async () => {
     const nextSuites = syncCurrentSuiteSnapshot(suites);
     setSuites(nextSuites);
     persistSuites(nextSuites, activeSuiteId);
+
+    const idx = nextSuites.findIndex((s) => s.id === activeSuiteId);
+    if (idx >= 0) {
+      const savedId = await saveSuiteToBackend(nextSuites[idx], idx);
+      if (savedId !== activeSuiteId) {
+        setSuites((prev) => {
+          const updated = prev.map((s) => (s.id === activeSuiteId ? { ...s, id: savedId } : s));
+          persistSuites(updated, savedId);
+          return updated;
+        });
+        setActiveSuiteId(savedId);
+      }
+    }
+
     setFlowSavedNotice(true);
     setTimeout(() => setFlowSavedNotice(false), 2000);
   };

@@ -490,6 +490,22 @@ func (m *mockAuthClient) SyncRequests(ctx context.Context, accessToken, projectI
 	return requests, nil
 }
 
+func (m *mockAuthClient) PullTestSuites(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.TestSuite, error) {
+	return []*domain.TestSuite{}, nil
+}
+
+func (m *mockAuthClient) UpsertTestSuite(ctx context.Context, accessToken, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error) {
+	return suite, nil
+}
+
+func (m *mockAuthClient) DeleteTestSuite(ctx context.Context, accessToken, projectID, testSuiteID string) error {
+	return nil
+}
+
+func (m *mockAuthClient) SyncTestSuites(ctx context.Context, accessToken, projectID string, suites []*domain.TestSuite) ([]*domain.TestSuite, error) {
+	return suites, nil
+}
+
 
 
 func (m *mockAuthClient) StreamEvents(ctx context.Context, accessToken string, workspaceIDs []string) (pb.EventService_StreamEventsClient, error) {
@@ -972,6 +988,22 @@ func (m *mockProjectRepo) UpsertRequest(ctx context.Context, req *domain.Request
 }
 
 func (m *mockProjectRepo) DeleteRequest(ctx context.Context, id string) error {
+	return nil
+}
+
+func (m *mockProjectRepo) GetLocalTestSuitesByProject(ctx context.Context, projectID string) ([]*domain.TestSuite, error) {
+	return []*domain.TestSuite{}, nil
+}
+
+func (m *mockProjectRepo) GetTestSuiteByID(ctx context.Context, id string) (*domain.TestSuite, error) {
+	return nil, nil
+}
+
+func (m *mockProjectRepo) UpsertTestSuite(ctx context.Context, suite *domain.TestSuite) error {
+	return nil
+}
+
+func (m *mockProjectRepo) DeleteTestSuite(ctx context.Context, id string) error {
 	return nil
 }
 

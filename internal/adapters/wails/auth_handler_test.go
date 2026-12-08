@@ -467,6 +467,18 @@ func (m *mockAuthService) DeleteRequest(ctx context.Context, projectID, requestI
 	return nil
 }
 
+func (m *mockAuthService) GetTestSuites(ctx context.Context, projectID string) ([]*domain.TestSuite, error) {
+	return []*domain.TestSuite{}, nil
+}
+
+func (m *mockAuthService) SaveTestSuite(ctx context.Context, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error) {
+	return suite, nil
+}
+
+func (m *mockAuthService) DeleteTestSuite(ctx context.Context, projectID, testSuiteID string) error {
+	return nil
+}
+
 func (m *mockAuthService) BatchImportCollection(ctx context.Context, projectID string, folders []*domain.Folder, requests []*domain.Request) error {
 	return nil
 }

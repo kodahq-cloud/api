@@ -67,6 +67,10 @@ type AuthClient interface {
 	UpsertRequest(ctx context.Context, accessToken, projectID string, req *domain.Request) (*domain.Request, error)
 	DeleteRequest(ctx context.Context, accessToken, projectID, requestID string) error
 	SyncRequests(ctx context.Context, accessToken, projectID string, requests []*domain.Request) ([]*domain.Request, error)
+	PullTestSuites(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.TestSuite, error)
+	UpsertTestSuite(ctx context.Context, accessToken, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error)
+	DeleteTestSuite(ctx context.Context, accessToken, projectID, testSuiteID string) error
+	SyncTestSuites(ctx context.Context, accessToken, projectID string, suites []*domain.TestSuite) ([]*domain.TestSuite, error)
 	PushProjectActivities(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) (acceptedIDs []string, err error)
 	PullProjectActivities(ctx context.Context, accessToken, projectID, cursor string, limit int) (activities []*domain.ProjectActivity, nextCursor string, hasMore bool, err error)
 	StreamEvents(ctx context.Context, accessToken string, workspaceIDs []string) (pb.EventService_StreamEventsClient, error)
@@ -129,6 +133,9 @@ type Auth interface {
 	GetRequests(ctx context.Context, projectID string) ([]*domain.Request, error)
 	SaveRequest(ctx context.Context, projectID string, req *domain.Request) (*domain.Request, error)
 	DeleteRequest(ctx context.Context, projectID, requestID string) error
+	GetTestSuites(ctx context.Context, projectID string) ([]*domain.TestSuite, error)
+	SaveTestSuite(ctx context.Context, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error)
+	DeleteTestSuite(ctx context.Context, projectID, testSuiteID string) error
 	BatchImportCollection(ctx context.Context, projectID string, folders []*domain.Folder, requests []*domain.Request) error
 	SaveRequestHistory(ctx context.Context, projectID string, history *domain.RequestHistory) (*domain.RequestHistory, error)
 	GetRequestHistories(ctx context.Context, projectID string, limit int) ([]*domain.RequestHistory, error)

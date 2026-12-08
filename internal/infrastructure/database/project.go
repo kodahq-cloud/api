@@ -30,6 +30,10 @@ type ProjectRepository interface {
 	GetLocalRequestsByProject(ctx context.Context, projectID string) ([]*domain.Request, error)
 	UpsertRequest(ctx context.Context, req *domain.Request) error
 	DeleteRequest(ctx context.Context, id string) error
+	GetLocalTestSuitesByProject(ctx context.Context, projectID string) ([]*domain.TestSuite, error)
+	GetTestSuiteByID(ctx context.Context, id string) (*domain.TestSuite, error)
+	UpsertTestSuite(ctx context.Context, suite *domain.TestSuite) error
+	DeleteTestSuite(ctx context.Context, id string) error
 	SaveRequestHistory(ctx context.Context, history *domain.RequestHistory) error
 	GetRequestHistoriesByProject(ctx context.Context, projectID string, limit int) ([]*domain.RequestHistory, error)
 	ClearRequestHistoriesByProject(ctx context.Context, projectID string) error
@@ -630,6 +634,94 @@ func (r *sqliteProjectRepository) DeleteRequest(ctx context.Context, id string) 
 	_, err := r.db.ExecContext(ctx, `DELETE FROM requests WHERE id = ?`, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete request from sqlite: %w", err)
+	}
+	return nil
+}
+
+func (r *sqliteProjectRepository) GetLocalTestSuitesByProject(ctx context.Context, projectID string) ([]*domain.TestSuite, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, project_id, name, COALESCE(config, ''), sort, COALESCE(created_at, ''), COALESCE(updated_at, '')
+		FROM test_suites
+		WHERE project_id = ?
+		ORDER BY sort ASC, created_at ASC
+	`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query local test suites: %w", err)
+	}
+	defer rows.Close()
+
+	var result []*domain.TestSuite
+	for rows.Next() {
+		var suite domain.TestSuite
+		if err := rows.Scan(
+			&suite.ID,
+			&suite.ProjectID,
+			&suite.Name,
+			&suite.Config,
+			&suite.Sort,
+			&suite.CreatedAt,
+			&suite.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("failed to scan test suite: %w", err)
+		}
+		result = append(result, &suite)
+	}
+
+	return result, nil
+}
+
+func (r *sqliteProjectRepository) GetTestSuiteByID(ctx context.Context, id string) (*domain.TestSuite, error) {
+	row := r.db.QueryRowContext(ctx, `
+		SELECT id, project_id, name, COALESCE(config, ''), sort, COALESCE(created_at, ''), COALESCE(updated_at, '')
+		FROM test_suites
+		WHERE id = ?
+	`, id)
+
+	var suite domain.TestSuite
+	if err := row.Scan(
+		&suite.ID,
+		&suite.ProjectID,
+		&suite.Name,
+		&suite.Config,
+		&suite.Sort,
+		&suite.CreatedAt,
+		&suite.UpdatedAt,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("failed to query test suite: %w", err)
+	}
+
+	return &suite, nil
+}
+
+func (r *sqliteProjectRepository) UpsertTestSuite(ctx context.Context, suite *domain.TestSuite) error {
+	var config any = nil
+	if suite.Config != "" {
+		config = suite.Config
+	}
+
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO test_suites (id, project_id, name, config, sort, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+		ON CONFLICT(id) DO UPDATE SET
+			name = excluded.name,
+			config = excluded.config,
+			sort = excluded.sort,
+			updated_at = CURRENT_TIMESTAMP
+	`, suite.ID, suite.ProjectID, suite.Name, config, suite.Sort)
+	if err != nil {
+		return fmt.Errorf("failed to upsert test suite to sqlite: %w", err)
+	}
+
+	return nil
+}
+
+func (r *sqliteProjectRepository) DeleteTestSuite(ctx context.Context, id string) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM test_suites WHERE id = ?`, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete test suite from sqlite: %w", err)
 	}
 	return nil
 }

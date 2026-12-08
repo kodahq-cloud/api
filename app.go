@@ -418,6 +418,21 @@ func (a *App) DeleteRequest(projectID, requestID string) error {
 	return a.AuthHandler.DeleteRequest(a.ctx, projectID, requestID)
 }
 
+// GetTestSuites retrieves test suites for a project
+func (a *App) GetTestSuites(projectID string) ([]*domain.TestSuite, error) {
+	return a.AuthHandler.GetTestSuites(a.ctx, projectID)
+}
+
+// SaveTestSuite saves (creates or updates) a test suite
+func (a *App) SaveTestSuite(projectID string, suite *domain.TestSuite) (*domain.TestSuite, error) {
+	return a.AuthHandler.SaveTestSuite(a.ctx, projectID, suite)
+}
+
+// DeleteTestSuite deletes a test suite
+func (a *App) DeleteTestSuite(projectID, testSuiteID string) error {
+	return a.AuthHandler.DeleteTestSuite(a.ctx, projectID, testSuiteID)
+}
+
 // BatchImportCollection batch saves folders and requests locally in 1 transaction and syncs to server asynchronously
 func (a *App) BatchImportCollection(projectID string, folders []*domain.Folder, requests []*domain.Request) error {
 	return a.AuthHandler.BatchImportCollection(a.ctx, projectID, folders, requests)

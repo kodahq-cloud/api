@@ -151,5 +151,30 @@ type RequestDeleteSyncPayload struct {
 	RequestID   string `json:"request_id"`
 }
 
+// TestSuite represents a saved test suite / multi-request flow (offline-first, local domain)
+type TestSuite struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id"`
+	Name      string `json:"name"`   // encrypted
+	Config    string `json:"config"` // encrypted JSON string
+	Sort      int    `json:"sort"`
+	CreatedAt string `json:"created_at,omitempty"`
+	UpdatedAt string `json:"updated_at,omitempty"`
+}
+
+// TestSuiteSyncPayload for offline mutation replay
+type TestSuiteSyncPayload struct {
+	ProjectID   string     `json:"project_id"`
+	WorkspaceID string     `json:"workspace_id"`
+	TestSuite   *TestSuite `json:"test_suite"`
+}
+
+// TestSuiteDeleteSyncPayload for offline deletion replay
+type TestSuiteDeleteSyncPayload struct {
+	ProjectID   string `json:"project_id"`
+	WorkspaceID string `json:"workspace_id"`
+	TestSuiteID string `json:"test_suite_id"`
+}
+
 
 

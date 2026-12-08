@@ -155,6 +155,13 @@ export function DeleteRequestHistory(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * DeleteTestSuite deletes a test suite
+ */
+export function DeleteTestSuite(projectID: string, testSuiteID: string): $CancellablePromise<void> {
+    return $Call.ByID(1428091630, projectID, testSuiteID);
+}
+
+/**
  * DeleteWorkspace deletes a workspace locally and on server
  */
 export function DeleteWorkspace(workspaceID: string, password: string): $CancellablePromise<void> {
@@ -321,6 +328,13 @@ export function GetRequests(projectID: string): $CancellablePromise<(domain$0.Re
  */
 export function GetTeams(workspaceID: string): $CancellablePromise<domain$0.WorkspaceTeamsResponse | null> {
     return $Call.ByID(3689849991, workspaceID);
+}
+
+/**
+ * GetTestSuites retrieves test suites for a project
+ */
+export function GetTestSuites(projectID: string): $CancellablePromise<(domain$0.TestSuite | null)[] | null> {
+    return $Call.ByID(3474918250, projectID);
 }
 
 /**
@@ -553,6 +567,13 @@ export function SaveRequest(projectID: string, req: domain$0.Request | null): $C
  */
 export function SaveRequestHistory(projectID: string, history: domain$0.RequestHistory | null): $CancellablePromise<domain$0.RequestHistory | null> {
     return $Call.ByID(1039042195, projectID, history);
+}
+
+/**
+ * SaveTestSuite saves (creates or updates) a test suite
+ */
+export function SaveTestSuite(projectID: string, suite: domain$0.TestSuite | null): $CancellablePromise<domain$0.TestSuite | null> {
+    return $Call.ByID(1044839912, projectID, suite);
 }
 
 /**

@@ -513,6 +513,27 @@ export interface TeamMember {
 }
 
 /**
+ * TestSuite represents a saved test suite / multi-request flow (offline-first, local domain)
+ */
+export interface TestSuite {
+    "id": string;
+    "project_id": string;
+
+    /**
+     * encrypted
+     */
+    "name": string;
+
+    /**
+     * encrypted JSON string
+     */
+    "config": string;
+    "sort": number;
+    "created_at"?: string;
+    "updated_at"?: string;
+}
+
+/**
  * UpdateInfo represents the result of checking for an application update via gRPC.
  */
 export interface UpdateInfo {

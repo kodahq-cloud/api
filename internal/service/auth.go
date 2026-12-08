@@ -862,6 +862,9 @@ type pendingProjectUpserts struct {
 
 	requests          []*domain.Request
 	requestPendingIDs []string
+
+	testSuites          []*domain.TestSuite
+	testSuitePendingIDs []string
 }
 
 type pendingUpsertSegment struct {
@@ -968,6 +971,18 @@ func (s *auth) flushPendingUpsertSegment(ctx context.Context, seg *pendingUpsert
 				log.Info().Int("count", len(batch)).Str("project_id", projectID).Msg("Successfully synced pending requests batch to server")
 			}
 		}
+
+		for start := 0; start < len(p.testSuites); start += maxSyncBatchSize {
+			end := min(start+maxSyncBatchSize, len(p.testSuites))
+			batch := p.testSuites[start:end]
+			pendingIDs := p.testSuitePendingIDs[start:end]
+			if _, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.TestSuite, error) {
+				return s.client.SyncTestSuites(ctx, tok, projectID, batch)
+			}); err == nil {
+				s.markPendingsSent(ctx, pendingIDs)
+				log.Info().Int("count", len(batch)).Str("project_id", projectID).Msg("Successfully synced pending test suites batch to server")
+			}
+		}
 	}
 }
 
@@ -1012,6 +1027,17 @@ func (s *auth) syncPendingMutations(ctx context.Context, _ string) {
 				proj := seg.project(payload.ProjectID)
 				proj.requests = append(proj.requests, payload.Request)
 				proj.requestPendingIDs = append(proj.requestPendingIDs, p.ID)
+			}
+		case "test_suite_upsert":
+			var payload domain.TestSuiteSyncPayload
+			if err := json.Unmarshal([]byte(p.Data), &payload); err == nil && payload.TestSuite != nil {
+				sID := strings.TrimPrefix(payload.TestSuite.ID, "suite-")
+				if _, err := uuid.Parse(sID); err == nil {
+					payload.TestSuite.ID = sID
+				}
+				proj := seg.project(payload.ProjectID)
+				proj.testSuites = append(proj.testSuites, payload.TestSuite)
+				proj.testSuitePendingIDs = append(proj.testSuitePendingIDs, p.ID)
 			}
 		default:
 			// Flush accumulated upserts before executing non-batchable mutations (creates/updates/deletes)
@@ -1142,6 +1168,18 @@ func (s *auth) syncSingleMutation(ctx context.Context, p *domain.SyncPending) {
 			if err == nil {
 				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
 				log.Info().Str("pending_id", p.ID).Str("request_id", payload.RequestID).Msg("Successfully synced pending request delete to server")
+			}
+		}
+	case "test_suite_delete":
+		var payload domain.TestSuiteDeleteSyncPayload
+		if err := json.Unmarshal([]byte(p.Data), &payload); err == nil {
+			sID := strings.TrimPrefix(payload.TestSuiteID, "suite-")
+			err := s.withAuthRetry(ctx, func(tok string) error {
+				return s.client.DeleteTestSuite(ctx, tok, payload.ProjectID, sID)
+			})
+			if err == nil {
+				_ = s.syncPendingRepo.MarkPendingSent(ctx, p.ID)
+				log.Info().Str("pending_id", p.ID).Str("test_suite_id", payload.TestSuiteID).Msg("Successfully synced pending test suite delete to server")
 			}
 		}
 	}
@@ -3267,6 +3305,321 @@ func (s *auth) DeleteRequest(ctx context.Context, projectID, requestID string) e
 		payloadBytes, _ := json.Marshal(payload)
 		_ = s.syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
 			Type: "request_delete",
+			Data: string(payloadBytes),
+		})
+	}
+
+	return nil
+}
+
+func (s *auth) backgroundSyncTestSuites(ctx context.Context, projectID, token string, localSuites []*domain.TestSuite) {
+	if s.isGuest() || token == "" {
+		return
+	}
+	s.syncPendingMutations(ctx, token)
+
+	syncType := "pull_test_suites:" + projectID
+	var lastSync string
+	if s.syncLatestRepo != nil {
+		lastSync, _ = s.syncLatestRepo.GetLastSync(ctx, syncType)
+	}
+
+	pulled, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.TestSuite, error) {
+		return s.client.PullTestSuites(ctx, tok, projectID, lastSync)
+	})
+	if err != nil {
+		return
+	}
+
+	localMap := make(map[string]bool)
+	for _, ls := range localSuites {
+		localMap[ls.ID] = true
+	}
+	remoteMap := make(map[string]bool)
+	for _, rs := range pulled {
+		remoteMap[rs.ID] = true
+		if s.projectRepo != nil {
+			_ = s.projectRepo.UpsertTestSuite(ctx, rs)
+		}
+	}
+
+	if lastSync == "" && len(localSuites) > 0 && len(pulled) == 0 {
+		if _, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.TestSuite, error) {
+			return s.client.SyncTestSuites(ctx, tok, projectID, localSuites)
+		}); err != nil {
+			log.Warn().Err(err).Str("project_id", projectID).Msg("Background push of local test suites failed")
+		}
+	}
+
+	if s.syncLatestRepo != nil {
+		_ = s.syncLatestRepo.UpsertLastSync(ctx, syncType, time.Now().UTC().Format(time.RFC3339))
+	}
+}
+
+func (s *auth) GetTestSuites(ctx context.Context, projectID string) ([]*domain.TestSuite, error) {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return []*domain.TestSuite{}, nil
+	}
+
+	dek, _, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+
+	var localSuites []*domain.TestSuite
+	if s.projectRepo != nil {
+		localSuites, _ = s.projectRepo.GetLocalTestSuitesByProject(ctx, projectID)
+	}
+
+	decryptSuites := func(suites []*domain.TestSuite) []*domain.TestSuite {
+		if dek == "" {
+			return suites
+		}
+		result := make([]*domain.TestSuite, len(suites))
+		for i, ts := range suites {
+			tsCopy := *ts
+			var updatedEnc bool
+			encSuite := tsCopy
+			if decName, err := security.DecryptAES(tsCopy.Name, dek); err == nil && decName != "" {
+				tsCopy.Name = decName
+			} else if tsCopy.Name != "" {
+				if enc, err := security.EncryptAES(tsCopy.Name, dek); err == nil && enc != "" {
+					encSuite.Name = enc
+					updatedEnc = true
+				}
+			}
+			if tsCopy.Config != "" {
+				if decConfig, err := security.DecryptAES(tsCopy.Config, dek); err == nil && decConfig != "" {
+					tsCopy.Config = decConfig
+				} else {
+					if enc, err := security.EncryptAES(tsCopy.Config, dek); err == nil && enc != "" {
+						encSuite.Config = enc
+						updatedEnc = true
+					}
+				}
+			}
+			if updatedEnc && s.projectRepo != nil {
+				_ = s.projectRepo.UpsertTestSuite(ctx, &encSuite)
+			}
+			result[i] = &tsCopy
+		}
+		return result
+	}
+
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+
+	if len(localSuites) > 0 {
+		decrypted := decryptSuites(localSuites)
+		if token != "" && !s.isGuest() {
+			go func() {
+				bgCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				s.backgroundSyncTestSuites(bgCtx, projectID, token, localSuites)
+			}()
+		}
+		return decrypted, nil
+	}
+
+	if token == "" || s.isGuest() {
+		return decryptSuites(localSuites), nil
+	}
+
+	s.syncPendingMutations(ctx, token)
+
+	syncType := "pull_test_suites:" + projectID
+	var lastSync string
+	if s.syncLatestRepo != nil {
+		lastSync, _ = s.syncLatestRepo.GetLastSync(ctx, syncType)
+	}
+
+	pulled, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.TestSuite, error) {
+		return s.client.PullTestSuites(ctx, tok, projectID, lastSync)
+	})
+	if err != nil {
+		log.Warn().Err(err).Str("project_id", projectID).Msg("Failed to pull test suites from server, returning local")
+		return decryptSuites(localSuites), nil
+	}
+
+	if s.projectRepo != nil {
+		for _, ts := range pulled {
+			_ = s.projectRepo.UpsertTestSuite(ctx, ts)
+		}
+	}
+
+	if s.syncLatestRepo != nil {
+		_ = s.syncLatestRepo.UpsertLastSync(ctx, syncType, time.Now().UTC().Format(time.RFC3339))
+	}
+
+	return decryptSuites(pulled), nil
+}
+
+func (s *auth) SaveTestSuite(ctx context.Context, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error) {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return nil, err
+	}
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" || suite == nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	var workspaceID string
+	if s.projectRepo != nil {
+		if p, err := s.projectRepo.GetProjectByID(ctx, projectID); err == nil && p != nil {
+			workspaceID = p.WorkspaceID
+		}
+	}
+
+	sID := strings.TrimPrefix(suite.ID, "suite-")
+	if _, err := uuid.Parse(sID); err != nil {
+		id, err := uuid.NewV7()
+		if err != nil {
+			id = uuid.Must(uuid.NewRandom())
+		}
+		suite.ID = id.String()
+	} else {
+		suite.ID = sID
+	}
+	suite.ProjectID = projectID
+
+	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	if workspaceID == "" {
+		workspaceID = resolvedWid
+	}
+
+	encryptedSuite := &domain.TestSuite{
+		ID:        suite.ID,
+		ProjectID: suite.ProjectID,
+		Name:      suite.Name,
+		Config:    suite.Config,
+		Sort:      suite.Sort,
+	}
+	if dek != "" {
+		if encName, err := security.EncryptAES(suite.Name, dek); err == nil && encName != "" {
+			encryptedSuite.Name = encName
+		}
+		if suite.Config != "" {
+			if encConfig, err := security.EncryptAES(suite.Config, dek); err == nil && encConfig != "" {
+				encryptedSuite.Config = encConfig
+			}
+		}
+	}
+
+	if s.projectRepo != nil {
+		if err := s.projectRepo.UpsertTestSuite(ctx, encryptedSuite); err != nil {
+			return nil, fmt.Errorf("failed to save test suite locally: %w", err)
+		}
+	}
+
+	if s.isGuest() {
+		return suite, nil
+	}
+
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+
+	if token != "" {
+		go func(tok, pid, wid string, es *domain.TestSuite) {
+			bgCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			s.syncPendingMutations(bgCtx, tok)
+			if _, err := withAuthRetryVal(s, bgCtx, func(t string) (*domain.TestSuite, error) {
+				return s.client.UpsertTestSuite(bgCtx, t, pid, es)
+			}); err != nil {
+				log.Warn().Err(err).Str("test_suite_id", es.ID).Msg("Failed to sync test suite upsert to server, queuing pending")
+				if s.syncPendingRepo != nil {
+					payload := domain.TestSuiteSyncPayload{
+						ProjectID:   pid,
+						WorkspaceID: wid,
+						TestSuite:   es,
+					}
+					payloadBytes, _ := json.Marshal(payload)
+					_ = s.syncPendingRepo.CreateSyncPending(bgCtx, &domain.SyncPending{
+						Type: "test_suite_upsert",
+						Data: string(payloadBytes),
+					})
+				}
+			}
+		}(token, projectID, workspaceID, encryptedSuite)
+	} else if s.syncPendingRepo != nil {
+		payload := domain.TestSuiteSyncPayload{
+			ProjectID:   projectID,
+			WorkspaceID: workspaceID,
+			TestSuite:   encryptedSuite,
+		}
+		payloadBytes, _ := json.Marshal(payload)
+		_ = s.syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+			Type: "test_suite_upsert",
+			Data: string(payloadBytes),
+		})
+	}
+
+	return suite, nil
+}
+
+func (s *auth) DeleteTestSuite(ctx context.Context, projectID, testSuiteID string) error {
+	if err := s.ensureProjectWritable(ctx, projectID); err != nil {
+		return err
+	}
+	projectID = strings.TrimSpace(projectID)
+	testSuiteID = strings.TrimSpace(testSuiteID)
+	if projectID == "" || testSuiteID == "" {
+		return domain.ErrInvalidInput
+	}
+
+	var workspaceID string
+	if s.projectRepo != nil {
+		if p, err := s.projectRepo.GetProjectByID(ctx, projectID); err == nil && p != nil {
+			workspaceID = p.WorkspaceID
+		}
+	}
+
+	if s.projectRepo != nil {
+		if err := s.projectRepo.DeleteTestSuite(ctx, testSuiteID); err != nil {
+			log.Warn().Err(err).Str("test_suite_id", testSuiteID).Msg("Failed to delete test suite from local SQLite")
+		}
+	}
+
+	if s.isGuest() {
+		return nil
+	}
+
+	s.mu.RLock()
+	token := s.accessToken
+	s.mu.RUnlock()
+
+	if token != "" {
+		go func(tok, pid, wid, sid string) {
+			bgCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			s.syncPendingMutations(bgCtx, tok)
+			if err := s.withAuthRetry(bgCtx, func(t string) error {
+				return s.client.DeleteTestSuite(bgCtx, t, pid, strings.TrimPrefix(sid, "suite-"))
+			}); err != nil {
+				log.Warn().Err(err).Str("test_suite_id", sid).Msg("Failed to sync test suite delete to server, queuing pending")
+				if s.syncPendingRepo != nil {
+					payload := domain.TestSuiteDeleteSyncPayload{
+						ProjectID:   pid,
+						WorkspaceID: wid,
+						TestSuiteID: sid,
+					}
+					payloadBytes, _ := json.Marshal(payload)
+					_ = s.syncPendingRepo.CreateSyncPending(bgCtx, &domain.SyncPending{
+						Type: "test_suite_delete",
+						Data: string(payloadBytes),
+					})
+				}
+			}
+		}(token, projectID, workspaceID, testSuiteID)
+	} else if s.syncPendingRepo != nil {
+		payload := domain.TestSuiteDeleteSyncPayload{
+			ProjectID:   projectID,
+			WorkspaceID: workspaceID,
+			TestSuiteID: testSuiteID,
+		}
+		payloadBytes, _ := json.Marshal(payload)
+		_ = s.syncPendingRepo.CreateSyncPending(ctx, &domain.SyncPending{
+			Type: "test_suite_delete",
 			Data: string(payloadBytes),
 		})
 	}

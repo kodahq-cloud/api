@@ -14,6 +14,9 @@ vi.mock('../../../bindings/github.com/kodahq-cloud/api/app', () => ({
     time_ms: 10,
     size_bytes: 2,
   }),
+  GetTestSuites: vi.fn().mockResolvedValue([]),
+  SaveTestSuite: vi.fn().mockImplementation(async (_projectId: string, suite: any) => suite),
+  DeleteTestSuite: vi.fn().mockResolvedValue(undefined),
 }));
 
 const mockFolders: ApiFolder[] = [

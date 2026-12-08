@@ -40,6 +40,7 @@ export type {
     RequestHistory,
     SseConnectRequest,
     TeamMember,
+    TestSuite,
     UpdateInfo,
     User,
     UserLookupResponse,

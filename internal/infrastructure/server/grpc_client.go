@@ -1571,6 +1571,102 @@ func (c *grpcClient) SyncRequests(ctx context.Context, accessToken, projectID st
 	return result, nil
 }
 
+func (c *grpcClient) PullTestSuites(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.TestSuite, error) {
+	res, err := c.projectClient.PullTestSuites(c.authCtx(ctx, accessToken), &pb.PullTestSuitesRequest{
+		ProjectId: projectID,
+		LastSync:  lastSync,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.TestSuite
+	for _, ps := range res.GetTestSuites() {
+		result = append(result, &domain.TestSuite{
+			ID:        ps.GetId(),
+			ProjectID: ps.GetProjectId(),
+			Name:      ps.GetName(),
+			Config:    ps.GetConfig(),
+			Sort:      int(ps.GetSort()),
+			CreatedAt: ps.GetCreatedAt(),
+			UpdatedAt: ps.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
+func (c *grpcClient) UpsertTestSuite(ctx context.Context, accessToken, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error) {
+	res, err := c.projectClient.UpsertTestSuite(c.authCtx(ctx, accessToken), &pb.UpsertTestSuiteRequest{
+		ProjectId: projectID,
+		TestSuite: &pb.TestSuite{
+			Id:        suite.ID,
+			ProjectId: projectID,
+			Name:      suite.Name,
+			Config:    suite.Config,
+			Sort:      int32(suite.Sort),
+		},
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	saved := res.GetTestSuite()
+	return &domain.TestSuite{
+		ID:        saved.GetId(),
+		ProjectID: saved.GetProjectId(),
+		Name:      saved.GetName(),
+		Config:    saved.GetConfig(),
+		Sort:      int(saved.GetSort()),
+		CreatedAt: saved.GetCreatedAt(),
+		UpdatedAt: saved.GetUpdatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) DeleteTestSuite(ctx context.Context, accessToken, projectID, testSuiteID string) error {
+	_, err := c.projectClient.DeleteTestSuite(c.authCtx(ctx, accessToken), &pb.DeleteTestSuiteRequest{
+		ProjectId:   projectID,
+		TestSuiteId: testSuiteID,
+	})
+	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) SyncTestSuites(ctx context.Context, accessToken, projectID string, suites []*domain.TestSuite) ([]*domain.TestSuite, error) {
+	var pbSuites []*pb.TestSuite
+	for _, s := range suites {
+		pbSuites = append(pbSuites, &pb.TestSuite{
+			Id:        s.ID,
+			ProjectId: projectID,
+			Name:      s.Name,
+			Config:    s.Config,
+			Sort:      int32(s.Sort),
+		})
+	}
+
+	res, err := c.projectClient.SyncTestSuites(c.authCtx(ctx, accessToken), &pb.SyncTestSuitesRequest{
+		ProjectId:  projectID,
+		TestSuites: pbSuites,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+
+	var result []*domain.TestSuite
+	for _, ps := range res.GetTestSuites() {
+		result = append(result, &domain.TestSuite{
+			ID:        ps.GetId(),
+			ProjectID: ps.GetProjectId(),
+			Name:      ps.GetName(),
+			Config:    ps.GetConfig(),
+			Sort:      int(ps.GetSort()),
+			CreatedAt: ps.GetCreatedAt(),
+			UpdatedAt: ps.GetUpdatedAt(),
+		})
+	}
+
+	return result, nil
+}
+
 func (c *grpcClient) Ping(ctx context.Context) bool {
 
 

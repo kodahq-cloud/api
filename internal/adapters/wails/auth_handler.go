@@ -179,6 +179,18 @@ func (h *AuthHandler) DeleteRequest(ctx context.Context, projectID, requestID st
 	return h.auth.DeleteRequest(ctx, projectID, requestID)
 }
 
+func (h *AuthHandler) GetTestSuites(ctx context.Context, projectID string) ([]*domain.TestSuite, error) {
+	return h.auth.GetTestSuites(ctx, projectID)
+}
+
+func (h *AuthHandler) SaveTestSuite(ctx context.Context, projectID string, suite *domain.TestSuite) (*domain.TestSuite, error) {
+	return h.auth.SaveTestSuite(ctx, projectID, suite)
+}
+
+func (h *AuthHandler) DeleteTestSuite(ctx context.Context, projectID, testSuiteID string) error {
+	return h.auth.DeleteTestSuite(ctx, projectID, testSuiteID)
+}
+
 // BatchImportCollection batch saves folders and requests locally in 1 transaction and syncs to server asynchronously
 func (h *AuthHandler) BatchImportCollection(ctx context.Context, projectID string, folders []*domain.Folder, requests []*domain.Request) error {
 	return h.auth.BatchImportCollection(ctx, projectID, folders, requests)
