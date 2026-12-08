@@ -1,4 +1,11 @@
-import { ApiRequestItem, MockResponse } from '../types/request';
+import {
+  ApiRequestItem,
+  MockMatchMode,
+  MockMatchOperator,
+  MockMatchRule,
+  MockMatchTarget,
+  MockResponse,
+} from '../types/request';
 import { generateUUID } from './uuid';
 
 /** Protocols the HTTP mock server can serve. */
@@ -19,6 +26,29 @@ export const MOCK_STATUS_PRESETS: Array<{ status: number; name: string; body: st
   { status: 500, name: 'Server Error', body: '{\n  "error": "Internal Server Error"\n}' },
 ];
 
+const VALID_TARGETS: MockMatchTarget[] = ['query', 'header', 'path', 'body_json', 'body_text'];
+const VALID_OPERATORS: MockMatchOperator[] = [
+  'equals',
+  'not_equals',
+  'contains',
+  'not_contains',
+  'regex',
+  'exists',
+  'not_exists',
+];
+
+export function createMatchRule(partial?: Partial<MockMatchRule>): MockMatchRule {
+  return {
+    id: generateUUID(),
+    enabled: true,
+    target: 'query',
+    key: '',
+    operator: 'equals',
+    value: '',
+    ...partial,
+  };
+}
+
 export function createMockResponse(status = 200): MockResponse {
   const preset = MOCK_STATUS_PRESETS.find((p) => p.status === status);
   return {
@@ -29,7 +59,27 @@ export function createMockResponse(status = 200): MockResponse {
     headers: [],
     body: preset?.body ?? '',
     delayMs: 0,
+    matchMode: 'all',
+    matchRules: [],
   };
+}
+
+function normalizeMatchMode(input: unknown): MockMatchMode {
+  return input === 'any' ? 'any' : 'all';
+}
+
+function normalizeMatchRules(input: unknown): MockMatchRule[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .filter((r) => r && typeof r === 'object')
+    .map((r: any) => ({
+      id: typeof r.id === 'string' && r.id ? r.id : generateUUID(),
+      enabled: r.enabled !== false,
+      target: VALID_TARGETS.includes(r.target) ? r.target : 'query',
+      key: typeof r.key === 'string' ? r.key : String(r.key ?? ''),
+      operator: VALID_OPERATORS.includes(r.operator) ? r.operator : 'equals',
+      value: typeof r.value === 'string' ? r.value : String(r.value ?? ''),
+    }));
 }
 
 /** Cleans mock responses read from storage so the UI and server always see valid values. */
@@ -52,6 +102,8 @@ export function normalizeMockResponses(input: unknown): MockResponse[] {
           : [],
         body: typeof m.body === 'string' ? m.body : '',
         delayMs: Number.isFinite(delay) && delay > 0 ? Math.min(Math.round(delay), 60000) : 0,
+        matchMode: normalizeMatchMode(m.matchMode),
+        matchRules: normalizeMatchRules(m.matchRules),
       };
     });
 }

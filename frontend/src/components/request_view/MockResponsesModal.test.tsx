@@ -88,6 +88,37 @@ describe('MockResponsesModal', () => {
     render(<MockResponsesModal isOpen request={baseReq} readOnly onClose={() => {}} onSave={vi.fn()} />);
     expect(screen.getByTestId('mock-add-btn')).toBeDisabled();
   });
+
+  it('adds and saves request match conditions', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<MockResponsesModal isOpen request={baseReq} onClose={() => {}} onSave={onSave} />);
+    addPreset(200, 'Success');
+
+    fireEvent.click(screen.getByTestId('mock-add-rule-btn'));
+    fireEvent.click(screen.getByTestId('mock-add-rule-btn'));
+
+    const rows = screen.getAllByTestId('mock-rule-row');
+    expect(rows).toHaveLength(2);
+
+    fireEvent.change(within(rows[0]).getByLabelText('Target'), { target: { value: 'body_json' } });
+    fireEvent.change(within(rows[0]).getByLabelText('Key'), { target: { value: 'user.role' } });
+    fireEvent.change(within(rows[0]).getByLabelText('Value'), { target: { value: 'admin' } });
+
+    fireEvent.change(screen.getByTestId('mock-match-mode'), { target: { value: 'any' } });
+    fireEvent.click(screen.getByTestId('mock-save-btn'));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const [, mocks] = onSave.mock.calls[0];
+    expect(mocks[0].matchMode).toBe('any');
+    expect(mocks[0].matchRules).toHaveLength(2);
+    expect(mocks[0].matchRules[0]).toMatchObject({
+      enabled: true,
+      target: 'body_json',
+      key: 'user.role',
+      operator: 'equals',
+      value: 'admin',
+    });
+  });
 });
 
 describe('MockServerModal', () => {

@@ -1,10 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ApiRequestItem, MockResponse } from '../../types/request';
+import {
+  ApiRequestItem,
+  MockMatchMode,
+  MockMatchOperator,
+  MockMatchRule,
+  MockMatchTarget,
+  MockResponse,
+} from '../../types/request';
 import { CodeEditor } from '../CodeEditor';
 import { useI18n } from '../../utils/i18n';
 import { generateUUID } from '../../utils/uuid';
 import {
   MOCK_STATUS_PRESETS,
+  createMatchRule,
   createMockResponse,
   mockPathFromUrl,
   normalizeMockResponses,
@@ -91,6 +99,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
       id: generateUUID(),
       name: `${m.name || `Status ${m.status}`} (copy)`,
       headers: m.headers.map((h) => ({ ...h })),
+      matchRules: (m.matchRules || []).map((r) => ({ ...r, id: generateUUID() })),
     };
     setMocks((prev) => {
       const idx = prev.findIndex((x) => x.id === m.id);
@@ -220,6 +229,14 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       {m.status}
                     </span>
                     <span className="flex-1 min-w-0 text-xs text-on-surface truncate">{m.name || `Status ${m.status}`}</span>
+                    {(m.matchRules?.filter((r) => r.enabled).length ?? 0) > 0 && (
+                      <span
+                        title={t('mock.hasConditions', 'Has request match conditions')}
+                        className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[9px] font-bold shrink-0"
+                      >
+                        {m.matchRules!.filter((r) => r.enabled).length}
+                      </span>
+                    )}
                     <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         type="button"
@@ -247,7 +264,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
               )}
             </div>
             <p className="px-3 py-2 text-[10px] text-on-surface-variant border-t border-outline-variant/40 leading-relaxed">
-              {t('mock.priorityHint', 'The first enabled response is served. Send the header X-Koda-Mock-Status: 400 (or X-Koda-Mock-Name) to pick another one.')}
+              {t('mock.priorityHint', 'The first enabled response matching the request is served (no conditions = fallback). Override with X-Koda-Mock-Status or X-Koda-Mock-Name.')}
             </p>
           </aside>
 
@@ -315,6 +332,133 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                     />
                     {t('mock.enabled', 'Enabled')}
                   </label>
+                </div>
+
+                {/* Request Match Conditions */}
+                <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest/60 p-3">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                        {t('mock.conditions', 'Request match conditions')}
+                      </span>
+                      {(selected.matchRules?.length ?? 0) > 1 && (
+                        <select
+                          data-testid="mock-match-mode"
+                          value={selected.matchMode || 'all'}
+                          onChange={(e) => update(selected.id, { matchMode: e.target.value as MockMatchMode })}
+                          className="px-2 py-0.5 bg-surface border border-outline-variant rounded-md text-[10px] font-semibold text-on-surface outline-none focus:border-primary"
+                        >
+                          <option value="all">{t('mock.matchAll', 'Match ALL (AND)')}</option>
+                          <option value="any">{t('mock.matchAny', 'Match ANY (OR)')}</option>
+                        </select>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="mock-add-rule-btn"
+                      onClick={() =>
+                        update(selected.id, {
+                          matchRules: [...(selected.matchRules || []), createMatchRule()],
+                        })
+                      }
+                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">add</span>
+                      {t('mock.addCondition', 'Add condition')}
+                    </button>
+                  </div>
+                  {!selected.matchRules || selected.matchRules.length === 0 ? (
+                    <p className="text-[11px] text-on-surface-variant/80">
+                      {t('mock.noConditions', 'No conditions — matches any request (acts as fallback if placed below conditional responses).')}
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {selected.matchRules.map((rule, i) => {
+                        const setRule = (patch: Partial<MockMatchRule>) =>
+                          update(selected.id, {
+                            matchRules: (selected.matchRules || []).map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                          });
+                        const needsKey = rule.target !== 'body_text';
+                        const needsValue = rule.operator !== 'exists' && rule.operator !== 'not_exists';
+                        const keyPlaceholder =
+                          rule.target === 'query'
+                            ? 'param'
+                            : rule.target === 'header'
+                              ? 'X-Header'
+                              : rule.target === 'path'
+                                ? 'id'
+                                : 'user.role';
+                        return (
+                          <div key={rule.id} data-testid="mock-rule-row" className="flex items-center gap-1.5 flex-wrap">
+                            <input
+                              type="checkbox"
+                              checked={rule.enabled}
+                              onChange={(e) => setRule({ enabled: e.target.checked })}
+                              className="accent-primary shrink-0"
+                            />
+                            <select
+                              aria-label={t('mock.ruleTarget', 'Target')}
+                              value={rule.target}
+                              onChange={(e) => setRule({ target: e.target.value as MockMatchTarget })}
+                              className="px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-none focus:border-primary"
+                            >
+                              <option value="query">{t('mock.targetQuery', 'Query param')}</option>
+                              <option value="header">{t('mock.targetHeader', 'Header')}</option>
+                              <option value="path">{t('mock.targetPath', 'Path param')}</option>
+                              <option value="body_json">{t('mock.targetBodyJson', 'Body (JSON)')}</option>
+                              <option value="body_text">{t('mock.targetBodyText', 'Body (Text)')}</option>
+                            </select>
+                            {needsKey && (
+                              <input
+                                type="text"
+                                aria-label={t('mock.ruleKey', 'Key')}
+                                placeholder={keyPlaceholder}
+                                value={rule.key}
+                                onChange={(e) => setRule({ key: e.target.value })}
+                                className="w-28 sm:w-36 px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-none focus:border-primary"
+                              />
+                            )}
+                            <select
+                              aria-label={t('mock.ruleOperator', 'Operator')}
+                              value={rule.operator}
+                              onChange={(e) => setRule({ operator: e.target.value as MockMatchOperator })}
+                              className="px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-none focus:border-primary"
+                            >
+                              <option value="equals">{t('mock.opEquals', 'equals')}</option>
+                              <option value="not_equals">{t('mock.opNotEquals', 'not equals')}</option>
+                              <option value="contains">{t('mock.opContains', 'contains')}</option>
+                              <option value="not_contains">{t('mock.opNotContains', 'not contains')}</option>
+                              <option value="regex">{t('mock.opRegex', 'regex')}</option>
+                              <option value="exists">{t('mock.opExists', 'exists')}</option>
+                              <option value="not_exists">{t('mock.opNotExists', 'not exists')}</option>
+                            </select>
+                            {needsValue && (
+                              <input
+                                type="text"
+                                aria-label={t('mock.ruleValue', 'Value')}
+                                placeholder={t('mock.ruleValuePlaceholder', 'value')}
+                                value={rule.value}
+                                onChange={(e) => setRule({ value: e.target.value })}
+                                className="flex-1 min-w-[100px] px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-none focus:border-primary"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              className={iconBtn}
+                              aria-label={t('mock.removeCondition', 'Remove condition')}
+                              onClick={() =>
+                                update(selected.id, {
+                                  matchRules: (selected.matchRules || []).filter((_, j) => j !== i),
+                                })
+                              }
+                            >
+                              <span className="material-symbols-outlined text-[15px]">close</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Headers */}

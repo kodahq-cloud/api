@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -215,6 +216,129 @@ func TestHandler(t *testing.T) {
 			ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/slow", nil))
 		if elapsed := time.Since(start); elapsed < 50*time.Millisecond {
 			t.Errorf("responded after %v; want at least 50ms", elapsed)
+		}
+	})
+}
+
+func TestConditionalMatching(t *testing.T) {
+	reqs := []*domain.Request{
+		mockReq(t, "Users", "POST", "{{url}}/users/:id",
+			Response{
+				Name:   "Admin Override",
+				Status: 200,
+				Body:   `{"role":"admin"}`,
+				MatchMode: "all",
+				MatchRules: []MatchRule{
+					{Target: "path", Key: "id", Operator: "equals", Value: "1"},
+					{Target: "header", Key: "X-Role", Operator: "equals", Value: "admin"},
+				},
+			},
+			Response{
+				Name:      "Any Flag",
+				Status:    202,
+				Body:      `{"accepted":true}`,
+				MatchMode: "any",
+				MatchRules: []MatchRule{
+					{Target: "query", Key: "dryRun", Operator: "equals", Value: "true"},
+					{Target: "body_json", Key: "meta.mode", Operator: "contains", Value: "async"},
+				},
+			},
+			Response{
+				Name:   "Text Match",
+				Status: 418,
+				Body:   `{"teapot":true}`,
+				MatchRules: []MatchRule{
+					{Target: "body_text", Operator: "regex", Value: `^teapot-\d+$`},
+				},
+			},
+			Response{
+				Name:   "Disabled Rule Ignored",
+				Status: 403,
+				Body:   `{"forbidden":true}`,
+				MatchRules: []MatchRule{
+					{Target: "query", Key: "block", Operator: "exists", Enabled: boolPtr(false)},
+					{Target: "query", Key: "secret", Operator: "equals", Value: "yes"},
+				},
+			},
+			Response{
+				Name:   "Default Fallback",
+				Status: 200,
+				Body:   `{"role":"guest"}`,
+			},
+		),
+	}
+	h := NewHandler(func() ([]*domain.Request, error) { return reqs, nil })
+
+	t.Run("matches ALL (path + header)", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/users/1", nil)
+		r.Header.Set("x-role", "admin")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 || w.Header().Get(HeaderResponse) != "Admin Override" {
+			t.Fatalf("got %d (%s); want Admin Override", w.Code, w.Header().Get(HeaderResponse))
+		}
+	})
+
+	t.Run("partial ALL falls through to fallback", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/users/1", nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 || w.Header().Get(HeaderResponse) != "Default Fallback" {
+			t.Fatalf("got %d (%s); want Default Fallback", w.Code, w.Header().Get(HeaderResponse))
+		}
+	})
+
+	t.Run("matches ANY via body_json nested path", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/users/2", strings.NewReader(`{"meta":{"mode":"fast-async"}}`))
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 202 || w.Header().Get(HeaderResponse) != "Any Flag" {
+			t.Fatalf("got %d (%s); want Any Flag", w.Code, w.Header().Get(HeaderResponse))
+		}
+	})
+
+	t.Run("matches body_text regex", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/users/2", strings.NewReader("teapot-42"))
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 418 || w.Header().Get(HeaderResponse) != "Text Match" {
+			t.Fatalf("got %d (%s); want Text Match", w.Code, w.Header().Get(HeaderResponse))
+		}
+	})
+
+	t.Run("disabled rule is skipped", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/users/2?secret=yes", nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 403 || w.Header().Get(HeaderResponse) != "Disabled Rule Ignored" {
+			t.Fatalf("got %d (%s); want Disabled Rule Ignored", w.Code, w.Header().Get(HeaderResponse))
+		}
+	})
+
+	t.Run("header override still wins over rules", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodPost, "/users/1", nil)
+		r.Header.Set("X-Role", "admin")
+		r.Header.Set(HeaderSelectName, "Text Match")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 418 || w.Header().Get(HeaderResponse) != "Text Match" {
+			t.Fatalf("got %d (%s); want Text Match", w.Code, w.Header().Get(HeaderResponse))
+		}
+	})
+
+	t.Run("returns 404 when no conditional response matches and no fallback exists", func(t *testing.T) {
+		noFallback := []*domain.Request{
+			mockReq(t, "Strict", "GET", "/strict", Response{
+				Name:       "OnlyAdmin",
+				Status:     200,
+				MatchRules: []MatchRule{{Target: "query", Key: "role", Operator: "equals", Value: "admin"}},
+			}),
+		}
+		sh := NewHandler(func() ([]*domain.Request, error) { return noFallback, nil })
+		w := httptest.NewRecorder()
+		sh.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/strict?role=user", nil))
+		if w.Code != 404 || w.Header().Get(HeaderMock) != "fallback" {
+			t.Fatalf("got %d (%s); want 404 fallback", w.Code, w.Header().Get(HeaderMock))
 		}
 	})
 }

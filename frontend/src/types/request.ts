@@ -86,6 +86,28 @@ export interface MockResponseHeader {
   enabled: boolean;
 }
 
+export type MockMatchTarget = 'query' | 'header' | 'path' | 'body_json' | 'body_text';
+
+export type MockMatchOperator =
+  | 'equals'
+  | 'not_equals'
+  | 'contains'
+  | 'not_contains'
+  | 'regex'
+  | 'exists'
+  | 'not_exists';
+
+export type MockMatchMode = 'all' | 'any';
+
+export interface MockMatchRule {
+  id: string;
+  enabled: boolean;
+  target: MockMatchTarget;
+  key: string;
+  operator: MockMatchOperator;
+  value: string;
+}
+
 export interface MockResponse {
   id: string;
   name: string;
@@ -94,6 +116,8 @@ export interface MockResponse {
   headers: MockResponseHeader[];
   body: string;
   delayMs: number;
+  matchMode?: MockMatchMode;
+  matchRules?: MockMatchRule[];
 }
 
 export interface ApiRequestItem {

@@ -32,8 +32,41 @@ describe('normalizeMockResponses', () => {
       enabled: false,
       headers: [{ key: 'X', value: '1', enabled: true }],
       body: '',
+      matchMode: 'all',
+      matchRules: [],
     });
     expect(out[0].id).toBeTruthy();
+  });
+
+  it('normalizes matchMode and matchRules', () => {
+    const out = normalizeMockResponses([
+      {
+        name: 'Conditional',
+        status: 200,
+        matchMode: 'any',
+        matchRules: [
+          { target: 'body_json', key: 'user.role', operator: 'equals', value: 'admin' },
+          { target: 'invalid', key: 123, operator: 'nope', enabled: false },
+          null,
+        ],
+      },
+    ]);
+    expect(out[0].matchMode).toBe('any');
+    expect(out[0].matchRules).toHaveLength(2);
+    expect(out[0].matchRules![0]).toMatchObject({
+      enabled: true,
+      target: 'body_json',
+      key: 'user.role',
+      operator: 'equals',
+      value: 'admin',
+    });
+    expect(out[0].matchRules![1]).toMatchObject({
+      enabled: false,
+      target: 'query',
+      key: '123',
+      operator: 'equals',
+      value: '',
+    });
   });
 
   it('returns an empty list for non-arrays', () => {
