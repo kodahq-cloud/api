@@ -825,7 +825,7 @@ func (s *auth) getWorkspaceDEKByProject(ctx context.Context, projectID string) (
 		}
 	}
 
-	if workspaceID == "" && s.accessToken != "" {
+	if workspaceID == "" && s.GetSessionToken() != "" {
 		if pulled, err := s.PullWorkspaces(ctx); err == nil {
 			for _, ws := range pulled {
 				if projs, err := s.PullProjects(ctx, ws.ID); err == nil {
@@ -1258,6 +1258,71 @@ func (s *auth) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, err
 	return result, nil
 }
 
+// workspaceHasEncryptedDEK reports whether workspaceID has a stored DEK that must be decrypted before encrypting mutations.
+func (s *auth) workspaceHasEncryptedDEK(ctx context.Context, workspaceID string) bool {
+	if s.workspaceRepo == nil || strings.TrimSpace(workspaceID) == "" {
+		return false
+	}
+	workspaces, err := s.workspaceRepo.GetLocalWorkspaces(ctx)
+	if err != nil {
+		return false
+	}
+	for _, ws := range workspaces {
+		if ws != nil && ws.ID == workspaceID && strings.TrimSpace(ws.DEKEncrypted) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// resolveMutationDEK resolves the workspace DEK for encrypting local/remote mutations.
+// Guest users and legacy workspaces without a DEK return an empty DEK without error;
+// authenticated users whose workspace has an encrypted DEK fail closed if decryption fails.
+func (s *auth) resolveMutationDEK(ctx context.Context, workspaceID string) (string, error) {
+	dek, err := s.getWorkspaceDEK(ctx, workspaceID)
+	if err == nil && dek != "" {
+		return dek, nil
+	}
+	if !s.isGuest() && s.workspaceHasEncryptedDEK(ctx, workspaceID) {
+		if err != nil {
+			return "", fmt.Errorf("failed to decrypt workspace encryption key: %w", err)
+		}
+		return "", errors.New("workspace encryption key is unavailable")
+	}
+	return "", nil
+}
+
+// resolveMutationDEKByProject resolves the workspace ID and DEK for a project mutation,
+// failing closed for authenticated users when the workspace's encrypted DEK cannot be decrypted.
+func (s *auth) resolveMutationDEKByProject(ctx context.Context, projectID string) (string, string, error) {
+	dek, wid, err := s.getWorkspaceDEKByProject(ctx, projectID)
+	if err == nil && dek != "" {
+		return dek, wid, nil
+	}
+	if !s.isGuest() && wid != "" && s.workspaceHasEncryptedDEK(ctx, wid) {
+		if err != nil {
+			return "", wid, fmt.Errorf("failed to decrypt workspace encryption key: %w", err)
+		}
+		return "", wid, errors.New("workspace encryption key is unavailable")
+	}
+	return "", wid, nil
+}
+
+// encryptIfDEKAvailable encrypts plaintext when dek is non-empty, failing closed on encryption error.
+func encryptIfDEKAvailable(plaintext, dek string) (string, error) {
+	if plaintext == "" || dek == "" {
+		return plaintext, nil
+	}
+	enc, err := security.EncryptAES(plaintext, dek)
+	if err != nil || enc == "" {
+		if err == nil {
+			err = errors.New("empty ciphertext")
+		}
+		return "", fmt.Errorf("failed to encrypt data with workspace DEK: %w", err)
+	}
+	return enc, nil
+}
+
 func (s *auth) UpdateWorkspaceName(ctx context.Context, workspaceID, name string) error {
 	if err := s.ensureWorkspaceWritable(ctx, workspaceID); err != nil {
 		return err
@@ -1273,11 +1338,13 @@ func (s *auth) UpdateWorkspaceName(ctx context.Context, workspaceID, name string
 	}
 
 	// Encrypt name with workspace DEK for SQLite and server
-	encryptedName := name
-	if dek, err := s.getWorkspaceDEK(ctx, workspaceID); err == nil && dek != "" {
-		if enc, err := security.EncryptAES(name, dek); err == nil && enc != "" {
-			encryptedName = enc
-		}
+	dek, err := s.resolveMutationDEK(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+	encryptedName, err := encryptIfDEKAvailable(name, dek)
+	if err != nil {
+		return err
 	}
 
 	if s.workspaceRepo != nil {
@@ -1986,17 +2053,17 @@ func (s *auth) CreateProject(ctx context.Context, workspaceID, name, description
 	}
 
 	// 1. Encrypt name & description with DEK for SQLite & server
-	encryptedName := name
-	encryptedDesc := description
-	if dek, err := s.getWorkspaceDEK(ctx, workspaceID); err == nil && dek != "" {
-		if enc, err := security.EncryptAES(name, dek); err == nil && enc != "" {
-			encryptedName = enc
-		}
-		if description != "" {
-			if enc, err := security.EncryptAES(description, dek); err == nil && enc != "" {
-				encryptedDesc = enc
-			}
-		}
+	dek, err := s.resolveMutationDEK(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	encryptedName, err := encryptIfDEKAvailable(name, dek)
+	if err != nil {
+		return nil, err
+	}
+	encryptedDesc, err := encryptIfDEKAvailable(description, dek)
+	if err != nil {
+		return nil, err
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -2136,15 +2203,15 @@ func (s *auth) UpdateProject(ctx context.Context, projectID, name, description s
 	encryptedName := name
 	encryptedDesc := description
 	if workspaceID != "" {
-		if dek, err := s.getWorkspaceDEK(ctx, workspaceID); err == nil && dek != "" {
-			if enc, err := security.EncryptAES(name, dek); err == nil && enc != "" {
-				encryptedName = enc
-			}
-			if description != "" {
-				if enc, err := security.EncryptAES(description, dek); err == nil && enc != "" {
-					encryptedDesc = enc
-				}
-			}
+		dek, err := s.resolveMutationDEK(ctx, workspaceID)
+		if err != nil {
+			return err
+		}
+		if encryptedName, err = encryptIfDEKAvailable(name, dek); err != nil {
+			return err
+		}
+		if encryptedDesc, err = encryptIfDEKAvailable(description, dek); err != nil {
+			return err
 		}
 	}
 
@@ -2461,17 +2528,18 @@ func (s *auth) SaveEnvironment(ctx context.Context, projectID string, env *domai
 	}
 	env.ProjectID = projectID
 
-	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, resolvedWid, err := s.resolveMutationDEKByProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if workspaceID == "" {
 		workspaceID = resolvedWid
 	}
 
 	// Encrypt environment name and values with DEK
-	encName := env.Name
-	if dek != "" {
-		if enc, err := security.EncryptAES(env.Name, dek); err == nil && enc != "" {
-			encName = enc
-		}
+	encName, err := encryptIfDEKAvailable(env.Name, dek)
+	if err != nil {
+		return nil, err
 	}
 
 	var encVals []*domain.EnvironmentValue
@@ -2485,15 +2553,13 @@ func (s *auth) SaveEnvironment(ctx context.Context, projectID string, env *domai
 		}
 		v.EnvID = env.ID
 
-		valName := v.Name
-		valVal := v.Value
-		if dek != "" {
-			if enc, err := security.EncryptAES(v.Name, dek); err == nil && enc != "" {
-				valName = enc
-			}
-			if enc, err := security.EncryptAES(v.Value, dek); err == nil && enc != "" {
-				valVal = enc
-			}
+		valName, err := encryptIfDEKAvailable(v.Name, dek)
+		if err != nil {
+			return nil, err
+		}
+		valVal, err := encryptIfDEKAvailable(v.Value, dek)
+		if err != nil {
+			return nil, err
 		}
 		encVals = append(encVals, &domain.EnvironmentValue{
 			ID:    v.ID,
@@ -2796,17 +2862,18 @@ func (s *auth) SaveFolder(ctx context.Context, projectID string, folder *domain.
 	}
 	folder.ProjectID = projectID
 
-	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, resolvedWid, err := s.resolveMutationDEKByProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if workspaceID == "" {
 		workspaceID = resolvedWid
 	}
 
 	// Encrypt name with DEK
-	encName := folder.Name
-	if dek != "" {
-		if enc, err := security.EncryptAES(folder.Name, dek); err == nil && enc != "" {
-			encName = enc
-		}
+	encName, err := encryptIfDEKAvailable(folder.Name, dek)
+	if err != nil {
+		return nil, err
 	}
 
 	encryptedFolder := &domain.Folder{
@@ -3139,24 +3206,23 @@ func (s *auth) SaveRequest(ctx context.Context, projectID string, req *domain.Re
 	}
 	req.ProjectID = projectID
 
-	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, resolvedWid, err := s.resolveMutationDEKByProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if workspaceID == "" {
 		workspaceID = resolvedWid
 	}
 
 	// Encrypt name and config with DEK
-	encName := req.Name
-	if dek != "" {
-		if enc, err := security.EncryptAES(req.Name, dek); err == nil && enc != "" {
-			encName = enc
-		}
+	encName, err := encryptIfDEKAvailable(req.Name, dek)
+	if err != nil {
+		return nil, err
 	}
 
-	encConfig := req.Config
-	if dek != "" && req.Config != "" {
-		if enc, err := security.EncryptAES(req.Config, dek); err == nil && enc != "" {
-			encConfig = enc
-		}
+	encConfig, err := encryptIfDEKAvailable(req.Config, dek)
+	if err != nil {
+		return nil, err
 	}
 
 	reqType := strings.ToLower(strings.TrimSpace(req.Type))
@@ -3477,27 +3543,29 @@ func (s *auth) SaveTestSuite(ctx context.Context, projectID string, suite *domai
 	}
 	suite.ProjectID = projectID
 
-	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, resolvedWid, err := s.resolveMutationDEKByProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if workspaceID == "" {
 		workspaceID = resolvedWid
+	}
+
+	encSuiteName, err := encryptIfDEKAvailable(suite.Name, dek)
+	if err != nil {
+		return nil, err
+	}
+	encSuiteConfig, err := encryptIfDEKAvailable(suite.Config, dek)
+	if err != nil {
+		return nil, err
 	}
 
 	encryptedSuite := &domain.TestSuite{
 		ID:        suite.ID,
 		ProjectID: suite.ProjectID,
-		Name:      suite.Name,
-		Config:    suite.Config,
+		Name:      encSuiteName,
+		Config:    encSuiteConfig,
 		Sort:      suite.Sort,
-	}
-	if dek != "" {
-		if encName, err := security.EncryptAES(suite.Name, dek); err == nil && encName != "" {
-			encryptedSuite.Name = encName
-		}
-		if suite.Config != "" {
-			if encConfig, err := security.EncryptAES(suite.Config, dek); err == nil && encConfig != "" {
-				encryptedSuite.Config = encConfig
-			}
-		}
 	}
 
 	if s.projectRepo != nil {
@@ -3644,7 +3712,10 @@ func (s *auth) BatchImportCollection(ctx context.Context, projectID string, fold
 		}
 	}
 
-	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, resolvedWid, err := s.resolveMutationDEKByProject(ctx, projectID)
+	if err != nil {
+		return err
+	}
 	if workspaceID == "" {
 		workspaceID = resolvedWid
 	}
@@ -3674,11 +3745,9 @@ func (s *auth) BatchImportCollection(ctx context.Context, projectID string, fold
 		}
 		folder.ProjectID = projectID
 
-		encName := folder.Name
-		if dek != "" {
-			if enc, err := security.EncryptAES(folder.Name, dek); err == nil && enc != "" {
-				encName = enc
-			}
+		encName, err := encryptIfDEKAvailable(folder.Name, dek)
+		if err != nil {
+			return err
 		}
 
 		encryptedFolders = append(encryptedFolders, &domain.Folder{
@@ -3715,17 +3784,13 @@ func (s *auth) BatchImportCollection(ctx context.Context, projectID string, fold
 		}
 		req.ProjectID = projectID
 
-		encName := req.Name
-		if dek != "" {
-			if enc, err := security.EncryptAES(req.Name, dek); err == nil && enc != "" {
-				encName = enc
-			}
+		encName, err := encryptIfDEKAvailable(req.Name, dek)
+		if err != nil {
+			return err
 		}
-		encConfig := req.Config
-		if dek != "" && req.Config != "" {
-			if enc, err := security.EncryptAES(req.Config, dek); err == nil && enc != "" {
-				encConfig = enc
-			}
+		encConfig, err := encryptIfDEKAvailable(req.Config, dek)
+		if err != nil {
+			return err
 		}
 
 		reqType := strings.ToLower(strings.TrimSpace(req.Type))
@@ -3873,38 +3938,30 @@ func (s *auth) SaveRequestHistory(ctx context.Context, projectID string, history
 	history.ProjectID = projectID
 	history.WorkspaceID = workspaceID
 
-	dek, resolvedWid, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, resolvedWid, err := s.resolveMutationDEKByProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if workspaceID == "" {
 		workspaceID = resolvedWid
 	}
 
 	// Encrypt name, url, request_data, and response_data with DEK
-	encName := history.Name
-	if dek != "" && history.Name != "" {
-		if enc, err := security.EncryptAES(history.Name, dek); err == nil && enc != "" {
-			encName = enc
-		}
+	encName, err := encryptIfDEKAvailable(history.Name, dek)
+	if err != nil {
+		return nil, err
 	}
-
-	encURL := history.URL
-	if dek != "" && history.URL != "" {
-		if enc, err := security.EncryptAES(history.URL, dek); err == nil && enc != "" {
-			encURL = enc
-		}
+	encURL, err := encryptIfDEKAvailable(history.URL, dek)
+	if err != nil {
+		return nil, err
 	}
-
-	encReqData := history.RequestData
-	if dek != "" && history.RequestData != "" {
-		if enc, err := security.EncryptAES(history.RequestData, dek); err == nil && enc != "" {
-			encReqData = enc
-		}
+	encReqData, err := encryptIfDEKAvailable(history.RequestData, dek)
+	if err != nil {
+		return nil, err
 	}
-
-	encResData := history.ResponseData
-	if dek != "" && history.ResponseData != "" {
-		if enc, err := security.EncryptAES(history.ResponseData, dek); err == nil && enc != "" {
-			encResData = enc
-		}
+	encResData, err := encryptIfDEKAvailable(history.ResponseData, dek)
+	if err != nil {
+		return nil, err
 	}
 
 	encryptedHistory := &domain.RequestHistory{

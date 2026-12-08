@@ -400,10 +400,11 @@ func SignHawk(req *http.Request, body []byte, cfg HawkConfig, now time.Time, non
 // --- HTTP Digest Authentication (RFC 7616 / RFC 2617) ---
 
 func BuildDigestAuthHeader(method, uri, wwwAuthHeader, username, password, cnonce string, nc int) (string, error) {
-	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(wwwAuthHeader)), "digest ") {
+	trimmed := strings.TrimSpace(wwwAuthHeader)
+	if !strings.HasPrefix(strings.ToLower(trimmed), "digest ") {
 		return "", errors.New("server did not return a Digest WWW-Authenticate challenge")
 	}
-	params := parseAuthParams(wwwAuthHeader[7:])
+	params := parseAuthParams(trimmed[7:])
 	realm := params["realm"]
 	nonce := params["nonce"]
 	qop := params["qop"]

@@ -296,14 +296,14 @@ func (s *CertStore) MatchForURL(rawURL string) (certPEM, keyPEM, passphrase stri
 	if err != nil || u.Hostname() == "" {
 		return "", "", "", false
 	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "https" && scheme != "grpcs" && scheme != "wss" {
+		return "", "", "", false
+	}
 	hostname := u.Hostname()
 	port := u.Port()
 	if port == "" {
-		if strings.EqualFold(u.Scheme, "https") {
-			port = "443"
-		} else if strings.EqualFold(u.Scheme, "http") {
-			port = "80"
-		}
+		port = "443"
 	}
 
 	s.mu.RLock()

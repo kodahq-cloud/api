@@ -736,6 +736,20 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		}
+	} else if len(tlsCfg.Certificates) > 0 {
+		initialHost := ""
+		if parsedInit, perr := url.Parse(strings.TrimSpace(req.URL)); perr == nil {
+			initialHost = parsedInit.Host
+		}
+		client.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			if !strings.EqualFold(r.URL.Host, initialHost) {
+				return errors.New("refusing to send mTLS client certificate across redirect to a different host")
+			}
+			return nil
+		}
 	}
 
 	startTime := time.Now()
