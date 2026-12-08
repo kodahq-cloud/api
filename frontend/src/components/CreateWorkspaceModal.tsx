@@ -29,7 +29,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const [step, setStep] = useState<'config' | 'payment'>('config');
   const [name, setName] = useState('');
   const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
-  const [selectedPlanType, setSelectedPlanType] = useState<string>('pro');
+  const [selectedPlanKey, setSelectedPlanKey] = useState<string>('plan_pro');
+  const getPlanKey = (p: domain.PlanPricing) => p.id || `${p.type}_${p.billing_period || 'monthly'}`;
   const [seats, setSeats] = useState<number>(5);
   const [hasExistingFreeWS, setHasExistingFreeWS] = useState<boolean>(false);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('BC'); // Default BCA VA
@@ -76,7 +77,14 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       GetPlans()
         .then((fetchedPlans) => {
           if (fetchedPlans && fetchedPlans.length > 0) {
-            setPlans(compact(fetchedPlans));
+            const compacted = compact(fetchedPlans);
+            setPlans(compacted);
+            const defaultPro = compacted.find((p) => p.type === 'pro') || compacted[0];
+            if (defaultPro) {
+              setSelectedPlanKey((prev) =>
+                compacted.some((p) => getPlanKey(p) === prev) ? prev : getPlanKey(defaultPro)
+              );
+            }
           }
         })
         .catch((err) => {
@@ -94,7 +102,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
             );
             setHasExistingFreeWS(hasFree);
             if (hasFree) {
-              setSelectedPlanType('pro');
+              const proFallback = plans.find((p) => p.type === 'pro');
+              setSelectedPlanKey(proFallback ? getPlanKey(proFallback) : 'plan_pro');
             }
           }
         })
@@ -105,9 +114,13 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   }, [isOpen]);
 
   // Current active plan
-  const currentPlan = plans.find((p) => p.type === selectedPlanType) || plans[0] || ({} as domain.PlanPricing);
+  const currentPlan =
+    plans.find((p) => getPlanKey(p) === selectedPlanKey) ||
+    plans.find((p) => p.type === 'pro') ||
+    plans[0] ||
+    ({} as domain.PlanPricing);
 
-  const isFreePlan = selectedPlanType === 'free';
+  const isFreePlan = currentPlan.type === 'free';
 
   // Pricing calculations
   const originalPricePerSeat = currentPlan.original_price_per_seat || 0;
@@ -202,7 +215,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
     setSeats(newSeats);
   };
 
-  const handleSelectPlan = (planType: string) => {
+  const handleSelectPlan = (plan: domain.PlanPricing) => {
+    const planType = plan.type;
     if (planType === 'free' && hasExistingFreeWS) {
       setErrorMessage(
         t('workspace.freeLimitReached', 'Maksimal 1 Ruang Kerja Gratis per akun. Anda sudah memiliki 1 Ruang Kerja Gratis aktif. Silakan pilih paket Pro.')
@@ -210,7 +224,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       return;
     }
     setErrorMessage(null);
-    setSelectedPlanType(planType);
+    setSelectedPlanKey(getPlanKey(plan));
     if (planType === 'free') {
       setSeats(2);
     } else if (planType === 'enterprise') {
@@ -256,7 +270,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           return;
         }
 
-        const res = await CreateWorkspaceWithBilling(trimmedName, seats, selectedPaymentMethod);
+        const res = await CreateWorkspaceWithBilling(trimmedName, seats, selectedPaymentMethod, discountedPricePerSeat);
         if (res && res.workspace) {
           setBillingResult(res);
           setStep('payment');
@@ -401,7 +415,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                         </div>
                       ) : (
                         plans.map((plan) => {
-                        const isSelected = selectedPlanType === plan.type;
+                        const planKey = getPlanKey(plan);
+                        const isSelected = getPlanKey(currentPlan) === planKey;
                         const isFree = plan.type === 'free';
                         const priceFormatted = isFree
                           ? 'Rp 0'
@@ -409,8 +424,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
 
                         return (
                           <div
-                            key={plan.id || plan.type}
-                            onClick={() => handleSelectPlan(plan.type)}
+                            key={planKey}
+                            onClick={() => handleSelectPlan(plan)}
                             className={`p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
                               isSelected
                                 ? 'bg-primary/10 border-primary shadow-sm ring-1 ring-primary'
@@ -447,7 +462,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                               <div className="text-base font-black text-on-surface pt-0.5">
                                 {priceFormatted}
                                 <span className="text-[11px] font-normal text-on-surface-variant">
-                                  {isFree ? ' / forever' : ' / seat'}
+                                  {isFree ? ' / forever' : ` / seat / ${plan.billing_period === 'yearly' ? 'tahun' : 'bulan'}`}
                                 </span>
                               </div>
                               <p className="text-[11px] text-on-surface-variant mt-1 leading-snug">
@@ -567,7 +582,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                         </div>
                         {currentPlan.discount_percentage > 0 && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            {t('workspace.discountBadge', 'HEMAT 16.7%')}
+                            HEMAT {Math.round(currentPlan.discount_percentage)}%
                           </span>
                         )}
                       </div>

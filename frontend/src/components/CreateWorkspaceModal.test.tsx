@@ -121,6 +121,10 @@ describe('CreateWorkspaceModal Component', () => {
 
     render(<CreateWorkspaceModal isOpen={true} onClose={vi.fn()} onSuccess={onSuccess} />);
 
+    await waitFor(() => {
+      expect(screen.getByText('Pro')).toBeInTheDocument();
+    });
+
     const input = screen.getByPlaceholderText(/e\.g\., Acme Innovations/i);
     fireEvent.change(input, { target: { value: 'Acme Test Corp' } });
 
@@ -132,7 +136,7 @@ describe('CreateWorkspaceModal Component', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(CreateWorkspaceWithBilling).toHaveBeenCalledWith('Acme Test Corp', 10, 'BC');
+      expect(CreateWorkspaceWithBilling).toHaveBeenCalledWith('Acme Test Corp', 10, 'BC', 150000);
     });
 
     // Step 2: Payment instructions rendered

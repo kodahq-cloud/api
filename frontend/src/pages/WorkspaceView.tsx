@@ -46,6 +46,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [isUpgrading, setIsUpgrading] = useState<boolean>(false);
   const [isRenewing, setIsRenewing] = useState<boolean>(false);
   const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
+  const [selectedBillingPeriod, setSelectedBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
 
   useEffect(() => {
     if (typeof GetPlans === 'function') {
@@ -59,10 +60,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     }
   }, []);
 
-  const proPlan = plans.find((p) => p.type === 'pro');
-  const proOriginalPrice = proPlan?.original_price_per_seat ?? 50000;
-  const proDiscountedPrice = proPlan?.discounted_price_per_seat ?? 25000;
-  const proBillingPeriod = proPlan?.billing_period === 'monthly' ? 'bulan' : (proPlan?.billing_period || 'bulan');
+  const proMonthlyPlan = plans.find((p) => p.type === 'pro' && p.billing_period !== 'yearly');
+  const proYearlyPlan = plans.find((p) => p.type === 'pro' && p.billing_period === 'yearly');
+  const proPlan = selectedBillingPeriod === 'yearly' ? (proYearlyPlan || proMonthlyPlan) : (proMonthlyPlan || proYearlyPlan);
+  const proOriginalPrice = proPlan?.original_price_per_seat ?? (selectedBillingPeriod === 'yearly' ? 720000 : 60000);
+  const proDiscountedPrice = proPlan?.discounted_price_per_seat ?? (selectedBillingPeriod === 'yearly' ? 300000 : 30000);
+  const proBillingPeriod = selectedBillingPeriod === 'yearly' ? 'tahun' : 'bulan';
 
   // Project Access Modal state
   const [showProjectAccessModal, setShowProjectAccessModal] = useState(false);
@@ -139,8 +142,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     if (!currentWorkspace?.id) return;
     setIsUpgrading(true);
     try {
-      // 1. Create Subscription Invoice on server with selected seats (min 3) and mapped payment method
-      const inv = await CreateInvoice(currentWorkspace.id, 'subscription', upgradeSeats, 0, selectedPaymentMethod);
+      // 1. Create Subscription Invoice on server with selected seats (min 3), plan price, and mapped payment method
+      const inv = await CreateInvoice(currentWorkspace.id, 'subscription', upgradeSeats, proDiscountedPrice, selectedPaymentMethod);
       if (!inv || !inv.id) {
         throw new Error('Failed to create subscription invoice');
       }
@@ -227,8 +230,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     if (!currentWorkspace?.id) return;
     setIsRenewing(true);
     try {
-      // 1. Create Renewal Invoice on server
-      const inv = await CreateInvoice(currentWorkspace.id, 'renewal', seatsLimit, 0, selectedPaymentMethod);
+      // 1. Create Renewal Invoice on server with selected billing period price
+      const inv = await CreateInvoice(currentWorkspace.id, 'renewal', seatsLimit, proDiscountedPrice, selectedPaymentMethod);
       if (!inv || !inv.id) {
         throw new Error('Failed to create renewal invoice');
       }
@@ -1202,6 +1205,34 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 Unlock full team collaboration capabilities, unlimited projects, end-to-end encryption key management, and flexible seat allocation.
               </p>
 
+              <div className="flex items-center gap-2 p-1 rounded-lg bg-surface-container-lowest border border-outline-variant">
+                <button
+                  type="button"
+                  onClick={() => setSelectedBillingPeriod('monthly')}
+                  className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedBillingPeriod === 'monthly'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Bulanan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBillingPeriod('yearly')}
+                  className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    selectedBillingPeriod === 'yearly'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span>Tahunan</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                    Hemat 2 Bulan
+                  </span>
+                </button>
+              </div>
+
               <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-3">
                 <div className="flex justify-between items-center">
                   <div>
@@ -1528,8 +1559,38 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
             <div className="space-y-4 text-on-surface">
               <p className="text-sm text-on-surface-variant">
-                Perpanjang masa aktif langganan workspace <span className="font-semibold text-on-surface">{currentWorkspace?.name || 'Workspace'}</span> untuk 1 bulan ke depan.
+                Perpanjang masa aktif langganan workspace <span className="font-semibold text-on-surface">{currentWorkspace?.name || 'Workspace'}</span> untuk {selectedBillingPeriod === 'yearly' ? '1 tahun' : '1 bulan'} ke depan.
               </p>
+
+              <div className="flex items-center gap-2 p-1 rounded-lg bg-surface-container-lowest border border-outline-variant">
+                <button
+                  type="button"
+                  disabled={isRenewing}
+                  onClick={() => setSelectedBillingPeriod('monthly')}
+                  className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedBillingPeriod === 'monthly'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Bulanan
+                </button>
+                <button
+                  type="button"
+                  disabled={isRenewing}
+                  onClick={() => setSelectedBillingPeriod('yearly')}
+                  className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    selectedBillingPeriod === 'yearly'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span>Tahunan</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                    Hemat 2 Bulan
+                  </span>
+                </button>
+              </div>
 
               <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs space-y-2">
                 <div className="flex justify-between">
@@ -1540,7 +1601,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant">Durasi Perpanjangan:</span>
-                  <span className="font-semibold text-primary">+1 Bulan</span>
+                  <span className="font-semibold text-primary">
+                    {selectedBillingPeriod === 'yearly' ? '+1 Tahun' : '+1 Bulan'}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant">Kapasitas Kursi:</span>
@@ -1549,7 +1612,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant">Tarif per Kursi:</span>
                   <span className="font-mono font-semibold text-on-surface">
-                    Rp. {proDiscountedPrice.toLocaleString('id-ID')} / bulan
+                    Rp. {proDiscountedPrice.toLocaleString('id-ID')} / {proBillingPeriod}
                   </span>
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t border-outline-variant/50">

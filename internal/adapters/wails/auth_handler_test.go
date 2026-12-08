@@ -267,7 +267,7 @@ func (m *mockAuthService) GetPlans(ctx context.Context) ([]*domain.PlanPricing, 
 	}, nil
 }
 
-func (m *mockAuthService) CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string) (*domain.CreateWorkspaceWithBillingResult, error) {
+func (m *mockAuthService) CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string, price float64) (*domain.CreateWorkspaceWithBillingResult, error) {
 	return &domain.CreateWorkspaceWithBillingResult{
 		Workspace: &domain.Workspace{ID: "ws-new", Name: name, Seats: seats},
 		Invoice:   &domain.Invoice{ID: "inv-1", WorkspaceID: "ws-new", Seats: seats, TotalAmount: float64(seats) * 150000.0},
@@ -716,7 +716,7 @@ func TestAuthHandler_AllMethods(t *testing.T) {
 	}
 
 	// 29. CreateWorkspaceWithBilling
-	billingRes, err := h.CreateWorkspaceWithBilling(ctx, "Billing WS", 5, "BC")
+	billingRes, err := h.CreateWorkspaceWithBilling(ctx, "Billing WS", 5, "BC", 0)
 	if err != nil || billingRes == nil || billingRes.Workspace == nil || billingRes.Payment == nil {
 		t.Errorf("CreateWorkspaceWithBilling failed: %v", err)
 	}

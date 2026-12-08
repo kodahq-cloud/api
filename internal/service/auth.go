@@ -3990,7 +3990,7 @@ func (s *auth) GetPlans(ctx context.Context) ([]*domain.PlanPricing, error) {
 	})
 }
 
-func (s *auth) CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string) (*domain.CreateWorkspaceWithBillingResult, error) {
+func (s *auth) CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string, price float64) (*domain.CreateWorkspaceWithBillingResult, error) {
 	name = strings.TrimSpace(name)
 	paymentMethod = strings.TrimSpace(paymentMethod)
 	if name == "" || paymentMethod == "" {
@@ -4006,9 +4006,9 @@ func (s *auth) CreateWorkspaceWithBilling(ctx context.Context, name string, seat
 		return nil, fmt.Errorf("failed to create workspace: %w", err)
 	}
 
-	// 2. Create Invoice (passing 0 lets server apply its official plan pricing)
+	// 2. Create Invoice (passing 0 lets server apply its default monthly plan pricing)
 	inv, err := withAuthRetryVal(s, ctx, func(tok string) (*domain.Invoice, error) {
-		return s.client.CreateInvoice(ctx, tok, ws.ID, "subscription", seats, 0, paymentMethod)
+		return s.client.CreateInvoice(ctx, tok, ws.ID, "subscription", seats, price, paymentMethod)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create subscription invoice: %w", err)

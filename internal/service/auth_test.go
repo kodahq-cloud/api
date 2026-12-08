@@ -2290,7 +2290,7 @@ func TestAuth_BillingAndPayment(t *testing.T) {
 	}
 
 	// 2. CreateWorkspaceWithBilling
-	billingRes, err := authSvc.CreateWorkspaceWithBilling(ctx, "New Startup WS", 5, "BC")
+	billingRes, err := authSvc.CreateWorkspaceWithBilling(ctx, "New Startup WS", 5, "BC", 0)
 	if err != nil {
 		t.Fatalf("CreateWorkspaceWithBilling failed: %v", err)
 	}
@@ -2311,7 +2311,7 @@ func TestAuth_BillingAndPayment(t *testing.T) {
 	}
 
 	// 4. Validation errors
-	_, err = authSvc.CreateWorkspaceWithBilling(ctx, "", 5, "BC")
+	_, err = authSvc.CreateWorkspaceWithBilling(ctx, "", 5, "BC", 0)
 	if !errors.Is(err, domain.ErrInvalidInput) {
 		t.Errorf("expected ErrInvalidInput for empty name")
 	}
@@ -2322,7 +2322,7 @@ func TestAuth_BillingAndPayment(t *testing.T) {
 
 	// 5. Unauthenticated errors
 	unauthSvc := service.NewAuth(mockClient, keyMgr, wsRepo, nil, nil, nil, nil, &mockSessionStore{})
-	_, err = unauthSvc.CreateWorkspaceWithBilling(ctx, "WS", 5, "BC")
+	_, err = unauthSvc.CreateWorkspaceWithBilling(ctx, "WS", 5, "BC", 0)
 	if !errors.Is(err, domain.ErrUnauthorized) {
 		t.Errorf("expected ErrUnauthorized")
 	}

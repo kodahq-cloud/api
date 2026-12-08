@@ -101,7 +101,7 @@ type Auth interface {
 	PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
 	GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
 	CreateWorkspace(ctx context.Context, name string, seats ...int) (*domain.Workspace, error)
-	CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string) (*domain.CreateWorkspaceWithBillingResult, error)
+	CreateWorkspaceWithBilling(ctx context.Context, name string, seats int, paymentMethod string, price float64) (*domain.CreateWorkspaceWithBillingResult, error)
 	GetPaymentMethods(ctx context.Context, amount int64) (*domain.PaymentMethodResponse, error)
 	CreatePaymentTransaction(ctx context.Context, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error)
 	CheckPaymentStatus(ctx context.Context, invoiceID string) (*domain.PaymentStatusResponse, error)

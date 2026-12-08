@@ -135,6 +135,10 @@ describe('Workspace Component', () => {
     const openCreateBtn = screen.getByRole('button', { name: /create new workspace/i });
     fireEvent.click(openCreateBtn);
 
+    await waitFor(() => {
+      expect(screen.getByText('Pro')).toBeInTheDocument();
+    });
+
     const input = screen.getByPlaceholderText(/e\.g\., Acme Innovations/i);
     fireEvent.change(input, { target: { value: 'Gamma Workspace' } });
 
@@ -142,7 +146,7 @@ describe('Workspace Component', () => {
     fireEvent.click(payBtn);
 
     await waitFor(() => {
-      expect(CreateWorkspaceWithBilling).toHaveBeenCalledWith('Gamma Workspace', 5, 'BC');
+      expect(CreateWorkspaceWithBilling).toHaveBeenCalledWith('Gamma Workspace', 5, 'BC', 150000);
     });
   });
 

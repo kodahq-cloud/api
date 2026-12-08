@@ -378,7 +378,7 @@ describe('WorkspaceView Component', () => {
     fireEvent.click(payBtn);
 
     await waitFor(() => {
-      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'subscription', 3, 0, 'BC');
+      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'subscription', 3, 25000, 'BC');
       expect(CreatePaymentTransaction).toHaveBeenCalledWith('inv-sub-1', 'BC');
       expect(BrowserOpenURL).toHaveBeenCalledWith('https://payment.duitku.com/123');
     });
@@ -465,7 +465,7 @@ describe('WorkspaceView Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pay & Renew Subscription/i }));
 
     await waitFor(() => {
-      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'renewal', 5, 0, 'BC');
+      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'renewal', 5, 25000, 'BC');
       expect(CreatePaymentTransaction).toHaveBeenCalledWith('inv-sub-1', 'BC');
       expect(BrowserOpenURL).toHaveBeenCalledWith('https://payment.duitku.com/123');
     });

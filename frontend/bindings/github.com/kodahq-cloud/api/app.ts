@@ -94,8 +94,8 @@ export function CreateWorkspace(name: string): $CancellablePromise<domain$0.Work
 /**
  * CreateWorkspaceWithBilling creates a workspace, generates a subscription invoice, and initiates payment with Duitku
  */
-export function CreateWorkspaceWithBilling(name: string, seats: number, paymentMethod: string): $CancellablePromise<domain$0.CreateWorkspaceWithBillingResult | null> {
-    return $Call.ByID(3050576285, name, seats, paymentMethod);
+export function CreateWorkspaceWithBilling(name: string, seats: number, paymentMethod: string, price: number): $CancellablePromise<domain$0.CreateWorkspaceWithBillingResult | null> {
+    return $Call.ByID(3050576285, name, seats, paymentMethod, price);
 }
 
 /**

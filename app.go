@@ -295,8 +295,8 @@ func (a *App) GetPlans() ([]*domain.PlanPricing, error) {
 }
 
 // CreateWorkspaceWithBilling creates a workspace, generates a subscription invoice, and initiates payment with Duitku
-func (a *App) CreateWorkspaceWithBilling(name string, seats int, paymentMethod string) (*domain.CreateWorkspaceWithBillingResult, error) {
-	return a.AuthHandler.CreateWorkspaceWithBilling(a.ctx, name, seats, paymentMethod)
+func (a *App) CreateWorkspaceWithBilling(name string, seats int, paymentMethod string, price float64) (*domain.CreateWorkspaceWithBillingResult, error) {
+	return a.AuthHandler.CreateWorkspaceWithBilling(a.ctx, name, seats, paymentMethod, price)
 }
 
 // GetPaymentMethods fetches active payment methods and fee structures from Duitku
