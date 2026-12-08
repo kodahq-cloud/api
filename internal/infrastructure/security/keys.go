@@ -111,6 +111,52 @@ func getEmailKeyFilePaths(userEmail string) (pubPath, privPath string, err error
 	return filepath.Join(dir, emailHex+"_pub.pem"), filepath.Join(dir, emailHex+"_priv.pem"), nil
 }
 
+func loadOrCreateLocalKeystoreKey() (string, error) {
+	dir, err := getKeyDir()
+	if err != nil {
+		return "", err
+	}
+	keyPath := filepath.Join(dir, ".keystore_key")
+	if raw, err := os.ReadFile(keyPath); err == nil {
+		if trimmed := strings.TrimSpace(string(raw)); trimmed != "" {
+			return trimmed, nil
+		}
+	}
+	keyBytes, err := GenerateRandomKey(32)
+	if err != nil {
+		return "", err
+	}
+	encoded := base64.StdEncoding.EncodeToString(keyBytes)
+	if err := os.WriteFile(keyPath, []byte(encoded), 0600); err != nil {
+		return "", err
+	}
+	return encoded, nil
+}
+
+func sealFallbackPrivateKey(privateKeyPEM string) (string, error) {
+	sealingKey, err := loadOrCreateLocalKeystoreKey()
+	if err != nil {
+		return "", err
+	}
+	return EncryptAES(privateKeyPEM, sealingKey)
+}
+
+func unsealFallbackPrivateKey(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.HasPrefix(trimmed, "-----BEGIN ") {
+		return raw
+	}
+	sealingKey, err := loadOrCreateLocalKeystoreKey()
+	if err != nil {
+		return ""
+	}
+	dec, err := DecryptAES(trimmed, sealingKey)
+	if err != nil {
+		return ""
+	}
+	return dec
+}
+
 func (k *keyManager) SaveKeyPair(userEmail, publicKeyPEM, privateKeyPEM string) error {
 	userEmail = strings.TrimSpace(strings.ToLower(userEmail))
 	if userEmail == "" {
@@ -133,7 +179,7 @@ func (k *keyManager) SaveKeyPair(userEmail, publicKeyPEM, privateKeyPEM string) 
 		}
 	}
 
-	// Only write plaintext private key to disk as a fallback when OS Keychain fails.
+	// Only write encrypted private key to disk as a fallback when OS Keychain fails.
 	pubFile, privFile, errPaths := getEmailKeyFilePaths(userEmail)
 	if errPaths == nil {
 		if publicKeyPEM != "" && !pubKeyringSuccess {
@@ -142,8 +188,14 @@ func (k *keyManager) SaveKeyPair(userEmail, publicKeyPEM, privateKeyPEM string) 
 		if privateKeyPEM != "" {
 			if privKeyringSuccess {
 				_ = os.Remove(privFile)
-			} else if err := os.WriteFile(privFile, []byte(privateKeyPEM), 0600); err != nil {
-				return fmt.Errorf("failed to save private key to both Keychain and fallback file: %w", err)
+			} else {
+				sealedPriv, sealErr := sealFallbackPrivateKey(privateKeyPEM)
+				if sealErr != nil {
+					return fmt.Errorf("failed to encrypt fallback private key: %w", sealErr)
+				}
+				if err := os.WriteFile(privFile, []byte(sealedPriv), 0600); err != nil {
+					return fmt.Errorf("failed to save private key to both Keychain and fallback file: %w", err)
+				}
 			}
 		}
 	} else if !privKeyringSuccess {
@@ -168,7 +220,7 @@ func (k *keyManager) GetKeyPair(userEmail string) (string, string, error) {
 		pubFile, privFile, errPaths := getEmailKeyFilePaths(userEmail)
 		if errPaths == nil {
 			if b, err := os.ReadFile(privFile); err == nil && len(b) > 0 {
-				privKey = string(b)
+				privKey = unsealFallbackPrivateKey(string(b))
 			}
 			if b, err := os.ReadFile(pubFile); err == nil && len(b) > 0 {
 				pubKey = string(b)
@@ -223,7 +275,9 @@ func (k *keyManager) GetAllPrivateKeys() ([]string, error) {
 		if !entry.IsDir() && strings.HasSuffix(entry.Name(), "_priv.pem") {
 			content, err := os.ReadFile(filepath.Join(dir, entry.Name()))
 			if err == nil && len(content) > 0 {
-				keys = append(keys, string(content))
+				if unsealed := unsealFallbackPrivateKey(string(content)); unsealed != "" {
+					keys = append(keys, unsealed)
+				}
 			}
 		}
 	}
@@ -347,7 +401,16 @@ func decryptGCMWithKey(data, key []byte) (string, error) {
 	return string(plaintext), nil
 }
 
-func getAESKey(key string) []byte {
+const aesV2Prefix = "v2:"
+
+// deriveAESKeyV2 derives a full 256-bit key without truncating long keys or zero-padding short keys.
+func deriveAESKeyV2(key string) []byte {
+	sum := sha256.Sum256([]byte(key))
+	return sum[:]
+}
+
+// getAESKeyLegacy preserves the historical slice/zero-pad key derivation for decrypting pre-v2 ciphertexts.
+func getAESKeyLegacy(key string) []byte {
 	k := []byte(key)
 	if len(k) >= 32 {
 		return k[:32]
@@ -357,9 +420,9 @@ func getAESKey(key string) []byte {
 	return padded
 }
 
-// EncryptAES encrypts plaintext using AES-256-GCM and returns a base64 encoded string.
+// EncryptAES encrypts plaintext using AES-256-GCM and returns a versioned base64 encoded string.
 func EncryptAES(plaintext string, key string) (string, error) {
-	block, err := aes.NewCipher(getAESKey(key))
+	block, err := aes.NewCipher(deriveAESKeyV2(key))
 	if err != nil {
 		return "", fmt.Errorf("failed to create aes cipher: %w", err)
 	}
@@ -375,38 +438,26 @@ func EncryptAES(plaintext string, key string) (string, error) {
 	}
 
 	ciphertext := gcm.Seal(nonce, nonce, []byte(plaintext), nil)
-	return base64.StdEncoding.EncodeToString(ciphertext), nil
+	return aesV2Prefix + base64.StdEncoding.EncodeToString(ciphertext), nil
 }
 
 // DecryptAES decrypts a base64 encoded AES-256-GCM ciphertext string.
 func DecryptAES(encryptedText string, key string) (string, error) {
-	data, err := base64.StdEncoding.DecodeString(encryptedText)
+	var derivedKey []byte
+	encoded := encryptedText
+	if strings.HasPrefix(encryptedText, aesV2Prefix) {
+		encoded = strings.TrimPrefix(encryptedText, aesV2Prefix)
+		derivedKey = deriveAESKeyV2(key)
+	} else {
+		derivedKey = getAESKeyLegacy(key)
+	}
+
+	data, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
 		return "", fmt.Errorf("failed to decode base64 ciphertext: %w", err)
 	}
 
-	block, err := aes.NewCipher(getAESKey(key))
-	if err != nil {
-		return "", fmt.Errorf("failed to create aes cipher: %w", err)
-	}
-
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", fmt.Errorf("failed to create gcm: %w", err)
-	}
-
-	nonceSize := gcm.NonceSize()
-	if len(data) < nonceSize {
-		return "", errors.New("ciphertext too short")
-	}
-
-	nonce, ciphertext := data[:nonceSize], data[nonceSize:]
-	plaintext, err := gcm.Open(nil, nonce, ciphertext, nil)
-	if err != nil {
-		return "", fmt.Errorf("failed to decrypt ciphertext: %w", err)
-	}
-
-	return string(plaintext), nil
+	return decryptGCMWithKey(data, derivedKey)
 }
 
 // GenerateRSAKeyPair generates a 2048-bit RSA key pair in PEM format.

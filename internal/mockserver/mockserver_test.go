@@ -189,6 +189,24 @@ func TestHandler(t *testing.T) {
 		}
 	})
 
+	t.Run("allows CORS only for loopback and wails origins", func(t *testing.T) {
+		wLocal := httptest.NewRecorder()
+		reqLocal := httptest.NewRequest(http.MethodOptions, "/login", nil)
+		reqLocal.Header.Set("Origin", "http://localhost:5173")
+		h.ServeHTTP(wLocal, reqLocal)
+		if got := wLocal.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:5173" {
+			t.Fatalf("expected loopback origin to be allowed, got %q", got)
+		}
+
+		wEvil := httptest.NewRecorder()
+		reqEvil := httptest.NewRequest(http.MethodGet, "/login", nil)
+		reqEvil.Header.Set("Origin", "https://evil.example")
+		h.ServeHTTP(wEvil, reqEvil)
+		if got := wEvil.Header().Get("Access-Control-Allow-Origin"); got != "" {
+			t.Fatalf("expected external origin to be rejected from CORS, got %q", got)
+		}
+	})
+
 	t.Run("HEAD sends no body", func(t *testing.T) {
 		headReqs := []*domain.Request{mockReq(t, "Ping", "HEAD", "/ping", Response{Status: 200, Body: "pong"})}
 		w := httptest.NewRecorder()

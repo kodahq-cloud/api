@@ -543,14 +543,38 @@ func statusOf(r Response) int {
 // Loader returns the current requests of the mocked project.
 type Loader func() ([]*domain.Request, error)
 
+// isAllowedCORSOrigin permits only local loopback and Wails desktop origins so arbitrary
+// external web pages cannot read local mock responses via cross-origin requests.
+func isAllowedCORSOrigin(origin string) bool {
+	if origin == "" {
+		return false
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Hostname())
+	if scheme == "wails" && (host == "wails.localhost" || host == "") {
+		return true
+	}
+	if scheme != "http" && scheme != "https" {
+		return false
+	}
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
+}
+
 // NewHandler returns an HTTP handler that reloads requests on every call, so mock edits
 // apply without restarting the server.
 func NewHandler(load Loader) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD, QUERY")
-		w.Header().Set("Access-Control-Allow-Headers", "*")
-		w.Header().Set("Access-Control-Expose-Headers", "*")
+		if origin := r.Header.Get("Origin"); isAllowedCORSOrigin(origin) {
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD, QUERY")
+			w.Header().Set("Access-Control-Allow-Headers", "*")
+			w.Header().Set("Access-Control-Expose-Headers", "*")
+		}
 
 		reqs, err := load()
 		if err != nil {

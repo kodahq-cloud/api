@@ -106,15 +106,29 @@ func TestAESAndRSAHelpers(t *testing.T) {
 	key := "12345678901234567890123456789012"
 	plaintext := "Sensitive Project Name"
 
-	// 1. EncryptAES and DecryptAES
+	// 1. EncryptAES and DecryptAES (v2 prefix, full key entropy without 32-byte truncation)
 	enc, err := security.EncryptAES(plaintext, key)
 	if err != nil {
 		t.Fatalf("EncryptAES failed: %v", err)
+	}
+	if !strings.HasPrefix(enc, "v2:") {
+		t.Errorf("expected v2: prefix on EncryptAES output, got %q", enc)
 	}
 
 	dec, err := security.DecryptAES(enc, key)
 	if err != nil || dec != plaintext {
 		t.Errorf("DecryptAES failed: expected '%s', got '%s', err: %v", plaintext, dec, err)
+	}
+
+	// Keys sharing the first 32 bytes but differing after byte 32 must not cross-decrypt
+	longKey1 := strings.Repeat("a", 32) + "SUFFIX_ONE"
+	longKey2 := strings.Repeat("a", 32) + "SUFFIX_TWO"
+	encLong, err := security.EncryptAES(plaintext, longKey1)
+	if err != nil {
+		t.Fatalf("EncryptAES longKey1 failed: %v", err)
+	}
+	if _, err := security.DecryptAES(encLong, longKey2); err == nil {
+		t.Error("expected DecryptAES to fail when key differs after byte 32")
 	}
 
 	// DecryptAES invalid base64

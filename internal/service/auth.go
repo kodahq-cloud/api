@@ -1354,18 +1354,14 @@ func (s *auth) CreateWorkspace(ctx context.Context, name string, seats ...int) (
 		return nil, fmt.Errorf("failed to encrypt workspace name: %w", err)
 	}
 
-	// 3. Encrypt DEK with user's RSA Public Key
-	var encryptedDEK string
-	pubKeyPEM, _, _ := s.keyManager.GetKeyPair(user.Email)
-	if pubKeyPEM != "" {
-		encBytes, err := security.EncryptWithPublicKey([]byte(rawDEK), pubKeyPEM)
-		if err == nil {
-			encryptedDEK = encBytes
-		} else {
-			encryptedDEK = rawDEK
-		}
-	} else {
-		encryptedDEK = rawDEK
+	// 3. Encrypt DEK with user's RSA Public Key (fail closed; never store/send plaintext DEK)
+	pubKeyPEM, _, err := s.keyManager.GetKeyPair(user.Email)
+	if err != nil || strings.TrimSpace(pubKeyPEM) == "" {
+		return nil, errors.New("encryption keypair not available for user")
+	}
+	encryptedDEK, err := security.EncryptWithPublicKey([]byte(rawDEK), pubKeyPEM)
+	if err != nil || encryptedDEK == "" {
+		return nil, fmt.Errorf("failed to encrypt workspace DEK: %w", err)
 	}
 
 	id, err := uuid.NewV7()
@@ -4243,17 +4239,17 @@ func (s *auth) AcceptInvitation(ctx context.Context, invitationID string) (*doma
 		rawDEK = targetInv.DEKEncrypted
 	}
 
-	// 4. Re-encrypt DEK with user's RSA Public Key
+	// 4. Re-encrypt DEK with user's RSA Public Key (fail closed; never store/send plaintext DEK)
 	var reEncryptedDEK string
-	if pubKeyPEM != "" && rawDEK != "" {
-		encBytes, err := security.EncryptWithPublicKey([]byte(rawDEK), pubKeyPEM)
-		if err == nil && encBytes != "" {
-			reEncryptedDEK = encBytes
-		} else {
-			reEncryptedDEK = rawDEK
+	if rawDEK != "" {
+		if strings.TrimSpace(pubKeyPEM) == "" {
+			return nil, errors.New("encryption keypair not available for user")
 		}
-	} else {
-		reEncryptedDEK = rawDEK
+		encBytes, err := security.EncryptWithPublicKey([]byte(rawDEK), pubKeyPEM)
+		if err != nil || encBytes == "" {
+			return nil, fmt.Errorf("failed to encrypt workspace DEK: %w", err)
+		}
+		reEncryptedDEK = encBytes
 	}
 
 	// 5. Accept on server

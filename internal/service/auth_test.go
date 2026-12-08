@@ -537,6 +537,14 @@ func (m *mockAuthClient) Ping(ctx context.Context) bool {
 
 
 
+var testMockRSAPubKey, testMockRSAPrivKey = func() (string, string) {
+	pub, priv, err := security.GenerateRSAKeyPair()
+	if err != nil {
+		panic(err)
+	}
+	return pub, priv
+}()
+
 type mockKeyManager struct{}
 
 func (m *mockKeyManager) GenerateRSAKeyPair() (string, string, error) {
@@ -547,7 +555,7 @@ func (m *mockKeyManager) GetOrGenerateKeyPair(email string) (string, string, err
 }
 func (m *mockKeyManager) SaveKeyPair(email, pubKey, privKey string) error { return nil }
 func (m *mockKeyManager) GetKeyPair(email string) (string, string, error) {
-	return "mock-pub-key", "mock-priv-key", nil
+	return testMockRSAPubKey, testMockRSAPrivKey, nil
 }
 func (m *mockKeyManager) DeleteKeyPair(email string) error { return nil }
 func (m *mockKeyManager) ExtractPublicKeyFromPrivateKey(privKey string) (string, error) {
@@ -1598,7 +1606,7 @@ func TestAuth_GetLocalKeyPair_Success(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected GetLocalKeyPair to succeed: %v", err)
 	}
-	if pub != "mock-pub-key" || priv != "mock-priv-key" {
+	if pub != testMockRSAPubKey || priv != testMockRSAPrivKey {
 		t.Errorf("unexpected keys: %s, %s", pub, priv)
 	}
 }
