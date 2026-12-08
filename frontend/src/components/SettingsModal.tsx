@@ -16,8 +16,9 @@ import { UpdateModal } from './UpdateModal';
 import logoImg from '../assets/images/logo.png';
 import { APP_VERSION } from '../constants/headers';
 import { useUserStore } from '../stores/userStore';
+import { CertificatesSettingsTab } from './CertificatesSettingsTab';
 
-export type SettingsTabType = 'appearance' | 'sessions' | 'users' | 'about';
+export type SettingsTabType = 'appearance' | 'certificates' | 'sessions' | 'users' | 'about';
 
 export const TIMEZONE_OPTIONS = [
   { value: 'UTC', label: 'UTC (Coordinated Universal Time)' },
@@ -469,6 +470,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div>
                 <div className="font-medium leading-tight">{t('settings.appearance', 'Appearance')}</div>
                 <div className="text-[10px] opacity-70">{t('settings.appearanceDesc', 'Theme, Display & Language')}</div>
+              </div>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('certificates')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-xs text-xs transition-all cursor-pointer text-left ${
+                activeTab === 'certificates'
+                  ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[19px]">verified_user</span>
+              <div>
+                <div className="font-medium leading-tight">SSL & Certificates</div>
+                <div className="text-[10px] opacity-70">mTLS, Custom CA & Verify</div>
               </div>
             </button>
 
@@ -1328,6 +1344,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
             )}
+
+            {/* TAB: CERTIFICATES */}
+            {activeTab === 'certificates' && <CertificatesSettingsTab />}
 
             {/* TAB: ABOUT */}
             {activeTab === 'about' && (

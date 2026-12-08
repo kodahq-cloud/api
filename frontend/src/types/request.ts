@@ -2,11 +2,21 @@ import { LocalWorkspace, LocalProject } from './workspace';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'QUERY' | 'DELETE' | 'HEAD' | 'OPTIONS';
 
-export type RequestProtocol = 'rest' | 'graphql' | 'grpc' | 'websocket' | 'sse';
+export type RequestProtocol = 'rest' | 'graphql' | 'grpc' | 'websocket' | 'sse' | 'socketio' | 'mqtt';
 
 export type RailTabType = 'request' | 'history' | 'activity' | 'import';
 
-export type AuthType = 'none' | 'bearer' | 'basic' | 'apikey' | 'oauth2';
+export type AuthType =
+  | 'none'
+  | 'bearer'
+  | 'basic'
+  | 'apikey'
+  | 'oauth2'
+  | 'awsv4'
+  | 'digest'
+  | 'ntlm'
+  | 'hawk'
+  | 'oauth1';
 
 export type BodyType = 'none' | 'json' | 'xml' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'graphql' | 'binary';
 
@@ -56,6 +66,39 @@ export interface AuthConfig {
     password: string;
   };
   oauth2?: OAuth2Config;
+  awsv4?: {
+    accessKeyId: string;
+    secretAccessKey: string;
+    region: string;
+    service: string;
+    sessionToken?: string;
+  };
+  digest?: {
+    username: string;
+    password: string;
+  };
+  ntlm?: {
+    username: string;
+    password: string;
+    domain?: string;
+    workstation?: string;
+  };
+  hawk?: {
+    authId: string;
+    authKey: string;
+    algorithm?: 'sha256' | 'sha1';
+    ext?: string;
+    app?: string;
+    dlg?: string;
+  };
+  oauth1?: {
+    consumerKey: string;
+    consumerSecret: string;
+    token?: string;
+    tokenSecret?: string;
+    signatureMethod?: 'HMAC-SHA1' | 'HMAC-SHA256' | 'PLAINTEXT';
+    realm?: string;
+  };
 }
 
 export interface BodyConfig {

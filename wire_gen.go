@@ -42,6 +42,6 @@ func InitializeApp(cfg *config.Config) (*App, error) {
 	}
 	updateSvc := service.NewUpdateService(cfg, releaseClient)
 	updateHandler := wails.NewUpdateHandler(updateSvc)
-	app := NewApp(cfg, authHandler, updateHandler)
+	app := NewApp(cfg, authHandler, updateHandler, db)
 	return app, nil
 }

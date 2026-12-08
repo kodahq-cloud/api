@@ -17,6 +17,7 @@ export type {
     GrpcReflectRequest,
     GrpcReflectResponse,
     GrpcServiceInfo,
+    HttpAuthConfig,
     HttpRequestPayload,
     HttpResponsePayload,
     Invoice,

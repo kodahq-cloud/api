@@ -1,5 +1,17 @@
 package domain
 
+import "github.com/kodahq-cloud/api/internal/authscheme"
+
+// HttpAuthConfig configures backend-executed authentication schemes (AWS SigV4, Digest, NTLM, Hawk, OAuth 1.0).
+type HttpAuthConfig struct {
+	Type   string                     `json:"type"`
+	AWSV4  *authscheme.AWSSigV4Config `json:"awsv4,omitempty"`
+	Digest *authscheme.DigestConfig   `json:"digest,omitempty"`
+	NTLM   *authscheme.NTLMConfig     `json:"ntlm,omitempty"`
+	Hawk   *authscheme.HawkConfig     `json:"hawk,omitempty"`
+	OAuth1 *authscheme.OAuth1Config   `json:"oauth1,omitempty"`
+}
+
 // HttpRequestPayload represents the incoming HTTP request configuration from the UI
 type HttpRequestPayload struct {
 	RequestID       string            `json:"request_id,omitempty"`
@@ -9,10 +21,15 @@ type HttpRequestPayload struct {
 	Headers         map[string]string `json:"headers"`
 	Body            string            `json:"body"`
 	IsBase64Body    bool              `json:"is_base64_body,omitempty"`
-	TimeoutMs       int               `json:"timeout_ms,omitempty"`
-	VerifySSL       *bool             `json:"verify_ssl,omitempty"`
-	FollowRedirects *bool             `json:"follow_redirects,omitempty"`
-	ProxyURL        string            `json:"proxy_url,omitempty"`
+	TimeoutMs            int               `json:"timeout_ms,omitempty"`
+	VerifySSL            *bool             `json:"verify_ssl,omitempty"`
+	CACertPEM            string            `json:"ca_cert_pem,omitempty"`
+	ClientCertPEM        string            `json:"client_cert_pem,omitempty"`
+	ClientKeyPEM         string            `json:"client_key_pem,omitempty"`
+	ClientCertPassphrase string            `json:"client_cert_passphrase,omitempty"`
+	FollowRedirects      *bool             `json:"follow_redirects,omitempty"`
+	ProxyURL             string            `json:"proxy_url,omitempty"`
+	Auth                 *HttpAuthConfig   `json:"auth,omitempty"`
 }
 
 // HttpResponsePayload represents the executed HTTP response returned to the UI

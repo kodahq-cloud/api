@@ -6,6 +6,7 @@ import {
   downloadJsonFile,
 } from '../../utils/postman';
 import { exportToOpenApi, toOpenApiYaml, downloadTextFile } from '../../utils/openapi';
+import { exportToGitYaml } from '../../utils/bruno';
 import {
   sanitizeEnvironmentsForExport,
   sanitizeRequestsForExport,
@@ -18,6 +19,7 @@ export type ExportFormat =
   | 'postman-env'
   | 'openapi-json'
   | 'openapi-yaml'
+  | 'git-yaml'
   | 'koda'
   | 'curl-sh';
 
@@ -37,6 +39,7 @@ const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
   'postman-env': '.postman_environment.json',
   'openapi-json': '.openapi.json',
   'openapi-yaml': '.openapi.yaml',
+  'git-yaml': '.koda.yaml',
   koda: '.koda.json',
   'curl-sh': '.sh',
 };
@@ -172,8 +175,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
   }, [customSelection, folders, filteredRequests]);
 
   const isOpenApi = format === 'openapi-json' || format === 'openapi-yaml';
-  const isHttpOnlyFormat = isOpenApi || format === 'curl-sh';
-  const isJsonFormat = format !== 'openapi-yaml' && format !== 'curl-sh';
+  const isHttpOnlyFormat = isOpenApi || format === 'curl-sh' || format === 'git-yaml';
+  const isJsonFormat = format !== 'openapi-yaml' && format !== 'curl-sh' && format !== 'git-yaml';
 
   const httpCompatibleCount = useMemo(() => {
     return filteredRequests.filter(
@@ -256,6 +259,14 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
         filename: resolvedFilename,
         content: toOpenApiYaml(spec),
         mimeType: 'text/yaml',
+      };
+    }
+
+    if (format === 'git-yaml') {
+      return {
+        filename: resolvedFilename,
+        content: exportToGitYaml(safeProjectName, filteredFolders, exportRequests),
+        mimeType: 'application/yaml',
       };
     }
 
@@ -474,6 +485,14 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
       desc: t(
         'export.formatOpenApiYamlDesc',
         'OpenAPI 3.0.3 specification (.openapi.yaml) for docs and gateways.'
+      ),
+    },
+    {
+      id: 'git-yaml',
+      label: t('export.formatGitYaml', 'Git-Friendly YAML'),
+      desc: t(
+        'export.formatGitYamlDesc',
+        'Clean, diff-friendly YAML (.koda.yaml) compatible with Git & Bruno workflows.'
       ),
     },
     {

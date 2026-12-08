@@ -11,6 +11,8 @@ import { stripJsonComments } from '../utils/jsonComments';
 import { generateUUID } from '../utils/uuid';
 import { parseSetCookieHeader, formatMatchedCookiesHeader, getProjectCookiesStorageKey } from '../utils/cookies';
 import { runTestScript, runPreRequestScript, TestExecutionOutput, ScriptRuntimeOptions } from '../utils/testRunner';
+import { resolveTlsPayloadForUrl } from '../utils/tlsSettings';
+import { buildBackendAuthPayload } from '../utils/authPayload';
 import {
   ExecuteHttpRequest,
   SaveRequestHistory,
@@ -445,12 +447,16 @@ export function useRequestExecution({
       const effectiveMethod = rawMethod === 'GRAPHQL' ? 'POST' : currentRequest.method;
 
       // Execute via Wails ExecuteHttpRequest
+      const tlsFields = resolveTlsPayloadForUrl(finalUrl);
+      const backendAuth = buildBackendAuthPayload(auth, substituteVariables);
       const callPayload: any = {
         method: effectiveMethod,
         url: finalUrl,
         headers: reqHeaders,
         body: reqBody,
         project_id: activeProjectId,
+        ...tlsFields,
+        ...(backendAuth ? { auth: backendAuth } : {}),
       };
       if (isBase64Body) {
         callPayload.is_base64_body = true;

@@ -17,6 +17,11 @@ const AUTH_TYPES: { type: AuthType; label: string; description: string }[] = [
   { type: 'basic', label: 'Basic Auth', description: 'Send base64-encoded username and password in the Authorization header.' },
   { type: 'apikey', label: 'API Key', description: 'Send a custom key/value in the request Headers or Query Params.' },
   { type: 'oauth2', label: 'OAuth 2.0', description: 'Authenticate using OAuth 2.0 Token flows.' },
+  { type: 'awsv4', label: 'AWS Signature', description: 'Sign requests with AWS Signature Version 4 (HMAC-SHA256).' },
+  { type: 'digest', label: 'Digest Auth', description: 'HTTP Digest challenge-response authentication (MD5 / SHA-256).' },
+  { type: 'ntlm', label: 'NTLM', description: 'Windows NTLMv2 challenge-response authentication.' },
+  { type: 'hawk', label: 'Hawk Auth', description: 'Hawk HTTP MAC authentication scheme.' },
+  { type: 'oauth1', label: 'OAuth 1.0', description: 'Sign requests using OAuth 1.0a consumer & token secrets.' },
 ];
 
 const GRANT_TYPES: { type: OAuth2GrantType; label: string; desc: string }[] = [
@@ -647,6 +652,368 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                   onChange={(e) => handleOAuth2Change('headerPrefix', e.target.value)}
                   placeholder="Bearer"
                   className="px-2 py-0.5 bg-surface-container-lowest border border-outline-variant rounded text-[11px] text-on-surface font-mono"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* AWS Signature v4 */}
+        {currentType === 'awsv4' && (
+          <div className="space-y-3 max-w-md">
+            <div>
+              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                Access Key ID
+              </label>
+              <VariableHighlightInput
+                value={auth.awsv4?.accessKeyId || ''}
+                onChange={(v) =>
+                  onChange({ ...auth, awsv4: { accessKeyId: v, secretAccessKey: auth.awsv4?.secretAccessKey || '', region: auth.awsv4?.region || 'us-east-1', service: auth.awsv4?.service || 'execute-api', sessionToken: auth.awsv4?.sessionToken || '' } })
+                }
+                activeEnvironment={activeEnvironment}
+                onHoverVar={onHoverVar}
+                placeholder="AKIA..."
+                className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                Secret Access Key
+              </label>
+              <VariableHighlightInput
+                value={auth.awsv4?.secretAccessKey || ''}
+                onChange={(v) =>
+                  onChange({ ...auth, awsv4: { accessKeyId: auth.awsv4?.accessKeyId || '', secretAccessKey: v, region: auth.awsv4?.region || 'us-east-1', service: auth.awsv4?.service || 'execute-api', sessionToken: auth.awsv4?.sessionToken || '' } })
+                }
+                activeEnvironment={activeEnvironment}
+                onHoverVar={onHoverVar}
+                placeholder="{{AWS_SECRET_ACCESS_KEY}}"
+                className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  AWS Region
+                </label>
+                <VariableHighlightInput
+                  value={auth.awsv4?.region ?? 'us-east-1'}
+                  onChange={(v) =>
+                    onChange({ ...auth, awsv4: { accessKeyId: auth.awsv4?.accessKeyId || '', secretAccessKey: auth.awsv4?.secretAccessKey || '', region: v, service: auth.awsv4?.service || 'execute-api', sessionToken: auth.awsv4?.sessionToken || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="us-east-1"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Service Name
+                </label>
+                <VariableHighlightInput
+                  value={auth.awsv4?.service ?? 'execute-api'}
+                  onChange={(v) =>
+                    onChange({ ...auth, awsv4: { accessKeyId: auth.awsv4?.accessKeyId || '', secretAccessKey: auth.awsv4?.secretAccessKey || '', region: auth.awsv4?.region || 'us-east-1', service: v, sessionToken: auth.awsv4?.sessionToken || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="execute-api / s3"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                Session Token (optional)
+              </label>
+              <VariableHighlightInput
+                value={auth.awsv4?.sessionToken || ''}
+                onChange={(v) =>
+                  onChange({ ...auth, awsv4: { accessKeyId: auth.awsv4?.accessKeyId || '', secretAccessKey: auth.awsv4?.secretAccessKey || '', region: auth.awsv4?.region || 'us-east-1', service: auth.awsv4?.service || 'execute-api', sessionToken: v } })
+                }
+                activeEnvironment={activeEnvironment}
+                onHoverVar={onHoverVar}
+                placeholder="Optional STS session token"
+                className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Digest Auth */}
+        {currentType === 'digest' && (
+          <div className="space-y-3 max-w-md">
+            <div>
+              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                Username
+              </label>
+              <VariableHighlightInput
+                value={auth.digest?.username ?? auth.username ?? ''}
+                onChange={(v) =>
+                  onChange({ ...auth, digest: { username: v, password: auth.digest?.password ?? auth.password ?? '' } })
+                }
+                activeEnvironment={activeEnvironment}
+                onHoverVar={onHoverVar}
+                placeholder="Digest username"
+                className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                Password
+              </label>
+              <VariableHighlightInput
+                value={auth.digest?.password ?? auth.password ?? ''}
+                onChange={(v) =>
+                  onChange({ ...auth, digest: { username: auth.digest?.username ?? auth.username ?? '', password: v } })
+                }
+                activeEnvironment={activeEnvironment}
+                onHoverVar={onHoverVar}
+                placeholder="Digest password"
+                className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* NTLM Auth */}
+        {currentType === 'ntlm' && (
+          <div className="space-y-3 max-w-md">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Username
+                </label>
+                <VariableHighlightInput
+                  value={auth.ntlm?.username ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, ntlm: { username: v, password: auth.ntlm?.password || '', domain: auth.ntlm?.domain || '', workstation: auth.ntlm?.workstation || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="alice"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Password
+                </label>
+                <VariableHighlightInput
+                  value={auth.ntlm?.password ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, ntlm: { username: auth.ntlm?.username || '', password: v, domain: auth.ntlm?.domain || '', workstation: auth.ntlm?.workstation || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="Password"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Domain (optional)
+                </label>
+                <VariableHighlightInput
+                  value={auth.ntlm?.domain ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, ntlm: { username: auth.ntlm?.username || '', password: auth.ntlm?.password || '', domain: v, workstation: auth.ntlm?.workstation || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="CORP"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Workstation (optional)
+                </label>
+                <VariableHighlightInput
+                  value={auth.ntlm?.workstation ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, ntlm: { username: auth.ntlm?.username || '', password: auth.ntlm?.password || '', domain: auth.ntlm?.domain || '', workstation: v } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="WORKSTATION-01"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Hawk Auth */}
+        {currentType === 'hawk' && (
+          <div className="space-y-3 max-w-md">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Hawk Auth ID
+                </label>
+                <VariableHighlightInput
+                  value={auth.hawk?.authId ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, hawk: { authId: v, authKey: auth.hawk?.authKey || '', algorithm: auth.hawk?.algorithm || 'sha256', ext: auth.hawk?.ext || '', app: auth.hawk?.app || '', dlg: auth.hawk?.dlg || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="dh37fgj492je"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Hawk Auth Key
+                </label>
+                <VariableHighlightInput
+                  value={auth.hawk?.authKey ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, hawk: { authId: auth.hawk?.authId || '', authKey: v, algorithm: auth.hawk?.algorithm || 'sha256', ext: auth.hawk?.ext || '', app: auth.hawk?.app || '', dlg: auth.hawk?.dlg || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="Secret key"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Algorithm
+                </label>
+                <select
+                  value={auth.hawk?.algorithm || 'sha256'}
+                  onChange={(e) =>
+                    onChange({ ...auth, hawk: { authId: auth.hawk?.authId || '', authKey: auth.hawk?.authKey || '', algorithm: e.target.value as 'sha256' | 'sha1', ext: auth.hawk?.ext || '', app: auth.hawk?.app || '', dlg: auth.hawk?.dlg || '' } })
+                  }
+                  className="w-full py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface"
+                >
+                  <option value="sha256">sha256</option>
+                  <option value="sha1">sha1</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  ext (optional)
+                </label>
+                <VariableHighlightInput
+                  value={auth.hawk?.ext ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, hawk: { authId: auth.hawk?.authId || '', authKey: auth.hawk?.authKey || '', algorithm: auth.hawk?.algorithm || 'sha256', ext: v, app: auth.hawk?.app || '', dlg: auth.hawk?.dlg || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="extra app data"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* OAuth 1.0 */}
+        {currentType === 'oauth1' && (
+          <div className="space-y-3 max-w-md">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Consumer Key
+                </label>
+                <VariableHighlightInput
+                  value={auth.oauth1?.consumerKey ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, oauth1: { consumerKey: v, consumerSecret: auth.oauth1?.consumerSecret || '', token: auth.oauth1?.token || '', tokenSecret: auth.oauth1?.tokenSecret || '', signatureMethod: auth.oauth1?.signatureMethod || 'HMAC-SHA1', realm: auth.oauth1?.realm || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="Consumer key"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Consumer Secret
+                </label>
+                <VariableHighlightInput
+                  value={auth.oauth1?.consumerSecret ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, oauth1: { consumerKey: auth.oauth1?.consumerKey || '', consumerSecret: v, token: auth.oauth1?.token || '', tokenSecret: auth.oauth1?.tokenSecret || '', signatureMethod: auth.oauth1?.signatureMethod || 'HMAC-SHA1', realm: auth.oauth1?.realm || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="Consumer secret"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Access Token (optional)
+                </label>
+                <VariableHighlightInput
+                  value={auth.oauth1?.token ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, oauth1: { consumerKey: auth.oauth1?.consumerKey || '', consumerSecret: auth.oauth1?.consumerSecret || '', token: v, tokenSecret: auth.oauth1?.tokenSecret || '', signatureMethod: auth.oauth1?.signatureMethod || 'HMAC-SHA1', realm: auth.oauth1?.realm || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="OAuth token"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Token Secret (optional)
+                </label>
+                <VariableHighlightInput
+                  value={auth.oauth1?.tokenSecret ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, oauth1: { consumerKey: auth.oauth1?.consumerKey || '', consumerSecret: auth.oauth1?.consumerSecret || '', token: auth.oauth1?.token || '', tokenSecret: v, signatureMethod: auth.oauth1?.signatureMethod || 'HMAC-SHA1', realm: auth.oauth1?.realm || '' } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="Token secret"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Signature Method
+                </label>
+                <select
+                  value={auth.oauth1?.signatureMethod || 'HMAC-SHA1'}
+                  onChange={(e) =>
+                    onChange({ ...auth, oauth1: { consumerKey: auth.oauth1?.consumerKey || '', consumerSecret: auth.oauth1?.consumerSecret || '', token: auth.oauth1?.token || '', tokenSecret: auth.oauth1?.tokenSecret || '', signatureMethod: e.target.value as 'HMAC-SHA1' | 'HMAC-SHA256' | 'PLAINTEXT', realm: auth.oauth1?.realm || '' } })
+                  }
+                  className="w-full py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface"
+                >
+                  <option value="HMAC-SHA1">HMAC-SHA1</option>
+                  <option value="HMAC-SHA256">HMAC-SHA256</option>
+                  <option value="PLAINTEXT">PLAINTEXT</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                  Realm (optional)
+                </label>
+                <VariableHighlightInput
+                  value={auth.oauth1?.realm ?? ''}
+                  onChange={(v) =>
+                    onChange({ ...auth, oauth1: { consumerKey: auth.oauth1?.consumerKey || '', consumerSecret: auth.oauth1?.consumerSecret || '', token: auth.oauth1?.token || '', tokenSecret: auth.oauth1?.tokenSecret || '', signatureMethod: auth.oauth1?.signatureMethod || 'HMAC-SHA1', realm: v } })
+                  }
+                  activeEnvironment={activeEnvironment}
+                  onHoverVar={onHoverVar}
+                  placeholder="Realm"
+                  className="py-1.5 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-xs"
                 />
               </div>
             </div>

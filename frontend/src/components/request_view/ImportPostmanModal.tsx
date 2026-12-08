@@ -53,7 +53,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
   const [isFolderPickerOpen, setIsFolderPickerOpen] = useState<boolean>(false);
 
   const [preview, setPreview] = useState<{
-    format: 'postman' | 'koda' | 'openapi';
+    format: 'postman' | 'koda' | 'openapi' | 'har' | 'insomnia' | 'bruno' | 'yaml';
     collectionName: string;
     folders: ApiFolder[];
     requests: ApiRequestItem[];
@@ -287,7 +287,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
-              accept=".json,.koda.json,.yaml,.yml,application/json,application/x-yaml,text/yaml"
+              accept=".json,.koda.json,.yaml,.yml,.har,.bru,application/json,application/x-yaml,text/yaml"
               className="hidden"
             />
             <span className="material-symbols-outlined text-[36px] text-primary/80 mb-1.5">

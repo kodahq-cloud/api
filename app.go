@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/base64"
 	"fmt"
 	"io"
@@ -16,12 +15,18 @@ import (
 	"time"
 
 	"github.com/kodahq-cloud/api/internal/adapters/wails"
+	"github.com/kodahq-cloud/api/internal/authscheme"
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/grpcclient"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
+	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/mockserver"
+	"github.com/kodahq-cloud/api/internal/monitor"
+	"github.com/kodahq-cloud/api/internal/mqttclient"
 	"github.com/kodahq-cloud/api/internal/oauthclient"
+	"github.com/kodahq-cloud/api/internal/socketioclient"
 	"github.com/kodahq-cloud/api/internal/sseclient"
+	"github.com/kodahq-cloud/api/internal/tlsconfig"
 	"github.com/kodahq-cloud/api/internal/wsclient"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -43,10 +48,13 @@ type App struct {
 	grpcClient     *grpcclient.Client
 	sseManager     *sseclient.Manager
 	oauthManager   *oauthclient.Manager
+	monitorManager *monitor.Manager
+	sioManager     *socketioclient.Manager
+	mqttManager    *mqttclient.Manager
 }
 
 // NewApp creates a new App application struct
-func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *wails.UpdateHandler) *App {
+func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *wails.UpdateHandler, db database.DB) *App {
 	a := &App{
 		config:        cfg,
 		AuthHandler:   authHandler,
@@ -55,6 +63,9 @@ func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *w
 	a.wsManager = wsclient.NewManager(a.emitFrontendEvent)
 	a.grpcClient = grpcclient.NewClient(a.emitFrontendEvent)
 	a.sseManager = sseclient.NewManager(a.emitFrontendEvent)
+	a.monitorManager = monitor.NewManager(db, a.emitFrontendEvent)
+	a.sioManager = socketioclient.NewManager(a.emitFrontendEvent)
+	a.mqttManager = mqttclient.NewManager(a.emitFrontendEvent)
 	a.oauthManager = oauthclient.NewManager(func(rawURL string) error {
 		if a.wailsApp != nil && a.wailsApp.Browser != nil {
 			return a.wailsApp.Browser.OpenURL(rawURL)
@@ -528,6 +539,9 @@ func (a *App) SavePrivateKeyFile(defaultFilename, content string) (string, error
 // The context is valid for the lifetime of the application.
 func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	a.ctx = ctx
+	if a.monitorManager != nil {
+		a.monitorManager.StartScheduler(ctx)
+	}
 	go checkAndPromptMoveToApplications(a.wailsApp)
 	return nil
 }
@@ -577,17 +591,23 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 		methodUpper = "POST"
 	}
 
-	var bodyReader io.Reader
+	var rawBodyBytes []byte
 	if methodUpper != "GET" && methodUpper != "HEAD" && req.Body != "" {
 		if req.IsBase64Body {
 			if decoded, err := base64.StdEncoding.DecodeString(req.Body); err == nil {
-				bodyReader = bytes.NewReader(decoded)
+				rawBodyBytes = decoded
 			} else {
-				bodyReader = strings.NewReader(req.Body)
+				rawBodyBytes = []byte(req.Body)
 			}
 		} else {
-			bodyReader = strings.NewReader(req.Body)
+			rawBodyBytes = []byte(req.Body)
 		}
+	}
+	makeBodyReader := func() io.Reader {
+		if len(rawBodyBytes) == 0 {
+			return nil
+		}
+		return bytes.NewReader(rawBodyBytes)
 	}
 
 	timeout := 60 * time.Second
@@ -606,7 +626,7 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 		cancel()
 	}()
 
-	httpReq, err := http.NewRequestWithContext(ctx, methodUpper, req.URL, bodyReader)
+	httpReq, err := http.NewRequestWithContext(ctx, methodUpper, req.URL, makeBodyReader())
 	if err != nil {
 		return &domain.HttpResponsePayload{
 			Status:     0,
@@ -627,13 +647,58 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 		}
 	}
 
-	insecureSkipVerify := true
-	if req.VerifySSL != nil {
-		insecureSkipVerify = !*req.VerifySSL
+	if req.Auth != nil {
+		var signErr error
+		switch strings.ToLower(req.Auth.Type) {
+		case "awsv4":
+			if req.Auth.AWSV4 != nil {
+				signErr = authscheme.SignAWSSigV4(httpReq, rawBodyBytes, *req.Auth.AWSV4, time.Now())
+			}
+		case "oauth1":
+			if req.Auth.OAuth1 != nil {
+				signErr = authscheme.SignOAuth1(httpReq, rawBodyBytes, *req.Auth.OAuth1, time.Now(), "")
+			}
+		case "hawk":
+			if req.Auth.Hawk != nil {
+				signErr = authscheme.SignHawk(httpReq, rawBodyBytes, *req.Auth.Hawk, time.Now(), "")
+			}
+		case "ntlm":
+			if req.Auth.NTLM != nil {
+				httpReq.Header.Set("Authorization", authscheme.BuildNTLMNegotiateMessage(req.Auth.NTLM.Domain, req.Auth.NTLM.Workstation))
+			}
+		}
+		if signErr != nil {
+			return &domain.HttpResponsePayload{
+				Status:     0,
+				StatusText: "Auth Signing Error",
+				Headers:    map[string]string{},
+				Cookies:    map[string]string{},
+				Body:       signErr.Error(),
+			}, nil
+		}
+	}
+
+	tlsCfg, err := tlsconfig.Build(tlsconfig.Options{
+		VerifySSL:            req.VerifySSL,
+		CACertPEM:            req.CACertPEM,
+		ClientCertPEM:        req.ClientCertPEM,
+		ClientKeyPEM:         req.ClientKeyPEM,
+		ClientCertPassphrase: req.ClientCertPassphrase,
+	})
+	if err != nil {
+		return &domain.HttpResponsePayload{
+			Status:     0,
+			StatusText: "TLS Configuration Error",
+			TimeMs:     0,
+			SizeBytes:  0,
+			Headers:    map[string]string{},
+			Cookies:    map[string]string{},
+			Body:       err.Error(),
+		}, nil
 	}
 
 	tr := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: insecureSkipVerify},
+		TLSClientConfig: tlsCfg,
 	}
 	if strings.TrimSpace(req.ProxyURL) != "" {
 		if parsedProxy, err := url.Parse(strings.TrimSpace(req.ProxyURL)); err == nil {
@@ -653,6 +718,33 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 
 	startTime := time.Now()
 	resp, err := client.Do(httpReq)
+	if err == nil && resp.StatusCode == http.StatusUnauthorized && req.Auth != nil {
+		wwwAuth := resp.Header.Get("WWW-Authenticate")
+		authTypeLower := strings.ToLower(req.Auth.Type)
+		var retryAuthHeader string
+		if authTypeLower == "digest" && req.Auth.Digest != nil && strings.Contains(strings.ToLower(wwwAuth), "digest ") {
+			if h, derr := authscheme.BuildDigestAuthHeader(methodUpper, httpReq.URL.RequestURI(), wwwAuth, req.Auth.Digest.Username, req.Auth.Digest.Password, "", 1); derr == nil {
+				retryAuthHeader = h
+			}
+		} else if authTypeLower == "ntlm" && req.Auth.NTLM != nil && strings.Contains(strings.ToLower(wwwAuth), "ntlm ") {
+			if h, nerr := authscheme.BuildNTLMAuthenticateMessage(wwwAuth, req.Auth.NTLM.Username, req.Auth.NTLM.Password, req.Auth.NTLM.Domain, req.Auth.NTLM.Workstation, nil); nerr == nil {
+				retryAuthHeader = h
+			}
+		}
+		if retryAuthHeader != "" {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			retryReq, rerr := http.NewRequestWithContext(ctx, methodUpper, req.URL, makeBodyReader())
+			if rerr == nil {
+				for k, v := range httpReq.Header {
+					retryReq.Header[k] = append([]string(nil), v...)
+				}
+				retryReq.Host = httpReq.Host
+				retryReq.Header.Set("Authorization", retryAuthHeader)
+				resp, err = client.Do(retryReq)
+			}
+		}
+	}
 	elapsedMs := time.Since(startTime).Milliseconds()
 
 	if err != nil {
@@ -855,4 +947,69 @@ func (a *App) RunOAuth2Flow(req domain.OAuthFlowRequest) (*domain.OAuthFlowRespo
 func (a *App) CancelOAuth2Flow() error {
 	a.oauthManager.Cancel()
 	return nil
+}
+
+// ListMonitors returns all scheduled monitors for a project.
+func (a *App) ListMonitors(projectID string) ([]*monitor.Monitor, error) {
+	return a.monitorManager.List(projectID)
+}
+
+// SaveMonitor creates or updates a scheduled monitor.
+func (a *App) SaveMonitor(mon monitor.Monitor) (*monitor.Monitor, error) {
+	return a.monitorManager.Save(mon)
+}
+
+// DeleteMonitor deletes a scheduled monitor and its run history.
+func (a *App) DeleteMonitor(monitorID string) error {
+	return a.monitorManager.Delete(monitorID)
+}
+
+// GetMonitorRuns returns recent execution runs for a scheduled monitor.
+func (a *App) GetMonitorRuns(monitorID string, limit int) ([]*monitor.MonitorRun, error) {
+	return a.monitorManager.GetRuns(monitorID, limit)
+}
+
+// RunMonitorNow immediately executes a scheduled monitor.
+func (a *App) RunMonitorNow(monitorID string) (*monitor.MonitorRun, error) {
+	return a.monitorManager.RunNow(monitorID)
+}
+
+// ConnectSocketIO connects to a Socket.IO v4 server over WebSocket.
+func (a *App) ConnectSocketIO(req socketioclient.ConnectRequest) error {
+	return a.sioManager.Connect(req)
+}
+
+// EmitSocketIO emits an event to an active Socket.IO connection.
+func (a *App) EmitSocketIO(connectionID, eventName, dataJSON string) error {
+	return a.sioManager.EmitEvent(connectionID, eventName, dataJSON)
+}
+
+// DisconnectSocketIO closes an active Socket.IO connection.
+func (a *App) DisconnectSocketIO(connectionID string) error {
+	return a.sioManager.Disconnect(connectionID)
+}
+
+// ConnectMQTT connects to an MQTT 3.1.1 broker over TCP/TLS.
+func (a *App) ConnectMQTT(req mqttclient.ConnectRequest) error {
+	return a.mqttManager.Connect(req)
+}
+
+// SubscribeMQTT subscribes to an MQTT topic.
+func (a *App) SubscribeMQTT(connectionID, topic string, qos int) error {
+	return a.mqttManager.Subscribe(connectionID, topic, qos)
+}
+
+// UnsubscribeMQTT unsubscribes from an MQTT topic.
+func (a *App) UnsubscribeMQTT(connectionID, topic string) error {
+	return a.mqttManager.Unsubscribe(connectionID, topic)
+}
+
+// PublishMQTT publishes a message to an MQTT topic.
+func (a *App) PublishMQTT(connectionID, topic, payload string, qos int, retain bool) error {
+	return a.mqttManager.Publish(connectionID, topic, payload, qos, retain)
+}
+
+// DisconnectMQTT disconnects from an MQTT broker.
+func (a *App) DisconnectMQTT(connectionID string) error {
+	return a.mqttManager.Disconnect(connectionID)
 }

@@ -88,7 +88,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               <GraphqlIcon size={12} className="text-[#e535ab] shrink-0" />
             ) : (
               <span className={`text-[10px] font-mono font-bold shrink-0 ${methodColor}`}>
-                {req?.protocol === 'grpc' ? 'gRPC' : req?.protocol === 'websocket' ? 'WS' : req?.protocol === 'sse' ? 'SSE' : method}
+                {req?.protocol === 'grpc' ? 'gRPC' : req?.protocol === 'websocket' ? 'WS' : req?.protocol === 'sse' ? 'SSE' : req?.protocol === 'socketio' ? 'SIO' : req?.protocol === 'mqtt' ? 'MQTT' : method}
               </span>
             )}
 
@@ -198,6 +198,28 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
             >
               <span className="material-symbols-outlined text-[16px] text-teal-400">podcasts</span>
               <span>SSE (Event Stream)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onNewTab('socketio');
+                setShowProtocolDropdown(false);
+              }}
+              className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px] text-cyan-400">hub</span>
+              <span>Socket.IO</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onNewTab('mqtt');
+                setShowProtocolDropdown(false);
+              }}
+              className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px] text-teal-300">sensors</span>
+              <span>MQTT</span>
             </button>
           </div>
         )}

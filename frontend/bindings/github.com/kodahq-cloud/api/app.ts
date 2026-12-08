@@ -16,6 +16,15 @@ import * as domain$0 from "./internal/domain/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as config$0 from "./internal/infrastructure/config/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as monitor$0 from "./internal/monitor/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as mqttclient$0 from "./internal/mqttclient/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as socketioclient$0 from "./internal/socketioclient/models.js";
 
 /**
  * AcceptInvitation accepts an invitation and rejoins workspace
@@ -71,10 +80,24 @@ export function ClearRequestHistories(projectID: string): $CancellablePromise<vo
 }
 
 /**
+ * ConnectMQTT connects to an MQTT 3.1.1 broker over TCP/TLS.
+ */
+export function ConnectMQTT(req: mqttclient$0.ConnectRequest): $CancellablePromise<void> {
+    return $Call.ByID(1677328655, req);
+}
+
+/**
  * ConnectSSE opens a Server-Sent Events (SSE) stream and emits parsed events.
  */
 export function ConnectSSE(req: domain$0.SseConnectRequest): $CancellablePromise<void> {
     return $Call.ByID(2384126542, req);
+}
+
+/**
+ * ConnectSocketIO connects to a Socket.IO v4 server over WebSocket.
+ */
+export function ConnectSocketIO(req: socketioclient$0.ConnectRequest): $CancellablePromise<void> {
+    return $Call.ByID(1076855948, req);
 }
 
 /**
@@ -134,6 +157,13 @@ export function DeleteFolder(projectID: string, folderID: string): $CancellableP
 }
 
 /**
+ * DeleteMonitor deletes a scheduled monitor and its run history.
+ */
+export function DeleteMonitor(monitorID: string): $CancellablePromise<void> {
+    return $Call.ByID(3592222884, monitorID);
+}
+
+/**
  * DeleteProject deletes a project locally and pushes to server
  */
 export function DeleteProject(projectID: string): $CancellablePromise<void> {
@@ -169,10 +199,24 @@ export function DeleteWorkspace(workspaceID: string, password: string): $Cancell
 }
 
 /**
+ * DisconnectMQTT disconnects from an MQTT broker.
+ */
+export function DisconnectMQTT(connectionID: string): $CancellablePromise<void> {
+    return $Call.ByID(1183088433, connectionID);
+}
+
+/**
  * DisconnectSSE closes an active SSE stream.
  */
 export function DisconnectSSE(connectionID: string): $CancellablePromise<void> {
     return $Call.ByID(3341325380, connectionID);
+}
+
+/**
+ * DisconnectSocketIO closes an active Socket.IO connection.
+ */
+export function DisconnectSocketIO(connectionID: string): $CancellablePromise<void> {
+    return $Call.ByID(484067978, connectionID);
 }
 
 /**
@@ -194,6 +238,13 @@ export function DowngradeWorkspace(workspaceID: string): $CancellablePromise<dom
  */
 export function DownloadAndInstallUpdate(info: domain$0.UpdateInfo): $CancellablePromise<void> {
     return $Call.ByID(2440793480, info);
+}
+
+/**
+ * EmitSocketIO emits an event to an active Socket.IO connection.
+ */
+export function EmitSocketIO(connectionID: string, eventName: string, dataJSON: string): $CancellablePromise<void> {
+    return $Call.ByID(2251440411, connectionID, eventName, dataJSON);
 }
 
 /**
@@ -278,6 +329,13 @@ export function GetLocalWorkspaces(): $CancellablePromise<(domain$0.Workspace | 
  */
 export function GetMockServerStatus(): $CancellablePromise<{ [_ in string]?: any } | null> {
     return $Call.ByID(2513032400);
+}
+
+/**
+ * GetMonitorRuns returns recent execution runs for a scheduled monitor.
+ */
+export function GetMonitorRuns(monitorID: string, limit: number): $CancellablePromise<(monitor$0.MonitorRun | null)[] | null> {
+    return $Call.ByID(1205821553, monitorID, limit);
 }
 
 /**
@@ -387,6 +445,13 @@ export function ListInvoices(workspaceID: string, page: number, limit: number, s
 }
 
 /**
+ * ListMonitors returns all scheduled monitors for a project.
+ */
+export function ListMonitors(projectID: string): $CancellablePromise<(monitor$0.Monitor | null)[] | null> {
+    return $Call.ByID(3944178922, projectID);
+}
+
+/**
  * ListSessions lists all active sessions for the current user
  */
 export function ListSessions(): $CancellablePromise<(domain$0.UserSession | null)[] | null> {
@@ -426,6 +491,13 @@ export function LookupUserByEmail(email: string): $CancellablePromise<domain$0.U
  */
 export function ParseGrpcProto(protoContent: string): $CancellablePromise<domain$0.GrpcReflectResponse | null> {
     return $Call.ByID(1093261494, protoContent);
+}
+
+/**
+ * PublishMQTT publishes a message to an MQTT topic.
+ */
+export function PublishMQTT(connectionID: string, topic: string, payload: string, qos: number, retain: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2172392450, connectionID, topic, payload, qos, retain);
 }
 
 /**
@@ -527,6 +599,13 @@ export function RevokeSession(sessionID: string): $CancellablePromise<void> {
 }
 
 /**
+ * RunMonitorNow immediately executes a scheduled monitor.
+ */
+export function RunMonitorNow(monitorID: string): $CancellablePromise<monitor$0.MonitorRun | null> {
+    return $Call.ByID(2204193324, monitorID);
+}
+
+/**
  * RunOAuth2Flow starts a local localhost callback server, opens the system browser for OAuth 2.0,
  * and exchanges the authorization code (PKCE) or implicit fragment for an access token.
  */
@@ -546,6 +625,13 @@ export function SaveEnvironment(projectID: string, env: domain$0.Environment | n
  */
 export function SaveFolder(projectID: string, folder: domain$0.Folder | null): $CancellablePromise<domain$0.Folder | null> {
     return $Call.ByID(1815645268, projectID, folder);
+}
+
+/**
+ * SaveMonitor creates or updates a scheduled monitor.
+ */
+export function SaveMonitor(mon: monitor$0.Monitor): $CancellablePromise<monitor$0.Monitor | null> {
+    return $Call.ByID(4038026310, mon);
 }
 
 /**
@@ -640,10 +726,24 @@ export function StopMockServer(): $CancellablePromise<void> {
 }
 
 /**
+ * SubscribeMQTT subscribes to an MQTT topic.
+ */
+export function SubscribeMQTT(connectionID: string, topic: string, qos: number): $CancellablePromise<void> {
+    return $Call.ByID(3166780921, connectionID, topic, qos);
+}
+
+/**
  * TriggerSync forces an immediate sync of pending mutations and pulls fresh data
  */
 export function TriggerSync(): $CancellablePromise<void> {
     return $Call.ByID(861905404);
+}
+
+/**
+ * UnsubscribeMQTT unsubscribes from an MQTT topic.
+ */
+export function UnsubscribeMQTT(connectionID: string, topic: string): $CancellablePromise<void> {
+    return $Call.ByID(2002703568, connectionID, topic);
 }
 
 /**

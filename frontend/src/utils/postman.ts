@@ -4,6 +4,9 @@ import { toKaScript, toPostmanScript } from './scriptPrefix';
 import { syncPathParamsWithUrl } from './pathVariables';
 import { syncUrlWithQueryParams, syncQueryParamsWithUrl } from './queryParams';
 import { parseOpenApi } from './openapi';
+import { parseHarArchive } from './har';
+import { parseInsomniaExport } from './insomnia';
+import { isBruContent, parseBruRequest, isGitYamlCollection, parseGitYamlCollection } from './bruno';
 
 export interface PostmanEvent {
   listen: 'prerequest' | 'test' | string;
@@ -289,7 +292,7 @@ export function parseAnyCollection(
   jsonContent: string | object,
   projectId: string
 ): {
-  format: 'postman' | 'koda' | 'openapi';
+  format: 'postman' | 'koda' | 'openapi' | 'har' | 'insomnia' | 'bruno' | 'yaml';
   projectName: string;
   folders: ApiFolder[];
   requests: ApiRequestItem[];
@@ -298,6 +301,23 @@ export function parseAnyCollection(
 } {
   let data: any;
   if (typeof jsonContent === 'string') {
+    if (isBruContent(jsonContent)) {
+      const req = parseBruRequest(jsonContent, projectId);
+      return {
+        format: 'bruno',
+        projectName: req.name,
+        folders: [],
+        requests: [req],
+        environments: [],
+      };
+    }
+    if (isGitYamlCollection(jsonContent)) {
+      const yamlRes = parseGitYamlCollection(jsonContent, projectId);
+      return {
+        format: 'yaml',
+        ...yamlRes,
+      };
+    }
     try {
       data = JSON.parse(jsonContent);
     } catch {
@@ -315,6 +335,26 @@ export function parseAnyCollection(
 
   if (!data || typeof data !== 'object') {
     throw new Error('Invalid collection file.');
+  }
+
+  // Check if HAR (HTTP Archive 1.2)
+  if (data.log && Array.isArray(data.log.entries)) {
+    const result = parseHarArchive(data, projectId);
+    return {
+      format: 'har',
+      ...result,
+      environments: [],
+    };
+  }
+
+  // Check if Insomnia v4 export
+  if ((data._type === 'export' || data.__export_format) && Array.isArray(data.resources)) {
+    const result = parseInsomniaExport(data, projectId);
+    return {
+      format: 'insomnia',
+      ...result,
+      environment: result.environments[0],
+    };
   }
 
   // Check if Koda API format

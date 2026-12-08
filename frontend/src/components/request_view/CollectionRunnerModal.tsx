@@ -1,6 +1,9 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { ApiFolder, ApiRequestItem, Environment, EnvironmentVariable, HttpMethod } from '../../types/request';
 import { ExecuteHttpRequest, GetTestSuites, SaveTestSuite, DeleteTestSuite } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
+import { buildBackendAuthPayload } from '../../utils/authPayload';
+import { computeLoadTestSummary, LoadTestSample, LoadTestSummary } from '../../utils/loadTestStats';
 import { runPreRequestScript, runTestScript, TestResultItem } from '../../utils/testRunner';
 import { downloadJsonFile } from '../../utils/postman';
 
@@ -112,6 +115,10 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   const [iterations, setIterations] = useState(1);
   const [delayMs, setDelayMs] = useState(0);
   const [stopOnError, setStopOnError] = useState(true);
+  const [runnerMode, setRunnerMode] = useState<'functional' | 'load'>('functional');
+  const [virtualUsers, setVirtualUsers] = useState(5);
+  const [durationSec, setDurationSec] = useState(10);
+  const [loadSummary, setLoadSummary] = useState<LoadTestSummary | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [runningQueueId, setRunningQueueId] = useState<string | null>(null);
   const [results, setResults] = useState<RunnerResultRow[]>([]);
@@ -723,7 +730,91 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     return out;
   };
 
+  const handleRunLoadTest = async () => {
+    if (resolvedQueue.length === 0 || isRunning) return;
+    stopRef.current = false;
+    setIsRunning(true);
+    setLoadSummary(null);
+
+    const samples: LoadTestSample[] = [];
+    const startTime = Date.now();
+    const endTime = startTime + Math.max(1, durationSec) * 1000;
+    const queueSnapshot = [...resolvedQueue];
+    const workingEnv = currentEnv ? (JSON.parse(JSON.stringify(currentEnv)) as Environment) : null;
+
+    const ticker = setInterval(() => {
+      setLoadSummary(computeLoadTestSummary(samples, Date.now() - startTime));
+    }, 350);
+
+    const runWorker = async () => {
+      let idx = 0;
+      while (!stopRef.current && Date.now() < endTime) {
+        const entry = queueSnapshot[idx % queueSnapshot.length];
+        idx++;
+        const req = entry.request;
+        let urlStr = resolveText(req.url || '', workingEnv);
+        if (urlStr && !/^https?:\/\//i.test(urlStr)) urlStr = 'http://' + urlStr;
+
+        const headers: Record<string, string> = {};
+        if (Array.isArray(req.headers)) {
+          req.headers.forEach((h) => {
+            if (h.enabled && h.key) headers[resolveText(h.key, workingEnv)] = resolveText(h.value || '', workingEnv);
+          });
+        }
+        const bodyStr = resolveText(req.body?.raw ?? req.body?.json ?? req.bodyContent ?? '', workingEnv);
+
+        const reqStart = Date.now();
+        let status = 0;
+        let errMsg: string | undefined;
+        try {
+          if (typeof ExecuteHttpRequest === 'function') {
+            const tlsFields = resolveTlsPayloadForUrl(urlStr);
+            const backendAuth = buildBackendAuthPayload(req.auth, (t) => resolveText(t, workingEnv));
+            const res = await ExecuteHttpRequest({
+              request_id: `${req.id}-load-${idx}`,
+              project_id: projectId,
+              method: req.method || 'GET',
+              url: urlStr,
+              headers,
+              body: bodyStr,
+              ...tlsFields,
+              ...(backendAuth ? { auth: backendAuth } : {}),
+            });
+            status = res?.status || 0;
+          } else {
+            const r = await fetch(urlStr, { method: req.method || 'GET', headers });
+            status = r.status;
+          }
+        } catch (err: any) {
+          errMsg = err?.message || 'Network error';
+        }
+        const elapsed = Math.max(1, Date.now() - reqStart);
+        samples.push({
+          requestId: req.id,
+          requestName: req.name || req.url || 'Request',
+          method: (req.method || 'GET').toUpperCase(),
+          status,
+          timeMs: elapsed,
+          success: status >= 200 && status < 400 && !errMsg,
+          error: errMsg,
+        });
+      }
+    };
+
+    try {
+      const workers = Array.from({ length: Math.max(1, Math.min(100, virtualUsers)) }, () => runWorker());
+      await Promise.all(workers);
+    } finally {
+      clearInterval(ticker);
+      setLoadSummary(computeLoadTestSummary(samples, Date.now() - startTime));
+      setIsRunning(false);
+    }
+  };
+
   const handleRun = async () => {
+    if (runnerMode === 'load') {
+      return handleRunLoadTest();
+    }
     const runEntries = [...resolvedQueue];
     if (runEntries.length === 0) return;
 
@@ -838,6 +929,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           let sizeBytes = 0;
 
           if (typeof ExecuteHttpRequest === 'function') {
+            const tlsFields = resolveTlsPayloadForUrl(urlStr);
+            const backendAuth = buildBackendAuthPayload(req.auth, (t) => resolveText(t, workingEnv));
             const res = await ExecuteHttpRequest({
               request_id: req.id,
               project_id: projectId,
@@ -845,6 +938,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               url: urlStr,
               headers,
               body: bodyStr,
+              ...tlsFields,
+              ...(backendAuth ? { auth: backendAuth } : {}),
             });
             status = res?.status || 0;
             statusText = res?.status_text || '';
@@ -1248,42 +1343,96 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             <span>Share</span>
           </button>
 
-          <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
-            <input
-              type="checkbox"
-              data-testid="runner-stop-on-error-checkbox"
-              checked={stopOnError}
-              onChange={(e) => setStopOnError(e.target.checked)}
+          <div className="inline-flex rounded-lg bg-surface-container-lowest border border-outline-variant p-0.5 text-[11px]">
+            <button
+              type="button"
               disabled={isRunning}
-              className="accent-primary cursor-pointer"
-            />
-            <span className="font-semibold">Stop on non-2xx</span>
-          </label>
+              onClick={() => setRunnerMode('functional')}
+              className={`px-2 py-0.5 rounded-md font-semibold cursor-pointer ${
+                runnerMode === 'functional' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              Functional
+            </button>
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => setRunnerMode('load')}
+              className={`px-2 py-0.5 rounded-md font-semibold cursor-pointer ${
+                runnerMode === 'load' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              Load Test
+            </button>
+          </div>
 
-          <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-            <span className="font-semibold">Iterations</span>
-            <input
-              type="number"
-              min={1}
-              max={50}
-              value={iterations}
-              onChange={(e) => setIterations(Math.max(1, parseInt(e.target.value || '1', 10)))}
-              disabled={isRunning}
-              className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
-            />
-          </label>
-          <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-            <span className="font-semibold">Delay (ms)</span>
-            <input
-              type="number"
-              min={0}
-              step={50}
-              value={delayMs}
-              onChange={(e) => setDelayMs(Math.max(0, parseInt(e.target.value || '0', 10)))}
-              disabled={isRunning}
-              className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
-            />
-          </label>
+          {runnerMode === 'functional' ? (
+            <>
+              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="runner-stop-on-error-checkbox"
+                  checked={stopOnError}
+                  onChange={(e) => setStopOnError(e.target.checked)}
+                  disabled={isRunning}
+                  className="accent-primary cursor-pointer"
+                />
+                <span className="font-semibold">Stop on non-2xx</span>
+              </label>
+
+              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                <span className="font-semibold">Iterations</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={iterations}
+                  onChange={(e) => setIterations(Math.max(1, parseInt(e.target.value || '1', 10)))}
+                  disabled={isRunning}
+                  className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                <span className="font-semibold">Delay (ms)</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={50}
+                  value={delayMs}
+                  onChange={(e) => setDelayMs(Math.max(0, parseInt(e.target.value || '0', 10)))}
+                  disabled={isRunning}
+                  className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                <span className="font-semibold">VUs</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={virtualUsers}
+                  onChange={(e) => setVirtualUsers(Math.max(1, Math.min(100, parseInt(e.target.value || '1', 10))))}
+                  disabled={isRunning}
+                  className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                <span className="font-semibold">Duration (s)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={300}
+                  value={durationSec}
+                  onChange={(e) => setDurationSec(Math.max(1, Math.min(300, parseInt(e.target.value || '10', 10))))}
+                  disabled={isRunning}
+                  className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                />
+              </label>
+            </>
+          )}
 
           {isRunning ? (
             <button
@@ -1615,9 +1764,59 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             </div>
           )}
 
-          {/* Flow Graph Nodes */}
+          {/* Flow Graph Nodes or Load Test Dashboard */}
           <div className="flex-1 overflow-y-auto pr-1">
-            {graphNodes.length === 0 ? (
+            {runnerMode === 'load' ? (
+              !loadSummary ? (
+                <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/60 p-4">
+                  <span className="material-symbols-outlined text-[28px] mb-1">speed</span>
+                  <p>Configure VUs &amp; Duration above, then click Run to start Load Test.</p>
+                </div>
+              ) : (
+                <div className="space-y-3 py-1">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
+                      <div className="text-[10px] text-on-surface-variant uppercase">Throughput</div>
+                      <div className="text-base font-bold text-primary">{loadSummary.rps} req/s</div>
+                      <div className="text-[10px] text-on-surface-variant">{loadSummary.totalRequests} total ({loadSummary.elapsedSec}s)</div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
+                      <div className="text-[10px] text-on-surface-variant uppercase">Error Rate</div>
+                      <div className={`text-base font-bold ${loadSummary.errorRatePct > 0 ? 'text-error' : 'text-emerald-400'}`}>
+                        {loadSummary.errorRatePct}%
+                      </div>
+                      <div className="text-[10px] text-on-surface-variant">{loadSummary.errorCount} failed / {loadSummary.successCount} ok</div>
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 space-y-1.5">
+                    <div className="text-[10px] font-semibold text-on-surface-variant uppercase">Latency Percentiles (ms)</div>
+                    <div className="grid grid-cols-5 gap-1 text-center font-mono text-[11px]">
+                      <div><div className="text-[9px] text-on-surface-variant">Avg</div><div className="font-bold text-on-surface">{loadSummary.avgMs}</div></div>
+                      <div><div className="text-[9px] text-on-surface-variant">p50</div><div className="font-bold text-on-surface">{loadSummary.p50Ms}</div></div>
+                      <div><div className="text-[9px] text-on-surface-variant">p90</div><div className="font-bold text-amber-400">{loadSummary.p90Ms}</div></div>
+                      <div><div className="text-[9px] text-on-surface-variant">p95</div><div className="font-bold text-orange-400">{loadSummary.p95Ms}</div></div>
+                      <div><div className="text-[9px] text-on-surface-variant">p99</div><div className="font-bold text-error">{loadSummary.p99Ms}</div></div>
+                    </div>
+                  </div>
+                  {loadSummary.perEndpoint.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-semibold text-on-surface-variant uppercase">Per Endpoint</div>
+                      {loadSummary.perEndpoint.map((ep) => (
+                        <div key={ep.requestId} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-between text-[11px]">
+                          <div className="truncate pr-2">
+                            <span className="font-mono font-bold text-primary mr-1.5">{ep.method}</span>
+                            <span className="text-on-surface">{ep.requestName}</span>
+                          </div>
+                          <div className="font-mono text-[10px] text-on-surface-variant shrink-0">
+                            {ep.count}x · avg {ep.avgMs}ms · p95 {ep.p95Ms}ms {ep.errors > 0 ? `· ${ep.errors} err` : ''}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            ) : graphNodes.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/60">
                 <span className="material-symbols-outlined text-[28px] mb-1">account_tree</span>
                 <p>Add requests to Run Order to visualize the test flow graph.</p>

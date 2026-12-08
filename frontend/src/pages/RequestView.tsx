@@ -57,7 +57,10 @@ import { PaneSplitter } from '../components/request_view/PaneSplitter';
 import { WebSocketPane } from '../components/request_view/WebSocketPane';
 import { GrpcPane } from '../components/request_view/GrpcPane';
 import { SsePane } from '../components/request_view/SsePane';
+import { SocketIOPane } from '../components/request_view/SocketIOPane';
+import { MqttPane } from '../components/request_view/MqttPane';
 import { CollectionRunnerModal } from '../components/request_view/CollectionRunnerModal';
+import { MonitorsModal } from '../components/request_view/MonitorsModal';
 import { RequestViewModals } from '../components/request_view/RequestViewModals';
 import { ImportTargetOption } from '../components/request_view/FolderPickerModal';
 
@@ -645,6 +648,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
 
   const [isApiDocsOpen, setIsApiDocsOpen] = useState(false);
   const [isMockServerOpen, setIsMockServerOpen] = useState(false);
+  const [isMonitorsOpen, setIsMonitorsOpen] = useState(false);
   const [mockEditRequestId, setMockEditRequestId] = useState<string | null>(null);
   const mockEditRequest = useMemo(
     () => (mockEditRequestId ? requests.find((r) => r.id === mockEditRequestId) || null : null),
@@ -825,7 +829,11 @@ export const RequestView: React.FC<RequestViewProps> = ({
           ? 'New WebSocket Request'
           : protocol === 'sse'
             ? 'New SSE Request'
-            : protocol === 'grpc'
+            : protocol === 'socketio'
+              ? 'New Socket.IO Request'
+              : protocol === 'mqtt'
+                ? 'New MQTT Request'
+                : protocol === 'grpc'
               ? 'New gRPC Request'
               : protocol === 'graphql'
                 ? 'New GraphQL Request'
@@ -1458,6 +1466,16 @@ export const RequestView: React.FC<RequestViewProps> = ({
             </button>
             <button
               type="button"
+              data-testid="scheduled-monitors-btn"
+              aria-label="Scheduled Monitors"
+              title="Scheduled Monitors"
+              onClick={() => setIsMonitorsOpen(true)}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[20px]">schedule</span>
+            </button>
+            <button
+              type="button"
               data-testid="mock-server-btn"
               aria-label={t('mock.serverTitle', 'Mock Server')}
               title={t('mock.serverTitle', 'Mock Server')}
@@ -1727,6 +1745,24 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 onHoverVar={handleHoverVar}
               />
             </fieldset>
+          ) : currentRequest.protocol === 'socketio' ? (
+            <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
+              <SocketIOPane
+                request={currentRequest}
+                activeEnvironment={activeEnvironment}
+                onUpdateRequest={handleUpdateRequest}
+                showToast={showToast}
+              />
+            </fieldset>
+          ) : currentRequest.protocol === 'mqtt' ? (
+            <fieldset disabled={readOnly} className="contents" data-testid="request-editor-lock">
+              <MqttPane
+                request={currentRequest}
+                activeEnvironment={activeEnvironment}
+                onUpdateRequest={handleUpdateRequest}
+                showToast={showToast}
+              />
+            </fieldset>
           ) : (
             <div className={`flex-1 flex ${layout === 'horizontal' ? 'flex-row' : 'flex-col'} h-full overflow-hidden`}>
               {/* Request Builder Pane */}
@@ -1947,6 +1983,15 @@ export const RequestView: React.FC<RequestViewProps> = ({
           }
         }}
         onClose={() => setRunnerState({ isOpen: false })}
+      />
+
+      <MonitorsModal
+        isOpen={isMonitorsOpen}
+        projectId={activeProjectId}
+        requests={requests}
+        activeEnvironment={activeEnvironment}
+        onClose={() => setIsMonitorsOpen(false)}
+        showToast={showToast}
       />
     </div>
   );
