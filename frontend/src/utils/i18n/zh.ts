@@ -410,5 +410,7 @@ export const zh: Record<string, string> = {
   'mock.noneConfigured': "尚未配置 Mock 响应",
   'mock.noneConfiguredHint': "在侧边栏中右键点击请求，然后选择“设置 Mock 响应”。",
   'mock.editShortcut': "编辑 Mock 响应",
+  'mock.deleteEndpoint': "删除 Mock",
+  'mock.deleted': "Mock 响应已删除",
   'mock.footerHint': "仅响应已配置 Mock 的接口。修改立即生效，无需重启。",
 };

@@ -68,6 +68,7 @@ interface RequestViewModalsProps {
   isMockServerOpen?: boolean;
   setIsMockServerOpen?: (open: boolean) => void;
   onEditMock?: (req: ApiRequestItem) => void;
+  onDeleteMock?: (req: ApiRequestItem) => Promise<void> | void;
   hoverVar: VariableHoverState | null;
   setHoverVar: (hover: VariableHoverState | null) => void;
   cancelHoverClose: () => void;
@@ -128,6 +129,7 @@ export const RequestViewModals: React.FC<RequestViewModalsProps> = ({
   isMockServerOpen,
   setIsMockServerOpen,
   onEditMock,
+  onDeleteMock,
   hoverVar,
   setHoverVar,
   cancelHoverClose,
@@ -322,6 +324,7 @@ export const RequestViewModals: React.FC<RequestViewModalsProps> = ({
           requests={requests}
           onClose={() => setIsMockServerOpen(false)}
           onEditMock={onEditMock}
+          onDeleteMock={onDeleteMock}
         />
       )}
     </>

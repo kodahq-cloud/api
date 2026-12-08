@@ -410,5 +410,7 @@ export const ja: Record<string, string> = {
   'mock.noneConfigured': "モックレスポンスはまだ設定されていません",
   'mock.noneConfiguredHint': "サイドバーでリクエストを右クリックし、「モックレスポンスを設定」を選択してください。",
   'mock.editShortcut': "モックレスポンスを編集",
+  'mock.deleteEndpoint': "モックを削除",
+  'mock.deleted': "モックレスポンスを削除しました",
   'mock.footerHint': "モックレスポンスがあるエンドポイントのみ応答します。変更はすぐに反映され、再起動は不要です。",
 };

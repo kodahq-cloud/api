@@ -410,5 +410,7 @@ export const id: Record<string, string> = {
   'mock.noneConfigured': "Belum ada mock response",
   'mock.noneConfiguredHint': "Klik kanan request di sidebar lalu pilih \"Atur Mock Response\".",
   'mock.editShortcut': "Edit mock response",
+  'mock.deleteEndpoint': "Hapus mock",
+  'mock.deleted': "Mock response dihapus",
   'mock.footerHint': "Hanya endpoint yang punya mock response yang dilayani. Perubahan langsung berlaku tanpa restart.",
 };

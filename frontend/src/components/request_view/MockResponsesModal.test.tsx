@@ -122,8 +122,9 @@ describe('MockResponsesModal', () => {
 });
 
 describe('MockServerModal', () => {
-  it('lists only requests with mocks and opens the editor on click', () => {
+  it('lists only requests with mocks, opens editor on click, and deletes mocks', () => {
     const onEditMock = vi.fn();
+    const onDeleteMock = vi.fn();
     const mocked: ApiRequestItem = {
       ...baseReq,
       mockResponses: [
@@ -140,6 +141,7 @@ describe('MockServerModal', () => {
         requests={[mocked, plain]}
         onClose={() => {}}
         onEditMock={onEditMock}
+        onDeleteMock={onDeleteMock}
       />
     );
     const rows = screen.getAllByTestId('mocked-endpoint-row');
@@ -147,6 +149,11 @@ describe('MockServerModal', () => {
     expect(within(rows[0]).getByText('/login')).toBeInTheDocument();
     expect(within(rows[0]).getByText('500')).toBeInTheDocument();
     expect(screen.queryByText('Health')).not.toBeInTheDocument();
+
+    fireEvent.click(within(rows[0]).getByTestId('mock-delete-endpoint-btn'));
+    expect(onDeleteMock).toHaveBeenCalledWith(mocked);
+    expect(onEditMock).not.toHaveBeenCalled();
+
     fireEvent.click(rows[0]);
     expect(onEditMock).toHaveBeenCalledWith(mocked);
   });

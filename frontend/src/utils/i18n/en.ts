@@ -410,5 +410,7 @@ export const en: Record<string, string> = {
   'mock.noneConfigured': "No mock responses configured yet",
   'mock.noneConfiguredHint': "Right-click a request in the sidebar and choose \"Setup Mock Response\".",
   'mock.editShortcut': "Edit mock responses",
+  'mock.deleteEndpoint': "Delete mock",
+  'mock.deleted': "Mock responses deleted",
   'mock.footerHint': "Only endpoints with mock responses are served. Changes apply immediately, no restart needed.",
 };

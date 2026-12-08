@@ -662,7 +662,12 @@ export const RequestView: React.FC<RequestViewProps> = ({
       setDraftRequests((prev) =>
         prev[requestId] ? { ...prev, [requestId]: { ...prev[requestId], mockResponses: mocks } } : prev
       );
-      showToast(t('mock.saved', 'Mock responses saved'), 'success');
+      showToast(
+        mocks.length === 0
+          ? t('mock.deleted', 'Mock responses deleted')
+          : t('mock.saved', 'Mock responses saved'),
+        'success'
+      );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [requests, activeProjectId, getPristineRequest, setPristineSnapshot, showToast, t, readOnly]
@@ -1847,6 +1852,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
         isMockServerOpen={isMockServerOpen}
         setIsMockServerOpen={setIsMockServerOpen}
         onEditMock={(req: ApiRequestItem) => setMockEditRequestId(req.id)}
+        onDeleteMock={(req: ApiRequestItem) => handleSaveMocks(req.id, [])}
         hoverVar={hoverVar}
         setHoverVar={setHoverVar}
         cancelHoverClose={cancelHoverClose}

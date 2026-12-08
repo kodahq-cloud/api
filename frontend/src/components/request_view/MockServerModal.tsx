@@ -9,9 +9,12 @@ interface MockServerModalProps {
   activeProjectId: string;
   projectName: string;
   requests: ApiRequestItem[];
+  readOnly?: boolean;
   onClose: () => void;
   /** Opens the mock response editor for a request. */
   onEditMock?: (req: ApiRequestItem) => void;
+  /** Deletes all mock responses for a request. */
+  onDeleteMock?: (req: ApiRequestItem) => Promise<void> | void;
 }
 
 export const MockServerModal: React.FC<MockServerModalProps> = ({
@@ -19,8 +22,10 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
   activeProjectId,
   projectName,
   requests,
+  readOnly = false,
   onClose,
   onEditMock,
+  onDeleteMock,
 }) => {
   const { t } = useI18n();
   const mockedRequests = useMemo(
@@ -233,13 +238,20 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                   const mocks = r.mockResponses || [];
                   const active = mocks.find((m) => m.enabled);
                   return (
-                    <button
-                      type="button"
+                    <div
+                      role="button"
+                      tabIndex={0}
                       key={r.id}
                       data-testid="mocked-endpoint-row"
                       onClick={() => onEditMock?.(r)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onEditMock?.(r);
+                        }
+                      }}
                       title={t('mock.editShortcut', 'Edit mock responses')}
-                      className="w-full p-2.5 flex items-center justify-between gap-3 text-xs text-left hover:bg-surface-container cursor-pointer group"
+                      className="w-full p-2.5 flex items-center justify-between gap-3 text-xs text-left hover:bg-surface-container cursor-pointer group outline-none focus-visible:bg-surface-container"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-mono font-bold text-primary text-[11px] shrink-0">{r.method}</span>
@@ -259,8 +271,24 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                           </span>
                         ))}
                         <span className="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary">edit</span>
+                        {onDeleteMock && (
+                          <button
+                            type="button"
+                            data-testid="mock-delete-endpoint-btn"
+                            disabled={readOnly}
+                            title={t('mock.deleteEndpoint', 'Delete mock')}
+                            aria-label={t('mock.deleteEndpoint', 'Delete mock')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void onDeleteMock(r);
+                            }}
+                            className="p-1 rounded-md text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                          </button>
+                        )}
                       </div>
-                    </button>
+                    </div>
                   );
                 })
               )}
