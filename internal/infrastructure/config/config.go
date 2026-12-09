@@ -29,7 +29,6 @@ func LoadConfig(path string, embeddedEnv ...[]byte) (*Config, error) {
 
 	// Set default values
 	v.SetDefault("APP_ENV", "development")
-	v.SetDefault("APP_VERSION", "1.1.10")
 	v.SetDefault("GRPC_SERVER_ADDR", "127.0.0.1:50051")
 	v.SetDefault("GRPC_USE_TLS", false)
 	v.SetDefault("SENTRY_DSN", "")

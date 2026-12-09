@@ -20,6 +20,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/ports"
+	"github.com/kodahq-cloud/api/internal/version"
 
 	"github.com/rs/zerolog/log"
 )
@@ -48,7 +49,7 @@ func (s *updateService) GetCurrentVersion() string {
 	if s.cfg != nil && strings.TrimSpace(s.cfg.AppVersion) != "" {
 		return strings.TrimSpace(s.cfg.AppVersion)
 	}
-	return "1.1.10"
+	return version.CurrentVersion
 }
 
 func (s *updateService) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo, error) {

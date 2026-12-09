@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react';
+import { APP_VERSION } from '../version';
 import type { User } from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 
 /**
@@ -8,7 +9,7 @@ import type { User } from '../../bindings/github.com/kodahq-cloud/api/internal/d
 export function initSentry() {
   const dsn = import.meta.env.VITE_SENTRY_DSN;
   const environment = import.meta.env.VITE_APP_ENV || import.meta.env.MODE || 'development';
-  const release = import.meta.env.VITE_APP_VERSION || '1.1.10';
+  const release = APP_VERSION;
 
   if (!dsn || dsn.trim() === '') {
     // Sentry DSN not provided - gracefully skip initialization

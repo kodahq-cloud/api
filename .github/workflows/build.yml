@@ -1,0 +1,291 @@
+name: Build Desktop & Upload to R2
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  WAILS_VERSION: v3.1.0
+  GOPRIVATE: github.com/kodahq-cloud/*
+
+jobs:
+  verify-tag:
+    name: Check if Tag is on master
+    runs-on: ubuntu-latest
+    outputs:
+      is_master: ${{ steps.check.outputs.is_master }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if tagged commit is in master branch
+        id: check
+        run: |
+          git fetch origin master
+          if git merge-base --is-ancestor "${{ github.sha }}" origin/master; then
+            echo "is_master=true" >> "$GITHUB_OUTPUT"
+            echo "Tag ${{ github.ref_name }} is on master. Proceeding with build."
+          else
+            echo "is_master=false" >> "$GITHUB_OUTPUT"
+            echo "Tag ${{ github.ref_name }} (${{ github.sha }}) is not on master. Skipping build."
+          fi
+
+  build-linux:
+    name: Build Linux (deb & rpm)
+    needs: verify-tag
+    if: needs.verify-tag.outputs.is_master == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Configure Git for private Go modules
+        if: ${{ secrets.GH_PAT != '' }}
+        shell: bash
+        run: |
+          git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Install Wails v3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+
+      - name: Sync version from tag & update assets
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            tmp="$(mktemp)"
+            sed -E "s|^([[:space:]]*version:[[:space:]]*)[\"']?[^\"'#[:space:]]+[\"']?|\1\"${TAG_VERSION}\"|" build/config.yml > "$tmp"
+            mv "$tmp" build/config.yml
+          fi
+          make update-asset
+
+      - name: Setup .env from ENV_FILE secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "Error: secrets.ENV_FILE is not set" >&2
+            exit 1
+          fi
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
+
+      - name: Build Linux packages (.deb & .rpm)
+        run: |
+          wails3 task linux:create:deb
+          wails3 task linux:create:rpm
+          mkdir -p release-artifacts/linux
+          cp -f bin/*.deb release-artifacts/linux/
+          cp -f bin/*.rpm release-artifacts/linux/
+          cp -f bin/koda-api release-artifacts/linux/koda-api-linux-amd64
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux
+          path: release-artifacts/linux/*
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (NSIS Installers amd64 & arm64)
+    needs: verify-tag
+    if: needs.verify-tag.outputs.is_master == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Configure Git for private Go modules
+        if: ${{ secrets.GH_PAT != '' }}
+        shell: bash
+        run: |
+          git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
+
+      - name: Install Wails v3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+
+      - name: Sync version from tag & update assets
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            tmp="$(mktemp)"
+            sed -E "s|^([[:space:]]*version:[[:space:]]*)[\"']?[^\"'#[:space:]]+[\"']?|\1\"${TAG_VERSION}\"|" build/config.yml > "$tmp"
+            mv "$tmp" build/config.yml
+          fi
+          wails3 task common:update:build-assets
+          bash ./scripts/sync-version.sh
+
+      - name: Setup .env from ENV_FILE secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "Error: secrets.ENV_FILE is not set" >&2
+            exit 1
+          fi
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
+
+      - name: Build Windows NSIS installers (amd64 & arm64)
+        shell: bash
+        run: |
+          mkdir -p release-artifacts/windows
+          wails3 task windows:package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
+          cp -f bin/koda-api-amd64-installer.exe release-artifacts/windows/
+          wails3 task windows:package GOOS=windows ARCH=arm64 INSTALL_SCOPE=user
+          cp -f bin/koda-api-arm64-installer.exe release-artifacts/windows/
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: release-artifacts/windows/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS (Universal .app)
+    needs: verify-tag
+    if: needs.verify-tag.outputs.is_master == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Configure Git for private Go modules
+        if: ${{ secrets.GH_PAT != '' }}
+        shell: bash
+        run: |
+          git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
+
+      - name: Install Wails v3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+
+      - name: Sync version from tag & update assets
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            tmp="$(mktemp)"
+            sed -E "s|^([[:space:]]*version:[[:space:]]*)[\"']?[^\"'#[:space:]]+[\"']?|\1\"${TAG_VERSION}\"|" build/config.yml > "$tmp"
+            mv "$tmp" build/config.yml
+          fi
+          make update-asset
+
+      - name: Setup .env from ENV_FILE secret
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "Error: secrets.ENV_FILE is not set" >&2
+            exit 1
+          fi
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
+
+      - name: Build macOS Universal .app
+        run: |
+          wails3 task darwin:package:universal
+          mkdir -p release-artifacts/macos
+          cp -R "bin/koda-api.app" "release-artifacts/macos/"
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: release-artifacts/macos/koda-api.app
+          if-no-files-found: error
+
+  upload-r2:
+    name: Upload Build Artifacts to S3 / Cloudflare R2
+    needs: [build-linux, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (for version lookup)
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-artifacts
+
+      - name: Resolve release version & prefix
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${{ github.ref_name }}"
+          else
+            CFG_VER=$(sed -n '/^info:/,/^[a-zA-Z]/p' build/config.yml | grep -E '^[[:space:]]*version:' | head -n 1 | sed -E 's/.*version:[[:space:]]*["'"'"']?([^"'"'"'#[:space:]]+).*/\1/')
+            SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+            VERSION="v${CFG_VER:-0.0.0}-${SHORT_SHA}"
+          fi
+          PREFIX="${{ vars.R2_PREFIX }}"
+          PREFIX="${PREFIX:-desktop}"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "R2_PREFIX=${PREFIX%/}" >> "$GITHUB_ENV"
+          echo "Resolved version: $VERSION, prefix: ${PREFIX%/}"
+
+      - name: Upload to S3-compatible storage (Cloudflare R2)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.R2_REGION || 'auto' }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          for var in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT R2_BUCKET; do
+            if [ -z "${!var}" ]; then
+              echo "Error: Required secret $var is not set" >&2
+              exit 1
+            fi
+          done
+
+          # Flatten artifact directories into os-grouped structure
+          ls -laR dist-artifacts
+
+          aws s3 sync dist-artifacts/desktop-linux/ "s3://${R2_BUCKET}/${R2_PREFIX}/${RELEASE_VERSION}/linux/" --endpoint-url "${R2_ENDPOINT}"
+          aws s3 sync dist-artifacts/desktop-windows/ "s3://${R2_BUCKET}/${R2_PREFIX}/${RELEASE_VERSION}/windows/" --endpoint-url "${R2_ENDPOINT}"
+          aws s3 sync dist-artifacts/desktop-macos/ "s3://${R2_BUCKET}/${R2_PREFIX}/${RELEASE_VERSION}/macos/" --endpoint-url "${R2_ENDPOINT}"
+
+          # Also update latest/
+          aws s3 sync dist-artifacts/desktop-linux/ "s3://${R2_BUCKET}/${R2_PREFIX}/latest/linux/" --endpoint-url "${R2_ENDPOINT}" --delete
+          aws s3 sync dist-artifacts/desktop-windows/ "s3://${R2_BUCKET}/${R2_PREFIX}/latest/windows/" --endpoint-url "${R2_ENDPOINT}" --delete
+          aws s3 sync dist-artifacts/desktop-macos/ "s3://${R2_BUCKET}/${R2_PREFIX}/latest/macos/" --endpoint-url "${R2_ENDPOINT}" --delete

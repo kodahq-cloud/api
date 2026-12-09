@@ -1,6 +1,7 @@
 import { HeaderSuggestion, HttpMethod, ApiFolder, ApiRequestItem, HistoryItem } from '../types/request';
 
-export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.1.10';
+import { APP_VERSION } from '../version';
+export { APP_VERSION };
 export const DEFAULT_USER_AGENT = `KodaAPIRuntime/${APP_VERSION}`;
 
 export const ENV_COLOR_PRESETS = ['#10b981', '#38bdf8', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#6b7280'];

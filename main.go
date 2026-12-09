@@ -8,6 +8,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/infrastructure/logger"
 	"github.com/kodahq-cloud/api/internal/service"
+	"github.com/kodahq-cloud/api/internal/version"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -65,7 +66,7 @@ func main() {
 		if err := sentry.Init(sentry.ClientOptions{
 			Dsn:         cfg.SentryDSN,
 			Environment: cfg.AppEnv,
-			Release:     "koda-api-desktop@" + cfg.AppVersion,
+			Release:     "koda-api-desktop@" + version.CurrentVersion,
 		}); err != nil {
 			logApp.Warn().Err(err).Msg("Failed to initialize Sentry on desktop app")
 		} else {
