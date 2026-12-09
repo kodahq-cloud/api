@@ -427,6 +427,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                     const pmRes = await GetPaymentMethods(Math.round(amt));
                     if (pmRes?.payment_fee) {
                       setPaymentMethods(pmRes.payment_fee);
+                      if (
+                        pmRes.payment_fee.length > 0 &&
+                        !pmRes.payment_fee.some((m) => m.payment_method === selectedPaymentMethod)
+                      ) {
+                        setSelectedPaymentMethod(pmRes.payment_fee[0].payment_method);
+                      }
                     }
                   } catch (err) {
                     console.error('Failed to load plans:', err);
