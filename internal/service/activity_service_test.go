@@ -13,11 +13,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/kodahq-cloud/api/migration"
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/ports"
 	"github.com/kodahq-cloud/api/internal/service"
+	"github.com/kodahq-cloud/api/migration"
 	_ "modernc.org/sqlite"
 )
 
