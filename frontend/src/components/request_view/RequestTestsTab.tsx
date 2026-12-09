@@ -1,5 +1,6 @@
 import React from 'react';
 import { Environment } from '../../types/request';
+import { CodeEditor } from '../CodeEditor';
 
 interface RequestTestsTabProps {
   testScript: string;
@@ -123,12 +124,13 @@ export const RequestTestsTab: React.FC<RequestTestsTabProps> = ({
         </div>
       )}
 
-      <textarea
-        rows={10}
+      <CodeEditor
+        language="javascript"
         value={testScript || ''}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
         placeholder={`// Write post-response assertions and environment manipulations\nka.test("Status is 200", function () {\n    ka.response.to.have.status(200);\n});\n\n// Save auth token to environment for subsequent requests\nvar data = ka.response.json();\nka.environment.set("auth_token", data.token);`}
-        className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-xs text-on-surface focus:outline-none focus:border-primary resize-none"
+        minHeight="200px"
+        className="w-full flex-1 min-h-0"
       />
     </div>
   );

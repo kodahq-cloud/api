@@ -41,4 +41,21 @@ describe('CodeEditor Component', () => {
     editorDiv.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
   });
+
+  it('renders JavaScript with syntax highlighting', () => {
+    const { container } = render(
+      <CodeEditor value='var token = ka.response.json();' language="javascript" />
+    );
+    expect(container.querySelector('.cm-editor')).toBeTruthy();
+    expect(container.textContent).toContain('var token');
+    // CodeMirror applies span classes for highlighted tokens
+    expect(container.querySelectorAll('.cm-line span').length).toBeGreaterThan(0);
+  });
+
+  it('renders placeholder when value is empty', () => {
+    const { container } = render(
+      <CodeEditor value="" language="javascript" placeholder="// Write test script" />
+    );
+    expect(container.querySelector('.cm-placeholder')?.textContent).toBe('// Write test script');
+  });
 });

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate, keymap } from '@codemirror/view';
+import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate, keymap, placeholder as cmPlaceholder } from '@codemirror/view';
 import { EditorState, Compartment, RangeSetBuilder } from '@codemirror/state';
 import { basicSetup } from 'codemirror';
 import { selectAll } from '@codemirror/commands';
 import { json } from '@codemirror/lang-json';
 import { xml } from '@codemirror/lang-xml';
+import { javascript } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
@@ -13,7 +14,7 @@ import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 export interface CodeEditorProps {
   value: string;
   onChange?: (value: string) => void;
-  language?: 'json' | 'xml' | 'text' | 'html';
+  language?: 'json' | 'xml' | 'text' | 'html' | 'javascript';
   readOnly?: boolean;
   placeholder?: string;
   className?: string;
@@ -28,6 +29,8 @@ const getLanguageExtension = (lang: string) => {
     case 'xml':
     case 'html':
       return xml();
+    case 'javascript':
+      return javascript();
     default:
       return [];
   }
@@ -63,6 +66,9 @@ const lightHighlightStyle = HighlightStyle.define([
   { tag: t.attributeName, color: '#cf222e' }, // XML attribute names
   { tag: t.attributeValue, color: '#0a3069' }, // XML attribute values
   { tag: t.comment, color: '#6e7781' },
+  { tag: t.function(t.variableName), color: '#8250df' },
+  { tag: t.definition(t.variableName), color: '#953800' },
+  { tag: t.regexp, color: '#116329' },
 ]);
 
 const getThemeExtensions = (isDark: boolean) =>
@@ -107,6 +113,9 @@ const customTheme = EditorView.theme({
   },
   '.cm-selectionBackground, ::selection': {
     backgroundColor: 'rgb(var(--color-primary) / 0.22) !important',
+  },
+  '.cm-placeholder': {
+    color: 'rgb(var(--color-on-surface-variant) / 0.5)',
   },
   '.cm-json-comment, .cm-json-comment *': {
     color: '#6e7781 !important',
@@ -210,6 +219,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const langCompartmentRef = useRef<Compartment>(new Compartment());
   const readOnlyCompartmentRef = useRef<Compartment>(new Compartment());
   const themeCompartmentRef = useRef<Compartment>(new Compartment());
+  const placeholderCompartmentRef = useRef<Compartment>(new Compartment());
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -226,6 +236,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         customTheme,
         langCompartmentRef.current.of(getLanguageExtension(language)),
         readOnlyCompartmentRef.current.of(EditorState.readOnly.of(effectiveReadOnly)),
+        placeholderCompartmentRef.current.of(placeholder ? cmPlaceholder(placeholder) : []),
         keymap.of([
           {
             key: 'Mod-a',
@@ -291,6 +302,14 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       effects: readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(effectiveReadOnly)),
     });
   }, [effectiveReadOnly]);
+
+  // Update placeholder when prop changes
+  useEffect(() => {
+    if (!editorViewRef.current) return;
+    editorViewRef.current.dispatch({
+      effects: placeholderCompartmentRef.current.reconfigure(placeholder ? cmPlaceholder(placeholder) : []),
+    });
+  }, [placeholder]);
 
   // Sync value when prop changes from outside without losing cursor if same
   useEffect(() => {

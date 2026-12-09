@@ -652,6 +652,8 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 ? 'html'
                 : rawType === 'text'
                 ? 'text'
+                : rawType === 'javascript'
+                ? 'javascript'
                 : 'json'
             }
             value={body.raw || body.json || ''}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Environment } from '../../types/request';
+import { CodeEditor } from '../CodeEditor';
 
 interface RequestPreRequestTabProps {
   preRequestScript: string;
@@ -137,12 +138,13 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
         </div>
       )}
 
-      <textarea
-        rows={10}
+      <CodeEditor
+        language="javascript"
         value={preRequestScript || ''}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
         placeholder={`// Write pre-request scripts to run before sending\n// Example: Generate auth signature\nvar timestamp = Date.now().toString();\nka.request.setHeader("X-Timestamp", timestamp);\n\n// Example: Dynamic variable\nka.environment.set("request_id", ka.crypto.uuid());`}
-        className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-xs text-on-surface focus:outline-none focus:border-primary resize-none"
+        minHeight="200px"
+        className="w-full flex-1 min-h-0"
       />
     </div>
   );
