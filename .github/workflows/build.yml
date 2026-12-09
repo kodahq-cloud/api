@@ -54,10 +54,13 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Configure Git for private Go modules
-        if: ${{ secrets.GH_PAT != '' }}
         shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
+          if [ -n "$GH_PAT" ]; then
+            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
+          fi
 
       - name: Install Linux dependencies
         run: |
@@ -124,10 +127,13 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Configure Git for private Go modules
-        if: ${{ secrets.GH_PAT != '' }}
         shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
+          if [ -n "$GH_PAT" ]; then
+            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
+          fi
 
       - name: Install Wails v3 CLI
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
@@ -190,10 +196,13 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Configure Git for private Go modules
-        if: ${{ secrets.GH_PAT != '' }}
         shell: bash
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
+          if [ -n "$GH_PAT" ]; then
+            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
+          fi
 
       - name: Install Wails v3 CLI
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
