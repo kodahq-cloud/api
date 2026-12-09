@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -64,5 +66,63 @@ func TestExecuteHttpRequest_InvalidURL(t *testing.T) {
 	}
 	if resp.Status != 0 {
 		t.Errorf("expected status 0 for invalid url, got %d", resp.Status)
+	}
+}
+
+func TestExecuteHttpRequest_ConnectionRefused(t *testing.T) {
+	// Bind and immediately close a listener to get an unused port that refuses connections
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("failed to listen: %v", err)
+	}
+	addr := ln.Addr().String()
+	ln.Close()
+
+	app := &App{ctx: context.Background()}
+	resp, err := app.ExecuteHttpRequest(domain.HttpRequestPayload{
+		Method: "POST",
+		URL:    "http://" + addr + "/v1/test",
+	})
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+	if resp.Status != 0 {
+		t.Errorf("expected status 0, got %d", resp.Status)
+	}
+	want := "Server not found or unable to connect. Please verify the URL and ensure the server is running."
+	if resp.Body != want {
+		t.Errorf("expected body %q, got %q", want, resp.Body)
+	}
+}
+
+func TestFormatHttpRequestError(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{
+			name: "windows connectex actively refused",
+			err:  errors.New(`Post "http://localhost:5000/v1/manufacture-spec/168/plant": dial tcp [::1]:5000: connectex: No connection could be made because the target machine actively refused it.`),
+			want: "Server not found or unable to connect. Please verify the URL and ensure the server is running.",
+		},
+		{
+			name: "dns no such host",
+			err:  errors.New(`Get "http://nonexistent.invalid": dial tcp: lookup nonexistent.invalid: no such host`),
+			want: "Server not found or unable to connect. Please verify the URL and ensure the server is running.",
+		},
+		{
+			name: "timeout",
+			err:  errors.New(`Get "http://localhost:5000": context deadline exceeded`),
+			want: "Request timed out. The server took too long to respond.",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatHttpRequestError(tc.err); got != tc.want {
+				t.Errorf("formatHttpRequestError() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

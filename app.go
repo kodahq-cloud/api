@@ -806,7 +806,7 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 			SizeBytes:  0,
 			Headers:    map[string]string{},
 			Cookies:    map[string]string{},
-			Body:       err.Error(),
+			Body:       formatHttpRequestError(err),
 		}, nil
 	}
 	defer resp.Body.Close()
@@ -860,6 +860,24 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 // SendHttpRequest is an alias for ExecuteHttpRequest
 func (a *App) SendHttpRequest(req domain.HttpRequestPayload) (*domain.HttpResponsePayload, error) {
 	return a.ExecuteHttpRequest(req)
+}
+
+func formatHttpRequestError(err error) string {
+	if err == nil {
+		return ""
+	}
+	lower := strings.ToLower(err.Error())
+	if strings.Contains(lower, "connection refused") ||
+		strings.Contains(lower, "actively refused") ||
+		strings.Contains(lower, "connectex") ||
+		strings.Contains(lower, "no such host") ||
+		strings.Contains(lower, "dial tcp") {
+		return "Server not found or unable to connect. Please verify the URL and ensure the server is running."
+	}
+	if strings.Contains(lower, "context deadline exceeded") || strings.Contains(lower, "i/o timeout") {
+		return "Request timed out. The server took too long to respond."
+	}
+	return err.Error()
 }
 
 // StartMockServer starts a local HTTP mock server matching endpoints of a project

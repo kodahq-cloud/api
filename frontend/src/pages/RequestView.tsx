@@ -1717,6 +1717,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
           onCloseAllTabs={handleCloseAllTabs}
           onDuplicateTab={handleDuplicateRequest}
           onNewTab={(protocol) => handleNewTab(protocol || 'rest')}
+          onReorderTabs={setOpenTabs}
         />
 
         {currentRequest ? (

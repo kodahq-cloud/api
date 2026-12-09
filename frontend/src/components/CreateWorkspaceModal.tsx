@@ -40,7 +40,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      const newWs = await CreateWorkspace(trimmedName, 1);
+      const newWs = await CreateWorkspace(trimmedName);
       if (newWs && newWs.id) {
         onSuccess(newWs);
         onClose();

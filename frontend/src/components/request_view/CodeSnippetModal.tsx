@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ApiRequestItem, Environment } from '../../types/request';
 import { SNIPPET_LANGUAGES, generateCodeSnippet } from '../../utils/codeGenerator';
+import { CodeEditor } from '../CodeEditor';
 
 interface CodeSnippetModalProps {
   isOpen: boolean;
@@ -30,6 +31,17 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
       environment: activeEnvironment,
     });
   }, [selectedLang, request, activeEnvironment]);
+
+  const editorLanguage = useMemo(() => {
+    if (
+      selectedLang === 'javascript_fetch' ||
+      selectedLang === 'javascript_axios' ||
+      selectedLang === 'nodejs_http'
+    ) {
+      return 'javascript';
+    }
+    return 'text';
+  }, [selectedLang]);
 
   if (!isOpen) return null;
 
@@ -124,10 +136,14 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
             </div>
 
             {/* Code Box */}
-            <div className="flex-1 p-4 overflow-auto bg-[#0A0F1D] text-gray-200 font-mono text-xs leading-relaxed select-text">
-              <pre className="whitespace-pre">
-                <code>{snippetCode}</code>
-              </pre>
+            <div className="flex-1 min-h-0 p-3 bg-surface-container-low overflow-hidden">
+              <CodeEditor
+                value={snippetCode}
+                language={editorLanguage}
+                readOnly={true}
+                height="100%"
+                className="w-full h-full"
+              />
             </div>
           </div>
         </div>

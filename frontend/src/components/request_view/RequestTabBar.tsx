@@ -16,6 +16,7 @@ interface RequestTabBarProps {
   onCloseAllTabs: () => void;
   onDuplicateTab: (id: string) => void;
   onNewTab: (protocol?: RequestProtocol) => void;
+  onReorderTabs?: (newOrder: string[]) => void;
 }
 
 export const RequestTabBar: React.FC<RequestTabBarProps> = ({
@@ -30,11 +31,14 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
   onCloseAllTabs,
   onDuplicateTab,
   onNewTab,
+  onReorderTabs,
 }) => {
   const { t } = useI18n();
   const [contextMenuTabId, setContextMenuTabId] = React.useState<string | null>(null);
   const [contextMenuPos, setContextMenuPos] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [showProtocolDropdown, setShowProtocolDropdown] = useState(false);
+  const [draggedTabId, setDraggedTabId] = useState<string | null>(null);
+  const [dragOverTabId, setDragOverTabId] = useState<string | null>(null);
   const tabBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,18 +74,63 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
         const method = (req?.method || 'GET') as HttpMethod;
         const methodColor = getMethodColor(method).text;
         const tabTitle = req?.name || t('request.untitled', 'Untitled Request');
+        const isDragged = draggedTabId === tabId;
+        const isDragOver = dragOverTabId === tabId && draggedTabId !== tabId;
 
         return (
           <div
             key={tabId}
             title={tabTitle}
+            draggable={Boolean(onReorderTabs)}
+            onDragStart={(e) => {
+              if (!onReorderTabs) return;
+              setDraggedTabId(tabId);
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', tabId);
+            }}
+            onDragOver={(e) => {
+              if (!onReorderTabs) return;
+              const fromId = draggedTabId || e.dataTransfer?.getData('text/plain');
+              if (!fromId || fromId === tabId) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              if (dragOverTabId !== tabId) {
+                setDragOverTabId(tabId);
+              }
+            }}
+            onDragLeave={(e) => {
+              if (dragOverTabId === tabId && !e.currentTarget.contains(e.relatedTarget as Node)) {
+                setDragOverTabId(null);
+              }
+            }}
+            onDrop={(e) => {
+              if (!onReorderTabs) return;
+              e.preventDefault();
+              const fromId = draggedTabId || e.dataTransfer.getData('text/plain');
+              if (fromId && fromId !== tabId) {
+                const fromIndex = openTabs.indexOf(fromId);
+                const toIndex = openTabs.indexOf(tabId);
+                if (fromIndex !== -1 && toIndex !== -1) {
+                  const next = [...openTabs];
+                  const [moved] = next.splice(fromIndex, 1);
+                  next.splice(toIndex, 0, moved);
+                  onReorderTabs(next);
+                }
+              }
+              setDraggedTabId(null);
+              setDragOverTabId(null);
+            }}
+            onDragEnd={() => {
+              setDraggedTabId(null);
+              setDragOverTabId(null);
+            }}
             onClick={() => onSelectTab(tabId)}
             onContextMenu={(e) => handleContextMenu(tabId, e)}
             className={`group relative flex items-center gap-2 px-3 py-1.5 rounded-t-xl border-t border-x transition-all cursor-pointer min-w-[120px] max-w-[200px] ${
               isActive
                 ? 'bg-surface border-outline-variant/80 text-on-surface shadow-2xs font-semibold'
                 : 'bg-surface-container-low border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-            }`}
+            } ${isDragged ? 'opacity-50' : ''} ${isDragOver ? 'ring-2 ring-primary/60 bg-primary/10' : ''}`}
           >
             {/* Method pill or Protocol Icon */}
             {req?.protocol === 'graphql' ? (

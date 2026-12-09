@@ -19,6 +19,7 @@ import { RequestTestsTab } from './RequestTestsTab';
 import { CodeSnippetModal } from './CodeSnippetModal';
 import { syncPathParamsWithUrl } from '../../utils/pathVariables';
 import { syncQueryParamsWithUrl, syncUrlWithQueryParams } from '../../utils/queryParams';
+import { parseCurlCommand } from '../../utils/postman';
 
 interface RequestBuilderPaneProps {
   currentRequest: ApiRequestItem;
@@ -62,6 +63,31 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
     onSubtabChange?.(tab);
   };
   const [isSnippetModalOpen, setIsSnippetModalOpen] = useState(false);
+
+  const handleUrlPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData?.getData('text/plain') ?? '';
+    if (!/^curl(?:\s|$)/i.test(pasted.trim())) return;
+
+    try {
+      const parsed = parseCurlCommand(pasted, currentRequest.project_id || '');
+      e.preventDefault();
+      onUpdateRequest({
+        method: parsed.method,
+        url: parsed.url,
+        params: parsed.params,
+        pathParams: parsed.pathParams,
+        headers: parsed.headers,
+        authType: parsed.authType,
+        authData: parsed.authData,
+        auth: parsed.auth,
+        bodyType: parsed.bodyType,
+        bodyContent: parsed.bodyContent,
+        body: parsed.body,
+      });
+    } catch {
+      // Fall back to default paste if cURL parsing fails (e.g. missing URL)
+    }
+  };
 
   const hasParams =
     (currentRequest.params || []).some((p) => p.enabled !== false && (p.key?.trim() || p.value?.trim())) ||
@@ -130,6 +156,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
           const syncedQueryParams = syncQueryParamsWithUrl(url, currentRequest.params || []);
           onUpdateRequest({ url, pathParams: syncedPathParams, params: syncedQueryParams });
         }}
+        onUrlPaste={handleUrlPaste}
         onSend={onSend}
         onCancel={onCancel}
         onSave={onSave}

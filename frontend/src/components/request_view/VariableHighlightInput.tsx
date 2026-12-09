@@ -10,6 +10,7 @@ export interface VariableHighlightInputProps {
   activeEnvironment?: Environment | null;
   pathParams?: KeyValuePair[];
   onHoverVar?: (info: VariableHoverState | null) => void;
+  onPaste?: (e: React.ClipboardEvent<HTMLInputElement>) => void;
   dataTestId?: string;
 }
 
@@ -23,6 +24,7 @@ export const VariableHighlightInput: React.FC<VariableHighlightInputProps> = Rea
     activeEnvironment,
     pathParams,
     onHoverVar,
+    onPaste,
     dataTestId,
   }: VariableHighlightInputProps) => {
     const inputRef = React.useRef<HTMLInputElement>(null);
@@ -88,6 +90,7 @@ export const VariableHighlightInput: React.FC<VariableHighlightInputProps> = Rea
           type="text"
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
+          onPaste={onPaste}
           onScroll={handleScroll}
           placeholder={placeholder}
           data-testid={dataTestId}

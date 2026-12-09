@@ -418,20 +418,25 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   setShowSubscribeModal(true);
                   try {
                     const fetched = await GetPlans();
-                    const proPlans = (fetched || []).filter((p: any) => p && p.type === 'pro');
+                    const proPlans = (fetched || []).filter(
+                      (p): p is NonNullable<typeof p> => Boolean(p && p.type === 'pro')
+                    );
                     setPlans(proPlans);
-                    if (proPlans.length > 0 && !proPlans.some((p: any) => p.id === selectedPlanId)) {
+                    if (proPlans.length > 0 && !proPlans.some((p) => p.id === selectedPlanId)) {
                       setSelectedPlanId(proPlans[0].id);
                     }
                     const amt = proPlans[0]?.discounted_price_per_seat || 30000;
                     const pmRes = await GetPaymentMethods(Math.round(amt));
                     if (pmRes?.payment_fee) {
-                      setPaymentMethods(pmRes.payment_fee);
+                      const validFees = pmRes.payment_fee.filter(
+                        (m): m is NonNullable<typeof m> => Boolean(m)
+                      );
+                      setPaymentMethods(validFees);
                       if (
-                        pmRes.payment_fee.length > 0 &&
-                        !pmRes.payment_fee.some((m) => m.payment_method === selectedPaymentMethod)
+                        validFees.length > 0 &&
+                        !validFees.some((m) => m.payment_method === selectedPaymentMethod)
                       ) {
-                        setSelectedPaymentMethod(pmRes.payment_fee[0].payment_method);
+                        setSelectedPaymentMethod(validFees[0].payment_method);
                       }
                     }
                   } catch (err) {

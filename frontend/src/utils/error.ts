@@ -67,6 +67,9 @@ export function getErrorMessage(err: unknown, defaultMessage = 'An unexpected er
   if (
     lower.includes('dial tcp') ||
     lower.includes('connection refused') ||
+    lower.includes('actively refused') ||
+    lower.includes('connectex') ||
+    lower.includes('no such host') ||
     lower.includes('error while dialing') ||
     lower.includes('connection error') ||
     lower.includes('unavailable') ||

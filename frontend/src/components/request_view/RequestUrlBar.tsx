@@ -14,6 +14,7 @@ interface RequestUrlBarProps {
   onNameChange?: (name: string) => void;
   onMethodChange: (method: HttpMethod) => void;
   onUrlChange: (url: string) => void;
+  onUrlPaste?: (e: React.ClipboardEvent<HTMLInputElement>) => void;
   onSend: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -34,6 +35,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
   onNameChange,
   onMethodChange,
   onUrlChange,
+  onUrlPaste,
   onSend,
   onCancel,
   onSave,
@@ -155,6 +157,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
           <VariableHighlightInput
             value={url}
             onChange={onUrlChange}
+            onPaste={onUrlPaste}
             activeEnvironment={activeEnvironment}
             pathParams={pathParams}
             onHoverVar={onHoverVar}

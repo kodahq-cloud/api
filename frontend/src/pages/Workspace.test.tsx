@@ -42,13 +42,11 @@ vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   DeleteRequestHistory: vi.fn().mockResolvedValue(undefined),
   ClearRequestHistories: vi.fn().mockResolvedValue(undefined),
   CreateWorkspace: vi.fn().mockImplementation(async (name: string) => ({
-
     id: 'ws-created-1',
     name,
     status: 'active',
     role: 'owner',
   })),
-  CreateWorkspace: vi.fn().mockResolvedValue({ id: 'ws-3', name: 'Gamma Workspace', type: 'pro', status: 'active', role: 'owner' }),
   DowngradeToFree: vi.fn().mockResolvedValue({ id: 'usr-1', name: 'Alice Developer', email: 'alice@example.com', plan: 'free' }),
   CreateWorkspaceWithBilling: vi.fn().mockImplementation(async (name: string, seats: number, pm: string) => ({
     workspace: { id: 'ws-created-1', name, seats, status: 'active', role: 'owner' },
@@ -146,7 +144,7 @@ describe('Workspace Component', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(CreateWorkspace).toHaveBeenCalledWith('Gamma Workspace', 1);
+      expect(CreateWorkspace).toHaveBeenCalledWith('Gamma Workspace');
     });
   });
 
