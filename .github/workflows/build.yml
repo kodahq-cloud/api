@@ -1,130 +1,148 @@
-name: Build Desktop & Upload to R2
+name: Release Koda API Desktop
 
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: 'release-${{ github.ref }}'
+  cancel-in-progress: false
 
 env:
-  WAILS_VERSION: v3.1.0
+  PACKAGE_MANAGER: bun
   GOPRIVATE: github.com/kodahq-cloud/*
 
 jobs:
-  verify-tag:
-    name: Check if Tag is on master
-    runs-on: ubuntu-latest
+  prepare-version:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
     outputs:
-      is_master: ${{ steps.check.outputs.is_master }}
+      version: ${{ steps.version_step.outputs.version }}
+      tag_name: ${{ steps.version_step.outputs.tag_name }}
+      target_branch: ${{ steps.version_step.outputs.target_branch }}
+      is_master: ${{ steps.version_step.outputs.is_master }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Check if tagged commit is in master branch
-        id: check
+      - name: Extract Tag, Version, and Check master
+        id: version_step
         run: |
-          git fetch origin master
+          TAG_NAME="${GITHUB_REF_NAME}"
+          VERSION="${TAG_NAME#v}"
+          echo "Processing Release for Tag: $TAG_NAME (Version: $VERSION)"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          git fetch origin master:refs/remotes/origin/master 2>/dev/null || true
+          echo "target_branch=master" >> "$GITHUB_OUTPUT"
+
           if git merge-base --is-ancestor "${{ github.sha }}" origin/master; then
             echo "is_master=true" >> "$GITHUB_OUTPUT"
-            echo "Tag ${{ github.ref_name }} is on master. Proceeding with build."
+            echo "Verified: Tag $TAG_NAME is on master."
           else
             echo "is_master=false" >> "$GITHUB_OUTPUT"
-            echo "Tag ${{ github.ref_name }} (${{ github.sha }}) is not on master. Skipping build."
+            echo "Tag $TAG_NAME (${{ github.sha }}) is not on master. Skipping build."
           fi
 
-  build-linux:
-    name: Build Linux (deb & rpm)
-    needs: verify-tag
-    if: needs.verify-tag.outputs.is_master == 'true'
-    runs-on: ubuntu-latest
+  sync-version:
+    needs: prepare-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      commit_sha: ${{ steps.sync_step.outputs.commit_sha }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - name: Checkout target branch
+        uses: actions/checkout@v7.0.1
         with:
-          go-version-file: go.mod
+          ref: ${{ needs.prepare-version.outputs.target_branch }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set up Bun
+      - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Configure Git for private Go modules
-        shell: bash
-        env:
-          GH_PAT: ${{ secrets.GH_PAT }}
-        run: |
-          if [ -n "$GH_PAT" ]; then
-            git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
-          fi
-
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: 'go.mod'
+          check-latest: true
 
       - name: Install Wails v3 CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
-
-      - name: Sync version from tag & update assets
-        shell: bash
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            TAG_VERSION="${GITHUB_REF_NAME#v}"
-            tmp="$(mktemp)"
-            sed -E "s|^([[:space:]]*version:[[:space:]]*)[\"']?[^\"'#[:space:]]+[\"']?|\1\"${TAG_VERSION}\"|" build/config.yml > "$tmp"
-            mv "$tmp" build/config.yml
-          fi
+          for i in 1 2 3; do
+            if CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0; then
+              break
+            fi
+            if [ "$i" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Attempt $i failed, retrying in 5s..."
+            sleep 5
+          done
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Sync Version across Config, Code, README, and Tag
+        id: sync_step
+        run: |
+          VERSION="${{ needs.prepare-version.outputs.version }}"
+          TAG_NAME="${{ needs.prepare-version.outputs.tag_name }}"
+          TARGET_BRANCH="${{ needs.prepare-version.outputs.target_branch }}"
+
+          python3 -c "
+          import re
+          with open('build/config.yml', 'r') as f:
+              content = f.read()
+          pattern = r'(info:\s*\n(?:[ \t]+.*\n)*?[ \t]+version:\s*[\"\'\']).*?([\"\'\'][ \t]*(?:#.*)?)'
+          new_content = re.sub(pattern, rf'\g<1>${VERSION}\g<2>', content, count=1)
+          with open('build/config.yml', 'w') as f:
+              f.write(new_content)
+          "
+          echo "==> Updated build/config.yml with version: $VERSION"
+
           make update-asset
 
-      - name: Setup .env from ENV_FILE secret
-        shell: bash
-        env:
-          ENV_FILE: ${{ secrets.ENV_FILE }}
-        run: |
-          if [ -z "$ENV_FILE" ]; then
-            echo "Error: secrets.ENV_FILE is not set" >&2
-            exit 1
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet && git diff --staged --quiet; then
+            echo "==> No changes detected. Version and README already up-to-date."
+          else
+            git add -A
+            git commit -m "publish: version ${VERSION}"
+            git push origin "$TARGET_BRANCH"
+            git tag -f "$TAG_NAME"
+            git push origin "refs/tags/${TAG_NAME}" --force
           fi
-          printf '%s\n' "$ENV_FILE" > .env
-          grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
 
-      - name: Build Linux packages (.deb & .rpm)
-        run: |
-          wails3 task linux:create:deb
-          wails3 task linux:create:rpm
-          mkdir -p release-artifacts/linux
-          cp -f bin/*.deb release-artifacts/linux/
-          cp -f bin/*.rpm release-artifacts/linux/
-          cp -f bin/koda-api release-artifacts/linux/koda-api-linux-amd64
+          COMMIT_SHA=$(git rev-parse HEAD)
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Upload Linux artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: desktop-linux
-          path: release-artifacts/linux/*
-          if-no-files-found: error
-
-  build-windows:
-    name: Build Windows (NSIS Installers amd64 & arm64)
-    needs: verify-tag
-    if: needs.verify-tag.outputs.is_master == 'true'
-    runs-on: windows-latest
+  build-linux-windows:
+    needs:
+      - prepare-version
+      - sync-version
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/tss182/wails3-linux-windows:latest
+    env:
+      GIT_COMMITTER_NAME: "github-actions[bot]"
+      GIT_COMMITTER_EMAIL: "github-actions[bot]@users.noreply.github.com"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/checkout@v7.0.1
         with:
-          go-version-file: go.mod
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+          ref: ${{ needs.sync-version.outputs.commit_sha }}
 
       - name: Configure Git for private Go modules
         shell: bash
@@ -135,21 +153,6 @@ jobs:
             git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
           fi
 
-      - name: Install Wails v3 CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
-
-      - name: Sync version from tag & update assets
-        shell: bash
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            TAG_VERSION="${GITHUB_REF_NAME#v}"
-            tmp="$(mktemp)"
-            sed -E "s|^([[:space:]]*version:[[:space:]]*)[\"']?[^\"'#[:space:]]+[\"']?|\1\"${TAG_VERSION}\"|" build/config.yml > "$tmp"
-            mv "$tmp" build/config.yml
-          fi
-          wails3 task common:update:build-assets
-          bash ./scripts/sync-version.sh
-
       - name: Setup .env from ENV_FILE secret
         shell: bash
         env:
@@ -162,38 +165,36 @@ jobs:
           printf '%s\n' "$ENV_FILE" > .env
           grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
 
-      - name: Build Windows NSIS installers (amd64 & arm64)
-        shell: bash
-        run: |
-          mkdir -p release-artifacts/windows
-          wails3 task windows:package GOOS=windows ARCH=amd64 INSTALL_SCOPE=user
-          cp -f bin/koda-api-amd64-installer.exe release-artifacts/windows/
-          wails3 task windows:package GOOS=windows ARCH=arm64 INSTALL_SCOPE=user
-          cp -f bin/koda-api-arm64-installer.exe release-artifacts/windows/
-
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
+      - name: Build Linux & Windows
+        uses: tss182/action-wails3-linux-windows@v1.0.1
         with:
-          name: desktop-windows
-          path: release-artifacts/windows/*
+          skip-setup: "true"
+          app-name: koda-api
+          version: ${{ needs.prepare-version.outputs.version }}
+          pre-build-command: make update-asset
+
+      - name: Upload Linux & Windows Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: linux-windows-artifacts
+          path: |
+            bin/koda-api_${{ needs.prepare-version.outputs.version }}_linux_amd64.deb
+            bin/koda-api-${{ needs.prepare-version.outputs.version }}-1.x86_64.rpm
+            bin/koda-api-${{ needs.prepare-version.outputs.version }}-windows-amd64-installer.exe
+            bin/koda-api-${{ needs.prepare-version.outputs.version }}-windows-arm64-installer.exe
           if-no-files-found: error
 
   build-macos:
-    name: Build macOS (Universal .app)
-    needs: verify-tag
-    if: needs.verify-tag.outputs.is_master == 'true'
+    needs:
+      - prepare-version
+      - sync-version
+    if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/checkout@v7.0.1
         with:
-          go-version-file: go.mod
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+          ref: ${{ needs.sync-version.outputs.commit_sha }}
 
       - name: Configure Git for private Go modules
         shell: bash
@@ -203,20 +204,6 @@ jobs:
           if [ -n "$GH_PAT" ]; then
             git config --global url."https://x-access-token:${GH_PAT}@github.com/".insteadOf "https://github.com/"
           fi
-
-      - name: Install Wails v3 CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
-
-      - name: Sync version from tag & update assets
-        shell: bash
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            TAG_VERSION="${GITHUB_REF_NAME#v}"
-            tmp="$(mktemp)"
-            sed -E "s|^([[:space:]]*version:[[:space:]]*)[\"']?[^\"'#[:space:]]+[\"']?|\1\"${TAG_VERSION}\"|" build/config.yml > "$tmp"
-            mv "$tmp" build/config.yml
-          fi
-          make update-asset
 
       - name: Setup .env from ENV_FILE secret
         shell: bash
@@ -230,47 +217,44 @@ jobs:
           printf '%s\n' "$ENV_FILE" > .env
           grep -E '^(VITE_SENTRY_DSN|APP_ENV)=' .env >> "$GITHUB_ENV" || true
 
-      - name: Build macOS Universal .app
-        run: |
-          wails3 task darwin:package:universal
-          mkdir -p release-artifacts/macos
-          cp -R "bin/koda-api.app" "release-artifacts/macos/"
-
-      - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
+      - name: Build macOS
+        uses: tss182/action-wails3-macos@v1.0.1
         with:
-          name: desktop-macos
-          path: release-artifacts/macos/koda-api.app
+          app-name: koda-api
+          version: ${{ needs.prepare-version.outputs.version }}
+          pre-build-command: make update-asset
+          universal: "true"
+          zip-app: "false"
+          dmg-fail-on-error: "false"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos-artifacts
+          path: |
+            bin/*.app/**
           if-no-files-found: error
 
   upload-r2:
-    name: Upload Build Artifacts to S3 / Cloudflare R2
-    needs: [build-linux, build-windows, build-macos]
-    runs-on: ubuntu-latest
+    needs:
+      - prepare-version
+      - build-linux-windows
+      - build-macos
+    if: needs.prepare-version.outputs.is_master == 'true'
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repository (for version lookup)
-        uses: actions/checkout@v7
-
       - name: Download all build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
-          path: dist-artifacts
+          path: dist-release
+          merge-multiple: true
 
-      - name: Resolve release version & prefix
-        shell: bash
+      - name: Generate SHA256 Checksums
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            VERSION="${{ github.ref_name }}"
-          else
-            CFG_VER=$(sed -n '/^info:/,/^[a-zA-Z]/p' build/config.yml | grep -E '^[[:space:]]*version:' | head -n 1 | sed -E 's/.*version:[[:space:]]*["'"'"']?([^"'"'"'#[:space:]]+).*/\1/')
-            SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
-            VERSION="v${CFG_VER:-0.0.0}-${SHORT_SHA}"
-          fi
-          PREFIX="${{ vars.R2_PREFIX }}"
-          PREFIX="${PREFIX:-desktop}"
-          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "R2_PREFIX=${PREFIX%/}" >> "$GITHUB_ENV"
-          echo "Resolved version: $VERSION, prefix: ${PREFIX%/}"
+          cd dist-release
+          find . -maxdepth 1 -type f ! -name 'checksums.txt' -exec sha256sum {} + > checksums.txt
+          ls -lh
+          cat checksums.txt
 
       - name: Upload to S3-compatible storage (Cloudflare R2)
         env:
@@ -279,6 +263,8 @@ jobs:
           AWS_DEFAULT_REGION: ${{ vars.R2_REGION || 'auto' }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PREFIX: ${{ vars.R2_PREFIX || 'desktop' }}
+          TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
         run: |
           for var in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT R2_BUCKET; do
             if [ -z "${!var}" ]; then
@@ -287,14 +273,6 @@ jobs:
             fi
           done
 
-          # Flatten artifact directories into os-grouped structure
-          ls -laR dist-artifacts
-
-          aws s3 sync dist-artifacts/desktop-linux/ "s3://${R2_BUCKET}/${R2_PREFIX}/${RELEASE_VERSION}/linux/" --endpoint-url "${R2_ENDPOINT}"
-          aws s3 sync dist-artifacts/desktop-windows/ "s3://${R2_BUCKET}/${R2_PREFIX}/${RELEASE_VERSION}/windows/" --endpoint-url "${R2_ENDPOINT}"
-          aws s3 sync dist-artifacts/desktop-macos/ "s3://${R2_BUCKET}/${R2_PREFIX}/${RELEASE_VERSION}/macos/" --endpoint-url "${R2_ENDPOINT}"
-
-          # Also update latest/
-          aws s3 sync dist-artifacts/desktop-linux/ "s3://${R2_BUCKET}/${R2_PREFIX}/latest/linux/" --endpoint-url "${R2_ENDPOINT}" --delete
-          aws s3 sync dist-artifacts/desktop-windows/ "s3://${R2_BUCKET}/${R2_PREFIX}/latest/windows/" --endpoint-url "${R2_ENDPOINT}" --delete
-          aws s3 sync dist-artifacts/desktop-macos/ "s3://${R2_BUCKET}/${R2_PREFIX}/latest/macos/" --endpoint-url "${R2_ENDPOINT}" --delete
+          PREFIX="${R2_PREFIX%/}"
+          aws s3 sync dist-release/ "s3://${R2_BUCKET}/${PREFIX}/${TAG_NAME}/" --endpoint-url "${R2_ENDPOINT}"
+          aws s3 sync dist-release/ "s3://${R2_BUCKET}/${PREFIX}/latest/" --endpoint-url "${R2_ENDPOINT}" --delete
