@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/kodahq-cloud/api/database/migration"
+	"github.com/kodahq-cloud/api/migration"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/infrastructure/logger"
 

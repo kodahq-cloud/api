@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kodahq-cloud/api/database/migration"
+	"github.com/kodahq-cloud/api/migration"
 
 	"github.com/rs/zerolog/log"
 	_ "modernc.org/sqlite"

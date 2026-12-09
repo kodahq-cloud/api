@@ -3,7 +3,9 @@ package domain
 // Invoice represents an invoice entity fetched directly online from the server
 type Invoice struct {
 	ID            string  `json:"id"`
+	UserID        string  `json:"user_id,omitempty"`
 	WorkspaceID   string  `json:"workspace_id"`
+	PlanID        string  `json:"plan_id,omitempty"`
 	Type          string  `json:"type"`
 	Seats         int     `json:"seats"`
 	Price         float64 `json:"price"`

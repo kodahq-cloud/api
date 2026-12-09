@@ -31,6 +31,22 @@ func parseSubscriptionEnd(raw string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
+// IsUserSubscriptionExpired reports whether a Pro user's subscription has ended (all activities are locked).
+// Free users and guest sessions never expire.
+func IsUserSubscriptionExpired(u *domain.User, now time.Time) bool {
+	if u == nil || u.IsGuest || u.SubscriptionEndAt == nil {
+		return false
+	}
+	if !strings.EqualFold(u.Plan, "pro") {
+		return false
+	}
+	end, ok := parseSubscriptionEnd(*u.SubscriptionEndAt)
+	if !ok {
+		return false
+	}
+	return now.UTC().After(end)
+}
+
 // IsWorkspaceExpired reports whether a Pro workspace subscription has ended (the workspace is read-only).
 // Free workspaces never expire.
 func IsWorkspaceExpired(ws *domain.Workspace, now time.Time) bool {
@@ -64,11 +80,30 @@ func (s *auth) findLocalWorkspace(ctx context.Context, workspaceID string) *doma
 	return nil
 }
 
-// ensureWorkspaceWritable returns domain.ErrWorkspaceReadOnly when the workspace subscription has expired.
+// ensureWorkspaceWritable returns domain.ErrWorkspaceReadOnly when the user's Pro subscription has expired,
+// or domain.ErrProSubscriptionRequired when a Free user attempts to modify a non-default workspace.
 func (s *auth) ensureWorkspaceWritable(ctx context.Context, workspaceID string) error {
 	if s.isGuest() {
 		return nil
 	}
+	s.mu.RLock()
+	user := s.currentUser
+	s.mu.RUnlock()
+
+	if user != nil {
+		if IsUserSubscriptionExpired(user, time.Now()) {
+			return domain.ErrWorkspaceReadOnly
+		}
+		if !strings.EqualFold(user.Plan, "pro") {
+			ws := s.findLocalWorkspace(ctx, strings.TrimSpace(workspaceID))
+			if ws != nil && !ws.IsDefault {
+				return domain.ErrProSubscriptionRequired
+			}
+			return nil
+		}
+		return nil
+	}
+
 	ws := s.findLocalWorkspace(ctx, strings.TrimSpace(workspaceID))
 	if IsWorkspaceExpired(ws, time.Now()) {
 		return domain.ErrWorkspaceReadOnly

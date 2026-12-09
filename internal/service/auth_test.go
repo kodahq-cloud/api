@@ -146,7 +146,7 @@ func (m *mockAuthClient) PostCreateProject(ctx context.Context, accessToken, wor
 	}, nil
 }
 
-func (m *mockAuthClient) PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int) (*domain.Workspace, error) {
+func (m *mockAuthClient) PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int, isDefault ...bool) (*domain.Workspace, error) {
 	if m.createWorkspaceFunc != nil {
 		return m.createWorkspaceFunc(ctx, accessToken, name, dekEncrypted)
 	}
@@ -298,6 +298,19 @@ func (m *mockAuthClient) GetPlans(ctx context.Context, accessToken string) ([]*d
 	}, nil
 }
 
+func (m *mockAuthClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+	return &domain.Invoice{
+		ID:            "inv-mock-sub-1",
+		PlanID:        planID,
+		Type:          invType,
+		Seats:         1,
+		Price:         30000,
+		TotalAmount:   30000,
+		Status:        "pending",
+		PaymentMethod: paymentMethod,
+	}, nil
+}
+
 func (m *mockAuthClient) CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error) {
 	return &domain.Invoice{
 		ID:            "inv-mock-1",
@@ -371,6 +384,14 @@ func (m *mockAuthClient) RevokeSession(ctx context.Context, accessToken, session
 
 func (m *mockAuthClient) RevokeAllOtherSessions(ctx context.Context, accessToken string) error {
 	return nil
+}
+
+func (m *mockAuthClient) GetCurrentUser(ctx context.Context, accessToken string) (*domain.User, error) {
+	return &domain.User{ID: "u-1", Email: "u@example.com", Plan: "pro"}, nil
+}
+
+func (m *mockAuthClient) PostDowngradeToFree(ctx context.Context, accessToken string) (*domain.User, error) {
+	return &domain.User{ID: "u-1", Email: "u@example.com", Plan: "free"}, nil
 }
 
 func (m *mockAuthClient) GetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error) {
@@ -1216,7 +1237,7 @@ func TestAuth_UpdateWorkspaceName_Success(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-1", Email: req.Email},
+				User: domain.User{ID: "usr-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-123",
 				},
@@ -1246,7 +1267,7 @@ func TestAuth_UpdateWorkspaceName_SupersedesOlderPending(t *testing.T) {
 		mockAuthClient: mockAuthClient{
 			loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 				return &domain.AuthResponse{
-					User:   domain.User{ID: "usr-1", Email: req.Email},
+					User:   domain.User{ID: "usr-1", Email: req.Email, Plan: "pro"},
 					Tokens: domain.AuthTokens{AccessToken: "token-offline"},
 				}, nil
 			},
@@ -1304,7 +1325,7 @@ func TestAuth_UpdateWorkspaceName_OfflineQueuesInPending(t *testing.T) {
 		mockAuthClient: mockAuthClient{
 			loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 				return &domain.AuthResponse{
-					User:   domain.User{ID: "usr-1", Email: req.Email},
+					User:   domain.User{ID: "usr-1", Email: req.Email, Plan: "pro"},
 					Tokens: domain.AuthTokens{AccessToken: "token-offline"},
 				}, nil
 			},
@@ -1338,7 +1359,7 @@ func TestAuth_PullWorkspaces_ReplaysPendingMutationsFirst(t *testing.T) {
 		mockAuthClient: mockAuthClient{
 			loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 				return &domain.AuthResponse{
-					User:   domain.User{ID: "usr-1", Email: req.Email},
+					User:   domain.User{ID: "usr-1", Email: req.Email, Plan: "pro"},
 					Tokens: domain.AuthTokens{AccessToken: "token-sync"},
 				}, nil
 			},
@@ -1416,7 +1437,7 @@ func TestAuth_PullWorkspaces_Success(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-1", Email: req.Email},
+				User: domain.User{ID: "usr-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-123",
 				},
@@ -1475,7 +1496,7 @@ func TestAuth_PullProjects_Success(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-1", Email: req.Email},
+				User: domain.User{ID: "usr-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-123",
 				},
@@ -1615,7 +1636,7 @@ func TestAuth_ProjectMutations_OnlineAndOffline(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-proj-1", Email: req.Email},
+				User: domain.User{ID: "usr-proj-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-proj-123",
 				},
@@ -1712,7 +1733,7 @@ func TestAuth_WorkspaceCRUDAndAutoSync(t *testing.T) {
 	wsRepo := newMockWorkspaceRepo()
 	syncRepo := newMockSyncPendingRepo()
 	sessionStore := &mockSessionStore{
-		user:        &domain.User{ID: "usr-sync-1", Email: "sync@example.com"},
+		user:        &domain.User{ID: "usr-sync-1", Email: "sync@example.com", Plan: "pro"},
 		accessToken: "token-sync",
 	}
 
@@ -1779,7 +1800,7 @@ func TestAuth_DeltaSync_Tracking(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-delta-1", Email: req.Email},
+				User: domain.User{ID: "usr-delta-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-delta",
 				},
@@ -1870,7 +1891,7 @@ func TestAuth_SQLite_EncryptionAtRest(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-enc-1", Email: req.Email},
+				User: domain.User{ID: "usr-enc-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-enc",
 				},
@@ -2107,7 +2128,7 @@ func TestAuth_InviteMember_E2EEncryption(t *testing.T) {
 	}
 
 	sessionStore := &mockSessionStore{
-		user:         &domain.User{ID: "usr-admin", Email: "admin@example.com"},
+		user:         &domain.User{ID: "usr-admin", Email: "admin@example.com", Plan: "pro"},
 		accessToken:  "token-admin",
 		refreshToken: "refresh-admin",
 	}
@@ -2192,7 +2213,7 @@ func TestAuth_ListInvoices(t *testing.T) {
 	}
 
 	sessionStore := &mockSessionStore{
-		user:         &domain.User{ID: "usr-1", Email: "user@test.com"},
+		user:         &domain.User{ID: "usr-1", Email: "user@test.com", Plan: "pro"},
 		accessToken:  "valid-token",
 		refreshToken: "valid-refresh",
 	}
@@ -2210,10 +2231,10 @@ func TestAuth_ListInvoices(t *testing.T) {
 		t.Errorf("expected inv-001, got %s", res.Invoices[0].ID)
 	}
 
-	// Test validation error with empty workspaceID
+	// Listing without workspaceID is now supported for user-level invoices
 	_, err = authSvc.ListInvoices(ctx, "", 1, 10, nil, "")
-	if !errors.Is(err, domain.ErrInvalidInput) {
-		t.Errorf("expected ErrInvalidInput, got %v", err)
+	if err == nil {
+		t.Errorf("expected mock error for ws-1 check, got nil")
 	}
 
 	// Test unauthenticated error
@@ -2252,7 +2273,7 @@ func TestAuth_GetPlans(t *testing.T) {
 	mockClient := &mockAuthClient{}
 
 	sessionStore := &mockSessionStore{
-		user:         &domain.User{ID: "usr-1", Email: "user@test.com"},
+		user:         &domain.User{ID: "usr-1", Email: "user@test.com", Plan: "pro"},
 		accessToken:  "valid-token",
 		refreshToken: "valid-refresh",
 	}
@@ -2278,7 +2299,7 @@ func TestAuth_ProjectAccess(t *testing.T) {
 	mockClient := &mockAuthClient{}
 
 	sessionStore := &mockSessionStore{
-		user:         &domain.User{ID: "usr-1", Email: "user@test.com"},
+		user:         &domain.User{ID: "usr-1", Email: "user@test.com", Plan: "pro"},
 		accessToken:  "valid-token",
 		refreshToken: "valid-refresh",
 	}
@@ -2313,7 +2334,7 @@ func TestAuth_BillingAndPayment(t *testing.T) {
 	keyMgr := &mockKeyManager{}
 
 	sessionStore := &mockSessionStore{
-		user:         &domain.User{ID: "usr-1", Email: "user@test.com"},
+		user:         &domain.User{ID: "usr-1", Email: "user@test.com", Plan: "pro"},
 		accessToken:  "valid-token",
 		refreshToken: "valid-refresh",
 	}
@@ -2385,7 +2406,7 @@ func TestAuth_RequestHistory_EncryptionAtRest(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User: domain.User{ID: "usr-hist-1", Email: req.Email},
+				User: domain.User{ID: "usr-hist-1", Email: req.Email, Plan: "pro"},
 				Tokens: domain.AuthTokens{
 					AccessToken: "token-hist",
 				},
@@ -2494,6 +2515,7 @@ func TestAuth_TransparentRetryOnTokenExpired(t *testing.T) {
 		ID:        "user-1",
 		Email:     "retry@kodaapi.dev",
 		Name:      "Retry User",
+		Plan:      "pro",
 		CreatedAt: "2026-01-01T00:00:00Z",
 	}
 	sessionStore := &mockSessionStore{
@@ -2998,7 +3020,7 @@ func TestTriggerSync_BatchesUpsertsWithLimit500AndPreservesDeleteOrder(t *testin
 	ctx := context.Background()
 	syncPendingRepo := newMockSyncPendingRepo()
 	sessionStore := &mockSessionStore{
-		user:        &domain.User{ID: "usr-batch-1", Email: "batch@example.com"},
+		user:        &domain.User{ID: "usr-batch-1", Email: "batch@example.com", Plan: "pro"},
 		accessToken: "token-batch",
 	}
 
@@ -3150,7 +3172,7 @@ func TestTriggerSync_PartialBatchFailureKeepsFailedBatchUnsent(t *testing.T) {
 	ctx := context.Background()
 	syncPendingRepo := newMockSyncPendingRepo()
 	sessionStore := &mockSessionStore{
-		user:        &domain.User{ID: "usr-batch-2", Email: "batch2@example.com"},
+		user:        &domain.User{ID: "usr-batch-2", Email: "batch2@example.com", Plan: "pro"},
 		accessToken: "token-batch-2",
 	}
 

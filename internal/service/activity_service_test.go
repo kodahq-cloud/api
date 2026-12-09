@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/kodahq-cloud/api/database/migration"
+	"github.com/kodahq-cloud/api/migration"
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/ports"
@@ -62,7 +62,7 @@ func newActivityEnv(t *testing.T) *activityEnv {
 	e.client = &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 			return &domain.AuthResponse{
-				User:   domain.User{ID: "usr-1", Email: req.Email, Name: "Olivia"},
+				User:   domain.User{ID: "usr-1", Email: req.Email, Name: "Olivia", Plan: "pro"},
 				Tokens: domain.AuthTokens{AccessToken: "token-1"},
 			}, nil
 		},
@@ -468,6 +468,13 @@ func TestActivity_NothingIsRecordedWhileReadOnly(t *testing.T) {
 
 	past := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
 	e.setWorkspace("pro", &past)
+	e.client.loginFunc = func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
+		return &domain.AuthResponse{
+			User:   domain.User{ID: "usr-1", Email: req.Email, Name: "Olivia", Plan: "pro", SubscriptionEndAt: &past},
+			Tokens: domain.AuthTokens{AccessToken: "token-1"},
+		}, nil
+	}
+	_, _ = e.svc.Login(e.ctx, domain.LoginRequest{Email: "olivia@example.com", Password: "pwd"})
 	if _, err := e.svc.SaveFolder(e.ctx, e.projID, &domain.Folder{ID: uuid.NewString(), Name: "Blocked"}); !errors.Is(err, domain.ErrWorkspaceReadOnly) {
 		t.Fatalf("expected ErrWorkspaceReadOnly, got %v", err)
 	}

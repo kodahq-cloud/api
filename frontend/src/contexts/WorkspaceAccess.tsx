@@ -6,6 +6,13 @@ export interface WorkspaceSubscriptionInfo {
   subscription_end_at?: string | null;
 }
 
+/** Minimal user shape needed to decide subscription access and lock state. */
+export interface UserSubscriptionInfo {
+  plan?: string | null;
+  subscription_end_at?: string | null;
+  is_guest?: boolean;
+}
+
 export interface WorkspaceAccess {
   /** True when the Pro subscription has ended: nothing can be edited or run until it is renewed. */
   readOnly: boolean;
@@ -44,6 +51,50 @@ export function isWorkspaceExpired(ws?: WorkspaceSubscriptionInfo | null, now: n
 }
 
 const MAX_TIMER_MS = 2_147_483_647; // setTimeout upper bound (~24.8 days)
+
+/** Returns true when a Pro user's subscription has passed its end date (all activities are locked). */
+export function isUserExpired(user?: UserSubscriptionInfo | null, now: number = Date.now()): boolean {
+  if (!user || user.is_guest) return false;
+  const plan = (user.plan || 'free').toLowerCase();
+  if (plan !== 'pro') return false;
+  const end = parseSubscriptionEnd(user.subscription_end_at);
+  if (end === null) return false;
+  return now > end;
+}
+
+/** Returns true when the user has an active (non-expired) Pro subscription. */
+export function isUserProActive(user?: UserSubscriptionInfo | null, now: number = Date.now()): boolean {
+  if (!user || user.is_guest) return false;
+  return (user.plan || 'free').toLowerCase() === 'pro' && !isUserExpired(user, now);
+}
+
+/**
+ * Returns whether all activities are locked because the user's Pro subscription has expired,
+ * flipping automatically when the end date passes while the app is open.
+ */
+export function useUserReadOnly(user?: UserSubscriptionInfo | null): boolean {
+  const plan = user?.plan;
+  const endAt = user?.subscription_end_at;
+  const isGuest = user?.is_guest;
+  const [readOnly, setReadOnly] = useState<boolean>(() =>
+    isUserExpired({ plan, subscription_end_at: endAt, is_guest: isGuest })
+  );
+
+  useEffect(() => {
+    const info = { plan, subscription_end_at: endAt, is_guest: isGuest };
+    setReadOnly(isUserExpired(info));
+
+    const end = parseSubscriptionEnd(endAt);
+    if (end === null || isGuest || (plan || 'free').toLowerCase() !== 'pro') return;
+    const remaining = end - Date.now();
+    if (remaining <= 0) return;
+
+    const timer = window.setTimeout(() => setReadOnly(isUserExpired(info)), Math.min(remaining + 500, MAX_TIMER_MS));
+    return () => window.clearTimeout(timer);
+  }, [plan, endAt, isGuest]);
+
+  return readOnly;
+}
 
 /**
  * Returns whether the workspace is read-only, flipping automatically when the end date passes

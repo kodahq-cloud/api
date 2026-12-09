@@ -987,7 +987,7 @@ func (s *auth) flushPendingUpsertSegment(ctx context.Context, seg *pendingUpsert
 }
 
 func (s *auth) syncPendingMutations(ctx context.Context, _ string) {
-	if s.isGuest() || s.syncPendingRepo == nil {
+	if s.isGuest() || s.syncPendingRepo == nil || !s.isUserProActive() {
 		return
 	}
 	if !s.syncPendingMu.TryLock() {
@@ -1187,8 +1187,106 @@ func (s *auth) syncSingleMutation(ctx context.Context, p *domain.SyncPending) {
 
 
 
+func (s *auth) isUserProActive() bool {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return false
+	}
+	return strings.EqualFold(u.Plan, "pro") && !IsUserSubscriptionExpired(u, time.Now())
+}
+
+func (s *auth) isUserFree() bool {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+	if u == nil || u.IsGuest {
+		return false
+	}
+	return !strings.EqualFold(u.Plan, "pro")
+}
+
+func (s *auth) ensureLocalDefaultWorkspace(ctx context.Context) {
+	if s.workspaceRepo == nil || s.isGuest() {
+		return
+	}
+	list, err := s.workspaceRepo.GetLocalWorkspaces(ctx)
+	if err != nil {
+		return
+	}
+	for _, ws := range list {
+		if ws != nil && ws.IsDefault {
+			return
+		}
+	}
+	// If user already has a local workspace (e.g. migrated from older schema), mark the first one as default
+	if len(list) > 0 && list[0] != nil {
+		ws := *list[0]
+		ws.IsDefault = true
+		_ = s.workspaceRepo.UpsertWorkspaces(ctx, []*domain.Workspace{&ws})
+		return
+	}
+
+	s.mu.RLock()
+	user := s.currentUser
+	s.mu.RUnlock()
+	if user == nil || user.Email == "" {
+		return
+	}
+
+	firstName := "My"
+	if parts := strings.Fields(strings.TrimSpace(user.Name)); len(parts) > 0 {
+		firstName = parts[0]
+	}
+	plainName := fmt.Sprintf("%s's Workspace", firstName)
+
+	dekBytes, err := security.GenerateRandomKey(32)
+	if err != nil {
+		return
+	}
+	rawDEK := base64.StdEncoding.EncodeToString(dekBytes)
+	encryptedName, err := security.EncryptAES(plainName, rawDEK)
+	if err != nil {
+		encryptedName = plainName
+	}
+
+	var encryptedDEK string
+	if s.keyManager != nil {
+		if pubKeyPEM, _, kErr := s.keyManager.GetKeyPair(user.Email); kErr == nil && strings.TrimSpace(pubKeyPEM) != "" {
+			encryptedDEK, _ = security.EncryptWithPublicKey([]byte(rawDEK), pubKeyPEM)
+		}
+	}
+
+	id, err := uuid.NewV7()
+	if err != nil {
+		id = uuid.Must(uuid.NewRandom())
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	defaultWS := &domain.Workspace{
+		ID:           id.String(),
+		Name:         encryptedName,
+		Type:         "free",
+		Seats:        1,
+		Status:       "active",
+		IsDefault:    true,
+		Role:         "owner",
+		DEKEncrypted: encryptedDEK,
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+	s.setCachedDEK(defaultWS.ID, rawDEK)
+	_ = s.workspaceRepo.UpsertWorkspaces(ctx, []*domain.Workspace{defaultWS})
+}
+
 func (s *auth) PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error) {
 	if s.isGuest() {
+		return s.GetLocalWorkspaces(ctx)
+	}
+	if s.GetSessionToken() == "" {
+		return nil, domain.ErrUnauthorized
+	}
+	if !s.isUserProActive() {
 		return s.GetLocalWorkspaces(ctx)
 	}
 
@@ -1228,13 +1326,20 @@ func (s *auth) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, err
 	if s.workspaceRepo == nil {
 		return []*domain.Workspace{}, nil
 	}
+	if s.isUserFree() {
+		s.ensureLocalDefaultWorkspace(ctx)
+	}
 	workspaces, err := s.workspaceRepo.GetLocalWorkspaces(ctx)
 	if err != nil {
 		return nil, err
 	}
 
+	freeOnly := s.isUserFree()
 	var result []*domain.Workspace
 	for _, ws := range workspaces {
+		if freeOnly && !ws.IsDefault {
+			continue
+		}
 		if ws.Status != "" && ws.Status != "active" && !(ws.Status == "inactive" && ws.Role == "owner") {
 			continue
 		}
@@ -1465,14 +1570,12 @@ func (s *auth) CreateWorkspace(ctx context.Context, name string, seats ...int) (
 		}, nil
 	}
 
-	if seatsCount <= 2 {
-		existingWS, err := s.GetLocalWorkspaces(ctx)
-		if err == nil {
-			for _, w := range existingWS {
-				if (w.Role == "owner" || w.Role == "") && w.Type == "free" && w.Status == "active" {
-					return nil, errors.New("maximum 1 Free workspace allowed per account; you already own a Free workspace")
-				}
-			}
+	if !s.isGuest() {
+		if IsUserSubscriptionExpired(user, time.Now()) {
+			return nil, domain.ErrWorkspaceReadOnly
+		}
+		if !strings.EqualFold(user.Plan, "pro") {
+			return nil, domain.ErrProSubscriptionRequired
 		}
 	}
 
@@ -1535,11 +1638,22 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 		return errors.New("workspace ID is required")
 	}
 
+	if existing := s.findLocalWorkspace(ctx, workspaceID); existing != nil && existing.IsDefault {
+		return domain.ErrCannotDeleteDefaultWS
+	}
+
 	if s.isGuest() {
 		if s.workspaceRepo != nil {
 			_ = s.workspaceRepo.DeleteWorkspace(ctx, workspaceID)
 		}
 		return nil
+	}
+
+	s.mu.RLock()
+	user := s.currentUser
+	s.mu.RUnlock()
+	if IsUserSubscriptionExpired(user, time.Now()) {
+		return domain.ErrWorkspaceReadOnly
 	}
 
 	password = strings.TrimSpace(password)
@@ -1688,7 +1802,7 @@ func (s *auth) RemoveWorkspaceUser(ctx context.Context, workspaceID, targetUserI
 }
 
 func (s *auth) TriggerSync(ctx context.Context) error {
-	if s.isGuest() {
+	if s.isGuest() || !s.isUserProActive() {
 		return nil
 	}
 
@@ -4366,6 +4480,21 @@ func (s *auth) CreateInvoice(ctx context.Context, workspaceID string, invType st
 	})
 }
 
+func (s *auth) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+	if s.isGuest() {
+		return nil, domain.ErrUnauthorized
+	}
+	planID = strings.TrimSpace(planID)
+	invType = strings.TrimSpace(invType)
+	if invType == "" {
+		invType = "subscription"
+	}
+	paymentMethod = strings.TrimSpace(paymentMethod)
+	return withAuthRetryVal(s, ctx, func(tok string) (*domain.Invoice, error) {
+		return s.client.CreateSubscriptionInvoice(ctx, tok, planID, invType, paymentMethod)
+	})
+}
+
 func (s *auth) ListInvoices(ctx context.Context, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
 	if s.isGuest() {
 		return &domain.InvoiceListResponse{
@@ -4377,9 +4506,6 @@ func (s *auth) ListInvoices(ctx context.Context, workspaceID string, page, limit
 	}
 
 	workspaceID = strings.TrimSpace(workspaceID)
-	if workspaceID == "" {
-		return nil, domain.ErrInvalidInput
-	}
 
 	return withAuthRetryVal(s, ctx, func(tok string) (*domain.InvoiceListResponse, error) {
 		return s.client.ListInvoices(ctx, tok, workspaceID, page, limit, statuses, search)
@@ -4473,7 +4599,10 @@ func (s *auth) CheckPaymentStatus(ctx context.Context, invoiceID string) (*domai
 	}
 
 	if resp != nil && resp.IsPaid {
-		// Trigger background sync to pull the newly activated workspace
+		if _, rErr := s.RefreshCurrentUser(ctx); rErr != nil {
+			log.Warn().Err(rErr).Msg("Failed to refresh user after payment")
+		}
+		// Trigger background sync to push local default workspace & pull remote workspaces
 		go func() {
 			bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
@@ -4482,6 +4611,54 @@ func (s *auth) CheckPaymentStatus(ctx context.Context, invoiceID string) (*domai
 	}
 
 	return resp, nil
+}
+
+func (s *auth) RefreshCurrentUser(ctx context.Context) (*domain.User, error) {
+	if s.isGuest() {
+		s.mu.RLock()
+		u := s.currentUser
+		s.mu.RUnlock()
+		return u, nil
+	}
+	u, err := withAuthRetryVal(s, ctx, func(tok string) (*domain.User, error) {
+		return s.client.GetCurrentUser(ctx, tok)
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.currentUser = u
+	s.mu.Unlock()
+	if s.userRepo != nil {
+		_ = s.userRepo.SaveUser(ctx, u)
+	}
+	if s.sessionStore != nil {
+		_ = s.sessionStore.SaveSession(u, s.GetSessionToken(), s.refreshToken)
+	}
+	return u, nil
+}
+
+func (s *auth) DowngradeToFree(ctx context.Context) (*domain.User, error) {
+	if s.isGuest() {
+		return nil, domain.ErrUnauthorized
+	}
+	u, err := withAuthRetryVal(s, ctx, func(tok string) (*domain.User, error) {
+		return s.client.PostDowngradeToFree(ctx, tok)
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.currentUser = u
+	s.mu.Unlock()
+	if s.userRepo != nil {
+		_ = s.userRepo.SaveUser(ctx, u)
+	}
+	if s.sessionStore != nil {
+		_ = s.sessionStore.SaveSession(u, s.GetSessionToken(), s.refreshToken)
+	}
+	s.ensureLocalDefaultWorkspace(ctx)
+	return u, nil
 }
 
 func (s *auth) CheckServerStatus(ctx context.Context) bool {

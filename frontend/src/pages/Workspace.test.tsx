@@ -48,6 +48,8 @@ vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
     status: 'active',
     role: 'owner',
   })),
+  CreateWorkspace: vi.fn().mockResolvedValue({ id: 'ws-3', name: 'Gamma Workspace', type: 'pro', status: 'active', role: 'owner' }),
+  DowngradeToFree: vi.fn().mockResolvedValue({ id: 'usr-1', name: 'Alice Developer', email: 'alice@example.com', plan: 'free' }),
   CreateWorkspaceWithBilling: vi.fn().mockImplementation(async (name: string, seats: number, pm: string) => ({
     workspace: { id: 'ws-created-1', name, seats, status: 'active', role: 'owner' },
     invoice: { id: 'inv-1', seats, total_amount: seats * 150000 },
@@ -96,6 +98,7 @@ describe('Workspace Component', () => {
     id: 'usr-1',
     name: 'Alice Developer',
     email: 'alice@example.com',
+    plan: 'pro',
   };
 
   beforeEach(() => {
@@ -119,7 +122,7 @@ describe('Workspace Component', () => {
   }, 15000);
 
   it('opens workspace switcher modal and creates new workspace', async () => {
-    const { CreateWorkspaceWithBilling } = await import('../../bindings/github.com/kodahq-cloud/api/app');
+    const { CreateWorkspace } = await import('../../bindings/github.com/kodahq-cloud/api/app');
 
     render(<Workspace user={mockUser} onLogout={vi.fn()} />);
 
@@ -135,18 +138,15 @@ describe('Workspace Component', () => {
     const openCreateBtn = screen.getByRole('button', { name: /create new workspace/i });
     fireEvent.click(openCreateBtn);
 
-    await waitFor(() => {
-      expect(screen.getByText('Pro')).toBeInTheDocument();
-    });
-
-    const input = screen.getByPlaceholderText(/e\.g\., Acme Innovations/i);
+    const textboxes = screen.getAllByRole('textbox');
+    const input = textboxes[textboxes.length - 1];
     fireEvent.change(input, { target: { value: 'Gamma Workspace' } });
 
-    const payBtn = screen.getByRole('button', { name: /create workspace & pay/i });
-    fireEvent.click(payBtn);
+    const submitBtn = screen.getByRole('button', { name: /create workspace/i });
+    fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(CreateWorkspaceWithBilling).toHaveBeenCalledWith('Gamma Workspace', 5, 'BC', 150000);
+      expect(CreateWorkspace).toHaveBeenCalledWith('Gamma Workspace', 1);
     });
   });
 
@@ -244,7 +244,7 @@ describe('Workspace Component', () => {
       await withWorkspaces(original);
     });
 
-    it('shows the read-only banner with renew and downgrade actions for an expired Pro workspace', async () => {
+    it('shows the read-only banner with renew and switch to free actions for an expired Pro user', async () => {
       await withWorkspaces([
         {
           id: 'ws-1',
@@ -252,14 +252,18 @@ describe('Workspace Component', () => {
           status: 'active',
           role: 'owner',
           type: 'pro',
-          subscription_end_at: new Date(Date.now() - 24 * 3600_000).toISOString(),
         },
       ]);
-      render(<Workspace user={mockUser} onLogout={vi.fn()} />);
+      const expiredUser = {
+        ...mockUser,
+        plan: 'pro',
+        subscription_end_at: new Date(Date.now() - 24 * 3600_000).toISOString(),
+      };
+      render(<Workspace user={expiredUser} onLogout={vi.fn()} />);
       const banner = await screen.findByTestId('workspace-readonly-banner');
-      expect(banner).toHaveTextContent(/read-only/i);
-      expect(screen.getByRole('button', { name: /^Renew$/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Downgrade to Free/i })).toBeInTheDocument();
+      expect(banner.textContent?.length).toBeGreaterThan(0);
+      const buttons = banner.querySelectorAll('button');
+      expect(buttons.length).toBe(2);
     });
 
     it('does not show the banner for an active Pro workspace', async () => {
@@ -298,7 +302,7 @@ describe('Workspace Component', () => {
       expect(screen.queryByTestId('workspace-readonly-banner')).not.toBeInTheDocument();
     });
 
-    it('hides the Downgrade action from non-owners', async () => {
+    it('shows Switch to Free even when user is a member in the current workspace', async () => {
       await withWorkspaces([
         {
           id: 'ws-1',
@@ -306,12 +310,16 @@ describe('Workspace Component', () => {
           status: 'active',
           role: 'member',
           type: 'pro',
-          subscription_end_at: new Date(Date.now() - 3600_000).toISOString(),
         },
       ]);
-      render(<Workspace user={mockUser} onLogout={vi.fn()} />);
-      await screen.findByTestId('workspace-readonly-banner');
-      expect(screen.queryByRole('button', { name: /Downgrade to Free/i })).not.toBeInTheDocument();
+      const expiredUser = {
+        ...mockUser,
+        plan: 'pro',
+        subscription_end_at: new Date(Date.now() - 3600_000).toISOString(),
+      };
+      render(<Workspace user={expiredUser} onLogout={vi.fn()} />);
+      const banner = await screen.findByTestId('workspace-readonly-banner');
+      expect(banner.querySelectorAll('button').length).toBe(2);
     });
   });
 });

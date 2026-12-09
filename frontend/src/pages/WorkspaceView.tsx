@@ -379,11 +379,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const formattedExpiryDate = formatSubscriptionDate(subscriptionEndAt);
   const remainingDays = getRemainingDays(subscriptionEndAt);
 
-  const seatsLimit = teamsData?.seats_limit || currentWorkspace?.seats || (isFree ? 2 : 5);
+  const seatsLimit = teamsData?.seats_limit || 0;
   const usedSeats = teamsData?.seats_used !== undefined ? teamsData.seats_used : members.length;
   const seatPercentage = seatsLimit > 0 ? Math.min(100, Math.round((usedSeats / seatsLimit) * 100)) : 0;
-  const isNearLimit = (usedSeats / (seatsLimit || 1)) >= 0.8;
-  const isSeatLimitReached = usedSeats >= seatsLimit;
+  const isNearLimit = false;
+  const isSeatLimitReached = false;
   const activeMembersCount = members.filter(
     (m) => (m.status || '').toLowerCase() === 'active'
   ).length;
@@ -998,16 +998,26 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
               <div>
                 {isOwner ? (
-                  <button
-                    onClick={() => {
-                      setActionModalType('delete');
-                      setShowActionModal(true);
-                    }}
-                    className="px-4 py-2 bg-error/15 hover:bg-error text-error hover:text-on-error border border-error/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">delete_forever</span>
-                    {t('workspace.deleteWorkspace', 'Delete Workspace')}
-                  </button>
+                  currentWorkspace?.is_default ? (
+                    <span
+                      className="px-3 py-2 bg-surface-container-highest text-on-surface-variant border border-outline-variant rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+                      title={t('workspace.defaultCannotDelete', 'Default workspace cannot be deleted')}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">lock</span>
+                      {t('workspace.defaultCannotDeleteShort', 'Default Workspace (Protected)')}
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setActionModalType('delete');
+                        setShowActionModal(true);
+                      }}
+                      className="px-4 py-2 bg-error/15 hover:bg-error text-error hover:text-on-error border border-error/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">delete_forever</span>
+                      {t('workspace.deleteWorkspace', 'Delete Workspace')}
+                    </button>
+                  )
                 ) : (
                   <button
                     onClick={() => {

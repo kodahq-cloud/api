@@ -35,8 +35,8 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 	}()
 
 	stmt, err := tx.PrepareContext(ctx, `
-		INSERT INTO workspaces (id, name, type, seats, current_period_start, subscription_end_at, status, role, dek_encrypted, invite_key, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO workspaces (id, name, type, seats, current_period_start, subscription_end_at, status, is_default, role, dek_encrypted, invite_key, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			type = excluded.type,
@@ -44,6 +44,7 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 			current_period_start = excluded.current_period_start,
 			subscription_end_at = excluded.subscription_end_at,
 			status = excluded.status,
+			is_default = CASE WHEN excluded.is_default = 1 THEN 1 ELSE workspaces.is_default END,
 			role = excluded.role,
 			dek_encrypted = excluded.dek_encrypted,
 			invite_key = excluded.invite_key,
@@ -65,6 +66,11 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 			wsSeats = 2
 		}
 
+		isDefaultInt := 0
+		if ws.IsDefault {
+			isDefaultInt = 1
+		}
+
 		_, err := stmt.ExecContext(ctx,
 			ws.ID,
 			ws.Name,
@@ -73,6 +79,7 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 			ws.CurrentPeriodStart,
 			ws.SubscriptionEndAt,
 			ws.Status,
+			isDefaultInt,
 			ws.Role,
 			ws.DEKEncrypted,
 			ws.InviteKey,
@@ -95,7 +102,7 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 
 func (r *sqliteWorkspaceRepository) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, name, COALESCE(type, 'free'), COALESCE(seats, 2), current_period_start, subscription_end_at, status, COALESCE(role, ''), COALESCE(dek_encrypted, ''), COALESCE(invite_key, ''), COALESCE(created_at, ''), COALESCE(updated_at, '')
+		SELECT id, name, COALESCE(type, 'free'), COALESCE(seats, 2), current_period_start, subscription_end_at, status, COALESCE(is_default, 0), COALESCE(role, ''), COALESCE(dek_encrypted, ''), COALESCE(invite_key, ''), COALESCE(created_at, ''), COALESCE(updated_at, '')
 		FROM workspaces
 		WHERE status = 'active' OR (status = 'inactive' AND role = 'owner')
 		ORDER BY created_at ASC
@@ -109,6 +116,7 @@ func (r *sqliteWorkspaceRepository) GetLocalWorkspaces(ctx context.Context) ([]*
 	for rows.Next() {
 		var ws domain.Workspace
 		var currentPeriodStart, subscriptionEndAt sql.NullString
+		var isDefaultInt int
 		if err := rows.Scan(
 			&ws.ID,
 			&ws.Name,
@@ -117,6 +125,7 @@ func (r *sqliteWorkspaceRepository) GetLocalWorkspaces(ctx context.Context) ([]*
 			&currentPeriodStart,
 			&subscriptionEndAt,
 			&ws.Status,
+			&isDefaultInt,
 			&ws.Role,
 			&ws.DEKEncrypted,
 			&ws.InviteKey,
@@ -125,6 +134,7 @@ func (r *sqliteWorkspaceRepository) GetLocalWorkspaces(ctx context.Context) ([]*
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan workspace row: %w", err)
 		}
+		ws.IsDefault = isDefaultInt != 0
 		if currentPeriodStart.Valid {
 			ws.CurrentPeriodStart = &currentPeriodStart.String
 		}

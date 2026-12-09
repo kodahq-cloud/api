@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ListInvoices,
+  GetPlans,
+  GetPaymentMethods,
+  CreateSubscriptionInvoice,
   CreatePaymentTransaction,
   CheckPaymentStatus,
+  RefreshCurrentUser,
+  DowngradeToFree,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { isUserExpired, isUserProActive } from '../contexts/WorkspaceAccess';
 import { BrowserOpenURL } from '../lib/wails';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { useI18n } from '../utils/i18n';
@@ -35,6 +41,9 @@ export interface InvoicesViewProps {
     type?: string;
     seats?: number;
   } | null;
+  user?: any;
+  onUserUpdated?: (updatedUser: any) => void;
+  onDowngraded?: () => void;
 }
 
 export type InvoiceStatus = 'paid' | 'pending' | 'cancelled' | 'failed';
@@ -46,8 +55,24 @@ const ALL_STATUSES: { value: InvoiceStatus; labelKey: string; defaultLabel: stri
   { value: 'failed', labelKey: 'invoices.statusFailed', defaultLabel: 'Failed', dotClass: 'bg-rose-500' },
 ];
 
-export const InvoicesView: React.FC<InvoicesViewProps> = ({ currentWorkspace }) => {
+export const InvoicesView: React.FC<InvoicesViewProps> = ({
+  currentWorkspace,
+  user,
+  onUserUpdated,
+  onDowngraded,
+}) => {
   const { t } = useI18n();
+
+  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+  const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('plan_pro');
+  const [paymentMethods, setPaymentMethods] = useState<domain.PaymentFeeItem[]>([]);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('BC');
+  const [isSubscribing, setIsSubscribing] = useState(false);
+  const [subscribeError, setSubscribeError] = useState<string | null>(null);
+
+  const userProActive = isUserProActive(user);
+  const userProExpired = isUserExpired(user);
   const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -92,13 +117,6 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ currentWorkspace }) 
 
   // Fetch invoices online directly from server
   const fetchInvoices = useCallback(async () => {
-    if (!currentWorkspace?.id) {
-      setInvoices([]);
-      setTotal(0);
-      setTotalPages(1);
-      return;
-    }
-
     setIsLoading(true);
     setError(null);
 
@@ -109,7 +127,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ currentWorkspace }) 
 
     try {
       const res: any = await ListInvoices(
-        currentWorkspace.id,
+        currentWorkspace?.id || '',
         page,
         limit,
         statusesToSend,
@@ -348,6 +366,84 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ currentWorkspace }) 
 
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-3.5">
+        {/* Account Subscription Overview Card */}
+        {user && !user.is_guest && (
+          <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-primary/10 text-primary border-primary/20">
+                  {userProActive
+                    ? t('subscription.proActive', 'Pro Plan')
+                    : userProExpired
+                      ? t('subscription.proExpired', 'Pro Expired (Locked)')
+                      : t('subscription.freeOffline', 'Free (Offline)')}
+                </span>
+                {user.subscription_end_at && (
+                  <span className="text-xs text-on-surface-variant">
+                    {userProExpired ? 'Expired on ' : 'Valid until '}
+                    {new Date(user.subscription_end_at).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-on-surface-variant">
+                {userProActive
+                  ? t('subscription.proDesc', 'Unlimited workspaces, cloud sync, and team collaboration are active for your account.')
+                  : userProExpired
+                    ? t('subscription.expiredDesc', 'Your Pro subscription has ended. Renew Pro to unlock all workspaces & sync, or switch back to Free (offline default workspace).')
+                    : t('subscription.freeDesc', 'You are on the Free offline plan (default workspace only, no cloud sync). Upgrade to Pro to unlock unlimited workspaces & sync.')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {userProExpired && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const updated = await DowngradeToFree();
+                      if (updated && onUserUpdated) onUserUpdated(updated);
+                      if (onDowngraded) onDowngraded();
+                    } catch (err) {
+                      console.error('Failed to downgrade to free:', err);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-outline-variant hover:bg-surface-container-highest text-xs font-semibold text-on-surface cursor-pointer"
+                >
+                  {t('workspace.downgradeToFree', 'Switch to Free')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  setSubscribeError(null);
+                  setShowSubscribeModal(true);
+                  try {
+                    const fetched = await GetPlans();
+                    const proPlans = (fetched || []).filter((p: any) => p && p.type === 'pro');
+                    setPlans(proPlans);
+                    if (proPlans.length > 0 && !proPlans.some((p: any) => p.id === selectedPlanId)) {
+                      setSelectedPlanId(proPlans[0].id);
+                    }
+                    const amt = proPlans[0]?.discounted_price_per_seat || 30000;
+                    const pmRes = await GetPaymentMethods(Math.round(amt));
+                    if (pmRes?.payment_fee) {
+                      setPaymentMethods(pmRes.payment_fee);
+                    }
+                  } catch (err) {
+                    console.error('Failed to load plans:', err);
+                  }
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-bold transition-all shadow-sm cursor-pointer"
+              >
+                {userProActive
+                  ? t('subscription.renewPro', 'Extend Pro')
+                  : userProExpired
+                    ? t('subscription.renewProNow', 'Renew Pro')
+                    : t('subscription.upgradePro', 'Upgrade to Pro')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Error Alert */}
         {error && (
           <div className="p-3 bg-error/10 border border-error/20 rounded-lg flex items-center justify-between text-error text-xs">
@@ -865,6 +961,126 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ currentWorkspace }) 
               >
                 {t('common.close', 'Tutup')}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pro Subscription Modal */}
+      {showSubscribeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
+              <h2 className="font-headline-sm text-base font-bold text-on-surface">
+                {userProActive || userProExpired
+                  ? t('subscription.renewTitle', 'Renew Pro Subscription')
+                  : t('subscription.upgradeTitle', 'Upgrade to Pro')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowSubscribeModal(false)}
+                className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {subscribeError && (
+                <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium">
+                  {subscribeError}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-on-surface-variant">
+                  {t('subscription.selectPlan', 'Select Pro Plan')}
+                </label>
+                <div className="grid grid-cols-1 gap-2">
+                  {plans.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedPlanId(p.id)}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                        selectedPlanId === p.id
+                          ? 'border-primary bg-primary/10'
+                          : 'border-outline-variant bg-surface-container-low hover:bg-surface-container-high'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-on-surface">{p.name}</div>
+                        <div className="text-[11px] text-on-surface-variant capitalize">{p.billing_period}</div>
+                      </div>
+                      <div className="text-sm font-bold text-primary font-mono">
+                        Rp {Number(p.discounted_price_per_seat || 0).toLocaleString('id-ID')}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {paymentMethods.length > 0 && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-on-surface-variant">
+                    {t('subscription.paymentMethod', 'Payment Method')}
+                  </label>
+                  <select
+                    value={selectedPaymentMethod}
+                    onChange={(e) => setSelectedPaymentMethod(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-xs text-on-surface"
+                  >
+                    {paymentMethods.map((pm) => (
+                      <option key={pm.payment_method} value={pm.payment_method}>
+                        {pm.payment_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSubscribeModal(false)}
+                  disabled={isSubscribing}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
+                >
+                  {t('common.cancel', 'Cancel')}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubscribing}
+                  onClick={async () => {
+                    setIsSubscribing(true);
+                    setSubscribeError(null);
+                    try {
+                      const invType = userProActive || userProExpired ? 'renewal' : 'subscription';
+                      const inv = await CreateSubscriptionInvoice(selectedPlanId, invType, selectedPaymentMethod);
+                      if (!inv?.id) throw new Error('Failed to create invoice');
+                      const tx = await CreatePaymentTransaction(inv.id, selectedPaymentMethod);
+                      setShowSubscribeModal(false);
+                      await fetchInvoices();
+                      if (tx?.payment_url) {
+                        try {
+                          BrowserOpenURL(tx.payment_url);
+                        } catch {
+                          safeWindowOpen(tx.payment_url);
+                        }
+                      }
+                      const updated = await RefreshCurrentUser();
+                      if (updated && onUserUpdated) onUserUpdated(updated);
+                    } catch (err: any) {
+                      setSubscribeError(err?.message || String(err) || 'Failed to initiate payment');
+                    } finally {
+                      setIsSubscribing(false);
+                    }
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubscribing ? t('common.processing', 'Processing...') : t('subscription.payNow', 'Continue to Payment')}
+                </button>
+              </div>
             </div>
           </div>
         </div>

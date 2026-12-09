@@ -10,6 +10,8 @@ var (
 	ErrInternalServer     = errors.New("internal server error")
 	// ErrWorkspaceReadOnly is returned for write operations on a workspace whose subscription has expired.
 	ErrWorkspaceReadOnly = errors.New("workspace subscription has expired; the workspace is read-only until it is renewed")
+	ErrProSubscriptionRequired = errors.New("Pro subscription is required for this action")
+	ErrCannotDeleteDefaultWS   = errors.New("default workspace cannot be deleted")
 )
 
 // User represents the authenticated user entity
@@ -21,10 +23,13 @@ type User struct {
 	EncryptedPrivateKey string `json:"encrypted_private_key,omitempty"`
 	EmailVerified       bool   `json:"email_verified,omitempty"`
 	IsGuest             bool   `json:"is_guest,omitempty"`
-	Timezone            string `json:"timezone,omitempty"`
-	Language            string `json:"language,omitempty"`
-	Theme               string `json:"theme,omitempty"`
-	CreatedAt           string `json:"created_at,omitempty"`
+	Timezone            string  `json:"timezone,omitempty"`
+	Language            string  `json:"language,omitempty"`
+	Theme               string  `json:"theme,omitempty"`
+	Plan                string  `json:"plan,omitempty"`
+	CurrentPeriodStart  *string `json:"current_period_start,omitempty"`
+	SubscriptionEndAt   *string `json:"subscription_end_at,omitempty"`
+	CreatedAt           string  `json:"created_at,omitempty"`
 }
 
 // LoginRequest holds credentials for logging in

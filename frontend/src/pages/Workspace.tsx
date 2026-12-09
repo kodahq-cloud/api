@@ -7,6 +7,7 @@ import {
   CreateWorkspace,
   DeleteWorkspace,
   LeaveWorkspace,
+  DowngradeToFree,
   TriggerSync,
   UpdateWorkspaceName,
   GetLocalProjects,
@@ -36,7 +37,7 @@ import { handleAuthErrorIfExpired } from '../utils/error';
 import { LocalWorkspace, LocalProject, WorkspaceProps } from '../types/workspace';
 import { useUserStore } from '../stores/userStore';
 import { EventsOn } from '../lib/wails';
-import { WorkspaceAccessProvider, useWorkspaceReadOnly } from '../contexts/WorkspaceAccess';
+import { WorkspaceAccessProvider, useUserReadOnly, isUserProActive } from '../contexts/WorkspaceAccess';
 
 export type { LocalWorkspace, LocalProject, WorkspaceProps };
 
@@ -524,7 +525,25 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
   };
 
   const activeWsObj = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
-  const readOnly = useWorkspaceReadOnly(activeWsObj);
+  const readOnly = useUserReadOnly(user);
+  const isFreeUser = !user?.is_guest && !isUserProActive(user) && !readOnly;
+
+  const handleDowngradeToFree = async () => {
+    try {
+      const updatedUser = await DowngradeToFree();
+      if (updatedUser && onUserUpdated) {
+        onUserUpdated(updatedUser);
+      }
+      const list = compact(await GetLocalWorkspaces());
+      setWorkspaces(list);
+      if (list.length > 0) {
+        handleSelectWorkspace(list[0]);
+      }
+    } catch (err) {
+      console.error('Failed to downgrade to free:', err);
+      handleAuthErrorIfExpired(err);
+    }
+  };
 
   // If user has NO workspaces, display blank screen with TopBar and "Create Workspace" CTA
   if (workspaces.length === 0) {
@@ -718,45 +737,23 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
             <div className="flex items-center gap-2 min-w-0">
               <span className="material-symbols-outlined text-[18px] text-amber-400 shrink-0">lock</span>
               <span className="truncate">
-                {t('workspace.readOnlyBanner', "This workspace's subscription has ended. It is read-only: you can view data, but not edit or run requests, until it is renewed.")}
+                {t('workspace.readOnlyBanner', "Your Pro subscription has ended. All activities are locked until you renew or switch back to the Free offline plan.")}
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {activeWsObj.role === 'owner' && (
-                <button
-                  onClick={() => setActiveTab('workspace')}
-                  className="px-2.5 py-1 border border-amber-500/50 hover:bg-amber-500/10 text-amber-300 font-semibold rounded-lg transition-colors text-xs cursor-pointer"
-                >
-                  {t('workspace.downgradeToFree', 'Downgrade to Free')}
-                </button>
-              )}
+              <button
+                onClick={handleDowngradeToFree}
+                className="px-2.5 py-1 border border-amber-500/50 hover:bg-amber-500/10 text-amber-300 font-semibold rounded-lg transition-colors text-xs cursor-pointer"
+              >
+                {t('workspace.downgradeToFree', 'Switch to Free')}
+              </button>
               <button
                 onClick={() => setActiveTab('invoices')}
                 className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-lg transition-colors text-xs cursor-pointer shadow-2xs"
               >
-                {t('workspace.renew', 'Renew')}
+                {t('workspace.renew', 'Renew Pro')}
               </button>
             </div>
-          </div>
-        )}
-
-        {/* Inactive Workspace Notice Banner */}
-        {activeWsObj && (activeWsObj.status === 'inactive' || activeWsObj.status === 'pending' || activeWsObj.status === 'expired') && (
-          <div className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-300 select-none">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="material-symbols-outlined text-[18px] text-amber-400 shrink-0">
-                warning
-              </span>
-              <span className="truncate">
-                {t('workspace.inactiveBanner', 'This workspace is inactive. Please complete the subscription payment to activate it.')}
-              </span>
-            </div>
-            <button
-              onClick={() => setActiveTab('invoices')}
-              className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-lg transition-colors shrink-0 text-xs cursor-pointer shadow-2xs"
-            >
-              {t('workspace.payNow', 'Go to Invoices')}
-            </button>
           </div>
         )}
 
@@ -836,7 +833,14 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
               onWorkspaceUpdated={handleManualSync}
             />
           )}
-          {!user?.is_guest && activeTab === 'invoices' && <InvoicesView currentWorkspace={activeWsObj} />}
+          {!user?.is_guest && activeTab === 'invoices' && (
+            <InvoicesView
+              currentWorkspace={activeWsObj}
+              user={user}
+              onUserUpdated={onUserUpdated}
+              onDowngraded={handleDowngradeToFree}
+            />
+          )}
         </div>
       </div>
       </div>
@@ -921,17 +925,26 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
                       )}
 
                       {ws.role === 'owner' ? (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowWorkspaceModal(false);
-                            triggerDeleteWorkspace(ws);
-                          }}
-                          className="text-on-surface-variant hover:text-error transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
-                          title="Delete Workspace"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
+                        !ws.is_default ? (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowWorkspaceModal(false);
+                              triggerDeleteWorkspace(ws);
+                            }}
+                            className="text-on-surface-variant hover:text-error transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
+                            title="Delete Workspace"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                          </button>
+                        ) : (
+                          <span
+                            className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant"
+                            title={t('workspace.defaultCannotDelete', 'Default workspace cannot be deleted')}
+                          >
+                            {t('workspace.defaultBadge', 'Default')}
+                          </span>
+                        )
                       ) : (
                         <button
                           onClick={(e) => {
@@ -952,17 +965,32 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
 
               {/* Create new workspace action */}
               <div className="pt-3 border-t border-outline-variant space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowWorkspaceModal(false);
-                    setShowCreateWorkspaceModal(true);
-                  }}
-                  className="w-full py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-xl font-label-xs text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add_circle</span>
-                  <span>{t('workspace.createTitle', 'Create New Workspace')}</span>
-                </button>
+                {isFreeUser ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowWorkspaceModal(false);
+                      setActiveTab('invoices');
+                    }}
+                    className="w-full py-2 px-3 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-xl font-label-xs text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">workspace_premium</span>
+                    <span>{t('workspace.upgradeToCreate', 'Upgrade to Pro to Create Workspaces')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={readOnly}
+                    onClick={() => {
+                      setShowWorkspaceModal(false);
+                      setShowCreateWorkspaceModal(true);
+                    }}
+                    className="w-full py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-xl font-label-xs text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">add_circle</span>
+                    <span>{t('workspace.createTitle', 'Create New Workspace')}</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

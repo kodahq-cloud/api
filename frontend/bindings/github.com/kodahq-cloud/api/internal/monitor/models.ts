@@ -3,19 +3,15 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as domain$0 from "../domain/models.js";
 
-export class Monitor {
+export interface Monitor {
     "id": string;
     "project_id": string;
     "name": string;
     "suite_id"?: string;
     "environment_id"?: string;
-    "requests": MonitorRequestSpec[];
+    "requests": MonitorRequestSpec[] | null;
     "interval_sec": number;
     "enabled": boolean;
     "webhook_url"?: string;
@@ -24,105 +20,23 @@ export class Monitor {
     "last_summary": string;
     "created_at": number;
     "updated_at": number;
-
-    /** Creates a new Monitor instance. */
-    constructor($$source: Partial<Monitor> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("project_id" in $$source)) {
-            this["project_id"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("requests" in $$source)) {
-            this["requests"] = [];
-        }
-        if (!("interval_sec" in $$source)) {
-            this["interval_sec"] = 0;
-        }
-        if (!("enabled" in $$source)) {
-            this["enabled"] = false;
-        }
-        if (!("last_run_at" in $$source)) {
-            this["last_run_at"] = 0;
-        }
-        if (!("last_status" in $$source)) {
-            this["last_status"] = "";
-        }
-        if (!("last_summary" in $$source)) {
-            this["last_summary"] = "";
-        }
-        if (!("created_at" in $$source)) {
-            this["created_at"] = 0;
-        }
-        if (!("updated_at" in $$source)) {
-            this["updated_at"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Monitor instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Monitor {
-        const $$createField5_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("requests" in $$parsedSource) {
-            $$parsedSource["requests"] = $$createField5_0($$parsedSource["requests"]);
-        }
-        return new Monitor($$parsedSource as Partial<Monitor>);
-    }
 }
 
-export class MonitorRequestSpec {
+export interface MonitorRequestSpec {
     "id": string;
     "name": string;
     "method": string;
     "url": string;
-    "headers"?: { [_ in string]?: string };
+    "headers"?: { [_ in string]?: string } | null;
     "body"?: string;
     "verify_ssl"?: boolean | null;
     "auth"?: domain$0.HttpAuthConfig | null;
-
-    /** Creates a new MonitorRequestSpec instance. */
-    constructor($$source: Partial<MonitorRequestSpec> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("method" in $$source)) {
-            this["method"] = "";
-        }
-        if (!("url" in $$source)) {
-            this["url"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MonitorRequestSpec instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MonitorRequestSpec {
-        const $$createField4_0 = $$createType2;
-        const $$createField7_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("headers" in $$parsedSource) {
-            $$parsedSource["headers"] = $$createField4_0($$parsedSource["headers"]);
-        }
-        if ("auth" in $$parsedSource) {
-            $$parsedSource["auth"] = $$createField7_0($$parsedSource["auth"]);
-        }
-        return new MonitorRequestSpec($$parsedSource as Partial<MonitorRequestSpec>);
-    }
+    "expected_status"?: number;
+    "body_contains"?: string;
+    "max_latency_ms"?: number;
 }
 
-export class MonitorRun {
+export interface MonitorRun {
     "id": string;
     "monitor_id": string;
     "status": string;
@@ -132,52 +46,4 @@ export class MonitorRun {
     "duration_ms": number;
     "details_json": string;
     "ran_at": number;
-
-    /** Creates a new MonitorRun instance. */
-    constructor($$source: Partial<MonitorRun> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("monitor_id" in $$source)) {
-            this["monitor_id"] = "";
-        }
-        if (!("status" in $$source)) {
-            this["status"] = "";
-        }
-        if (!("total_requests" in $$source)) {
-            this["total_requests"] = 0;
-        }
-        if (!("passed_requests" in $$source)) {
-            this["passed_requests"] = 0;
-        }
-        if (!("failed_requests" in $$source)) {
-            this["failed_requests"] = 0;
-        }
-        if (!("duration_ms" in $$source)) {
-            this["duration_ms"] = 0;
-        }
-        if (!("details_json" in $$source)) {
-            this["details_json"] = "";
-        }
-        if (!("ran_at" in $$source)) {
-            this["ran_at"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MonitorRun instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MonitorRun {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new MonitorRun($$parsedSource as Partial<MonitorRun>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = MonitorRequestSpec.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Map($Create.Any, $Create.Any);
-const $$createType3 = domain$0.HttpAuthConfig.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);

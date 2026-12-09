@@ -330,6 +330,21 @@ func (a *App) CreateInvoice(workspaceID string, invType string, seats int, price
 	return a.AuthHandler.CreateInvoice(a.ctx, workspaceID, invType, seats, price, paymentMethod)
 }
 
+// CreateSubscriptionInvoice creates a user-level Pro subscription or renewal invoice
+func (a *App) CreateSubscriptionInvoice(planID, invType, paymentMethod string) (*domain.Invoice, error) {
+	return a.AuthHandler.CreateSubscriptionInvoice(a.ctx, planID, invType, paymentMethod)
+}
+
+// RefreshCurrentUser fetches the latest authenticated user profile and subscription status from server
+func (a *App) RefreshCurrentUser() (*domain.User, error) {
+	return a.AuthHandler.RefreshCurrentUser(a.ctx)
+}
+
+// DowngradeToFree switches an expired or active Pro user back to the Free offline plan
+func (a *App) DowngradeToFree() (*domain.User, error) {
+	return a.AuthHandler.DowngradeToFree(a.ctx)
+}
+
 // ListInvoices lists invoices directly online from server
 func (a *App) ListInvoices(workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
 	return a.AuthHandler.ListInvoices(a.ctx, workspaceID, page, limit, statuses, search)

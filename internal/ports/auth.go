@@ -19,7 +19,7 @@ type AuthClient interface {
 	PostLogout(ctx context.Context, accessToken string) error
 	PostRefreshToken(ctx context.Context, refreshToken string) (*domain.AuthTokens, error)
 	PullWorkspaces(ctx context.Context, accessToken, lastSync string) ([]*domain.Workspace, error)
-	PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int) (*domain.Workspace, error)
+	PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int, isDefault ...bool) (*domain.Workspace, error)
 	PutUpdateWorkspace(ctx context.Context, accessToken, workspaceID, name string) error
 	DeleteWorkspace(ctx context.Context, accessToken, workspaceID, password string) error
 	PostLeaveWorkspace(ctx context.Context, accessToken, workspaceID, password string) error
@@ -39,6 +39,7 @@ type AuthClient interface {
 	AcceptInvitation(ctx context.Context, accessToken, invitationID, dekEncrypted string) (*domain.Workspace, error)
 	RejectInvitation(ctx context.Context, accessToken, invitationID string) error
 	CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error)
+	CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod string) (*domain.Invoice, error)
 	ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
 	GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error)
 	GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error)
@@ -55,6 +56,8 @@ type AuthClient interface {
 	ListSessions(ctx context.Context, accessToken string) ([]*domain.UserSession, error)
 	RevokeSession(ctx context.Context, accessToken, sessionID string) error
 	RevokeAllOtherSessions(ctx context.Context, accessToken string) error
+	GetCurrentUser(ctx context.Context, accessToken string) (*domain.User, error)
+	PostDowngradeToFree(ctx context.Context, accessToken string) (*domain.User, error)
 	PullEnvironments(ctx context.Context, accessToken, projectID, lastSync string) ([]*domain.Environment, error)
 	UpsertEnvironment(ctx context.Context, accessToken, projectID string, env *domain.Environment) (*domain.Environment, error)
 	DeleteEnvironment(ctx context.Context, accessToken, projectID, envID string) error
@@ -102,6 +105,8 @@ type Auth interface {
 	ListSessions(ctx context.Context) ([]*domain.UserSession, error)
 	RevokeSession(ctx context.Context, sessionID string) error
 	RevokeAllOtherSessions(ctx context.Context) error
+	RefreshCurrentUser(ctx context.Context) (*domain.User, error)
+	DowngradeToFree(ctx context.Context) (*domain.User, error)
 	PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
 	GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
 	CreateWorkspace(ctx context.Context, name string, seats ...int) (*domain.Workspace, error)
@@ -155,6 +160,7 @@ type Auth interface {
 	AcceptInvitation(ctx context.Context, invitationID string) (*domain.Workspace, error)
 	RejectInvitation(ctx context.Context, invitationID string) error
 	CreateInvoice(ctx context.Context, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error)
+	CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error)
 	ListInvoices(ctx context.Context, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
 	GetPlans(ctx context.Context) ([]*domain.PlanPricing, error)
 	TriggerSync(ctx context.Context) error

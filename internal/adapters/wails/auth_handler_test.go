@@ -352,6 +352,18 @@ func (m *mockAuthService) RevokeAllOtherSessions(ctx context.Context) error {
 	return nil
 }
 
+func (m *mockAuthService) RefreshCurrentUser(ctx context.Context) (*domain.User, error) {
+	return &domain.User{ID: "u-1", Plan: "free"}, nil
+}
+
+func (m *mockAuthService) DowngradeToFree(ctx context.Context) (*domain.User, error) {
+	return &domain.User{ID: "u-1", Plan: "free"}, nil
+}
+
+func (m *mockAuthService) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+	return &domain.Invoice{ID: "inv-1", PlanID: planID, Type: invType, PaymentMethod: paymentMethod}, nil
+}
+
 func (m *mockAuthService) PullProjects(ctx context.Context, workspaceID string) ([]*domain.Project, error) {
 	if m.pullProjectsFunc != nil {
 		return m.pullProjectsFunc(ctx, workspaceID)

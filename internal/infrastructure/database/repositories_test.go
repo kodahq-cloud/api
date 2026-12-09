@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kodahq-cloud/api/database/migration"
+	"github.com/kodahq-cloud/api/migration"
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 

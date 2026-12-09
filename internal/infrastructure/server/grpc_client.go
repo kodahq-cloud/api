@@ -121,6 +121,40 @@ func (c *grpcClient) authCtx(ctx context.Context, accessToken string) context.Co
 	return metadata.NewOutgoingContext(ctx, md)
 }
 
+func pbUserToDomain(u *pb.User) domain.User {
+	if u == nil {
+		return domain.User{}
+	}
+	plan := u.GetPlan()
+	if plan == "" {
+		plan = "free"
+	}
+	var curStart, subEnd *string
+	if u.GetCurrentPeriodStart() != "" {
+		v := u.GetCurrentPeriodStart()
+		curStart = &v
+	}
+	if u.GetSubscriptionEndAt() != "" {
+		v := u.GetSubscriptionEndAt()
+		subEnd = &v
+	}
+	return domain.User{
+		ID:                  u.GetId(),
+		Email:               u.GetEmail(),
+		Name:                u.GetName(),
+		PublicKey:           u.GetPublicKey(),
+		EncryptedPrivateKey: u.GetEncryptedPrivateKey(),
+		EmailVerified:       u.GetEmailVerified(),
+		Timezone:            u.GetTimezone(),
+		Language:            u.GetLanguage(),
+		Theme:               u.GetTheme(),
+		Plan:                plan,
+		CurrentPeriodStart:  curStart,
+		SubscriptionEndAt:   subEnd,
+		CreatedAt:           u.GetCreatedAt(),
+	}
+}
+
 func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
 	res, err := c.authClient.Login(ctx, &pb.LoginRequest{
 		Email:      req.Email,
@@ -133,18 +167,7 @@ func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*d
 	}
 
 	return &domain.AuthResponse{
-		User: domain.User{
-			ID:                  res.User.Id,
-			Email:               res.User.Email,
-			Name:                res.User.Name,
-			PublicKey:           res.User.PublicKey,
-			EncryptedPrivateKey: res.User.EncryptedPrivateKey,
-			EmailVerified:       res.User.EmailVerified,
-			Timezone:            res.User.Timezone,
-			Language:            res.User.Language,
-			Theme:               res.User.Theme,
-			CreatedAt:           res.User.CreatedAt,
-		},
+		User: pbUserToDomain(res.User),
 		Tokens: domain.AuthTokens{
 			AccessToken:  res.Tokens.AccessToken,
 			RefreshToken: res.Tokens.RefreshToken,
@@ -175,18 +198,7 @@ func (c *grpcClient) PostRegister(ctx context.Context, req domain.RegisterReques
 	}
 
 	return &domain.AuthResponse{
-		User: domain.User{
-			ID:                  res.User.Id,
-			Email:               res.User.Email,
-			Name:                res.User.Name,
-			PublicKey:           res.User.PublicKey,
-			EncryptedPrivateKey: res.User.EncryptedPrivateKey,
-			EmailVerified:       res.User.EmailVerified,
-			Timezone:            res.User.Timezone,
-			Language:            res.User.Language,
-			Theme:               res.User.Theme,
-			CreatedAt:           res.User.CreatedAt,
-		},
+		User:   pbUserToDomain(res.User),
 		Tokens: tokens,
 	}, nil
 }
@@ -277,6 +289,7 @@ func (c *grpcClient) PullWorkspaces(ctx context.Context, accessToken, lastSync s
 			CurrentPeriodStart: curStart,
 			SubscriptionEndAt:  subEnd,
 			Status:             ws.Status,
+			IsDefault:          ws.IsDefault,
 			Role:               ws.Role,
 			DEKEncrypted:       ws.DekEncrypted,
 			InviteKey:          ws.InviteKey,
@@ -288,11 +301,13 @@ func (c *grpcClient) PullWorkspaces(ctx context.Context, accessToken, lastSync s
 	return workspaces, nil
 }
 
-func (c *grpcClient) PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int) (*domain.Workspace, error) {
+func (c *grpcClient) PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int, isDefault ...bool) (*domain.Workspace, error) {
+	markDefault := len(isDefault) > 0 && isDefault[0]
 	res, err := c.workspaceClient.CreateWorkspace(c.authCtx(ctx, accessToken), &pb.CreateWorkspaceRequest{
 		Name:         name,
 		DekEncrypted: dekEncrypted,
 		Seats:        int32(seats),
+		IsDefault:    markDefault,
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
@@ -322,6 +337,7 @@ func (c *grpcClient) PostCreateWorkspace(ctx context.Context, accessToken, name,
 		CurrentPeriodStart: curStart,
 		SubscriptionEndAt:  subEnd,
 		Status:             ws.Status,
+		IsDefault:          ws.IsDefault,
 		Role:               ws.Role,
 		DEKEncrypted:       ws.DekEncrypted,
 		InviteKey:          ws.InviteKey,
@@ -858,6 +874,57 @@ func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domai
 	return plans, nil
 }
 
+func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+	var pbType pb.InvoiceType
+	switch invType {
+	case "renewal":
+		pbType = pb.InvoiceType_INVOICE_TYPE_RENEWAL
+	default:
+		pbType = pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
+	}
+
+	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &pb.CreateInvoiceRequest{
+		PlanId:        planID,
+		Type:          pbType,
+		Seats:         1,
+		PaymentMethod: paymentMethod,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	inv := res.GetInvoice()
+	var pStart, pEnd, paidAt *string
+	if inv.GetPeriodStart() != "" {
+		val := inv.GetPeriodStart()
+		pStart = &val
+	}
+	if inv.GetPeriodEnd() != "" {
+		val := inv.GetPeriodEnd()
+		pEnd = &val
+	}
+	if inv.GetPaidAt() != "" {
+		val := inv.GetPaidAt()
+		paidAt = &val
+	}
+	return &domain.Invoice{
+		ID:            inv.GetId(),
+		UserID:        inv.GetUserId(),
+		WorkspaceID:   inv.GetWorkspaceId(),
+		PlanID:        inv.GetPlanId(),
+		Type:          invType,
+		Seats:         int(inv.GetSeats()),
+		Price:         inv.GetPrice(),
+		TotalAmount:   float64(inv.GetAmount()),
+		PeriodStart:   pStart,
+		PeriodEnd:     pEnd,
+		Status:        strings.TrimPrefix(strings.ToLower(inv.GetStatus().String()), "invoice_status_"),
+		PaymentMethod: inv.GetPaymentMethod(),
+		PaidAt:        paidAt,
+		CreatedAt:     inv.GetCreatedAt(),
+		UpdatedAt:     inv.GetUpdatedAt(),
+	}, nil
+}
+
 func (c *grpcClient) CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error) {
 	var pbType pb.InvoiceType
 	switch invType {
@@ -997,18 +1064,8 @@ func (c *grpcClient) UpdateProfile(ctx context.Context, accessToken, name, timez
 		return nil, cleanGRPCError(err)
 	}
 
-	return &domain.User{
-		ID:                  res.GetUser().GetId(),
-		Email:               res.GetUser().GetEmail(),
-		Name:                res.GetUser().GetName(),
-		PublicKey:           res.GetUser().GetPublicKey(),
-		EncryptedPrivateKey: res.GetUser().GetEncryptedPrivateKey(),
-		EmailVerified:       res.GetUser().GetEmailVerified(),
-		Timezone:            res.GetUser().GetTimezone(),
-		Language:            res.GetUser().GetLanguage(),
-		Theme:               res.GetUser().GetTheme(),
-		CreatedAt:           res.GetUser().GetCreatedAt(),
-	}, nil
+	u := pbUserToDomain(res.GetUser())
+	return &u, nil
 }
 
 func (c *grpcClient) RequestChangeEmail(ctx context.Context, accessToken, newEmail string) error {
@@ -1032,18 +1089,8 @@ func (c *grpcClient) VerifyChangeEmail(ctx context.Context, accessToken, newEmai
 		return nil, cleanGRPCError(err)
 	}
 
-	return &domain.User{
-		ID:                  res.GetUser().GetId(),
-		Email:               res.GetUser().GetEmail(),
-		Name:                res.GetUser().GetName(),
-		PublicKey:           res.GetUser().GetPublicKey(),
-		EncryptedPrivateKey: res.GetUser().GetEncryptedPrivateKey(),
-		EmailVerified:       res.GetUser().GetEmailVerified(),
-		Timezone:            res.GetUser().GetTimezone(),
-		Language:            res.GetUser().GetLanguage(),
-		Theme:               res.GetUser().GetTheme(),
-		CreatedAt:           res.GetUser().GetCreatedAt(),
-	}, nil
+	u := pbUserToDomain(res.GetUser())
+	return &u, nil
 }
 
 func (c *grpcClient) ChangePassword(ctx context.Context, accessToken, oldPassword, newPassword string) error {
@@ -1098,6 +1145,24 @@ func (c *grpcClient) RevokeAllOtherSessions(ctx context.Context, accessToken str
 		return cleanGRPCError(err)
 	}
 	return nil
+}
+
+func (c *grpcClient) GetCurrentUser(ctx context.Context, accessToken string) (*domain.User, error) {
+	res, err := c.authClient.GetCurrentUser(c.authCtx(ctx, accessToken), &pb.GetCurrentUserRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	u := pbUserToDomain(res.GetUser())
+	return &u, nil
+}
+
+func (c *grpcClient) PostDowngradeToFree(ctx context.Context, accessToken string) (*domain.User, error) {
+	res, err := c.authClient.DowngradeToFree(c.authCtx(ctx, accessToken), &pb.DowngradeToFreeRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	u := pbUserToDomain(res.GetUser())
+	return &u, nil
 }
 
 func (c *grpcClient) GetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error) {

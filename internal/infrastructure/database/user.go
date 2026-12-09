@@ -34,10 +34,14 @@ func (r *sqliteUserRepository) SaveUser(ctx context.Context, user *domain.User) 
 	}
 
 	email := strings.TrimSpace(strings.ToLower(user.Email))
+	plan := user.Plan
+	if plan == "" {
+		plan = "free"
+	}
 
 	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO users (id, email, name, timezone, language, theme, public_key, encrypted_private_key, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+		INSERT INTO users (id, email, name, timezone, language, theme, public_key, encrypted_private_key, plan, current_period_start, subscription_end_at, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
 		ON CONFLICT(email) DO UPDATE SET
 			id = CASE WHEN excluded.id != '' THEN excluded.id ELSE users.id END,
 			name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
@@ -46,6 +50,9 @@ func (r *sqliteUserRepository) SaveUser(ctx context.Context, user *domain.User) 
 			theme = CASE WHEN excluded.theme != '' THEN excluded.theme ELSE users.theme END,
 			public_key = CASE WHEN excluded.public_key != '' THEN excluded.public_key ELSE users.public_key END,
 			encrypted_private_key = CASE WHEN excluded.encrypted_private_key != '' THEN excluded.encrypted_private_key ELSE users.encrypted_private_key END,
+			plan = excluded.plan,
+			current_period_start = excluded.current_period_start,
+			subscription_end_at = excluded.subscription_end_at,
 			updated_at = CURRENT_TIMESTAMP
 	`,
 		user.ID,
@@ -56,6 +63,9 @@ func (r *sqliteUserRepository) SaveUser(ctx context.Context, user *domain.User) 
 		user.Theme,
 		user.PublicKey,
 		user.EncryptedPrivateKey,
+		plan,
+		user.CurrentPeriodStart,
+		user.SubscriptionEndAt,
 		user.CreatedAt,
 	)
 	if err != nil {
@@ -76,12 +86,16 @@ func (r *sqliteUserRepository) GetUser(ctx context.Context, email string) (*doma
 			COALESCE(theme, 'system'),
 			COALESCE(public_key, ''),
 			COALESCE(encrypted_private_key, ''),
+			COALESCE(plan, 'free'),
+			current_period_start,
+			subscription_end_at,
 			COALESCE(created_at, '')
 		FROM users
 		WHERE LOWER(email) = LOWER(?)
 	`, email)
 
 	var u domain.User
+	var curStart, subEnd sql.NullString
 	if err := row.Scan(
 		&u.ID,
 		&u.Email,
@@ -91,12 +105,21 @@ func (r *sqliteUserRepository) GetUser(ctx context.Context, email string) (*doma
 		&u.Theme,
 		&u.PublicKey,
 		&u.EncryptedPrivateKey,
+		&u.Plan,
+		&curStart,
+		&subEnd,
 		&u.CreatedAt,
 	); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to get user from local sqlite: %w", err)
+	}
+	if curStart.Valid {
+		u.CurrentPeriodStart = &curStart.String
+	}
+	if subEnd.Valid {
+		u.SubscriptionEndAt = &subEnd.String
 	}
 
 	return &u, nil
@@ -105,7 +128,7 @@ func (r *sqliteUserRepository) GetUser(ctx context.Context, email string) (*doma
 // ListUsers retrieves all locally stored users.
 func (r *sqliteUserRepository) ListUsers(ctx context.Context) ([]*domain.User, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, email, name, timezone, language, theme, public_key, encrypted_private_key, created_at
+		SELECT id, email, name, timezone, language, theme, public_key, encrypted_private_key, COALESCE(plan, 'free'), current_period_start, subscription_end_at, created_at
 		FROM users
 	`)
 	if err != nil {
@@ -116,6 +139,7 @@ func (r *sqliteUserRepository) ListUsers(ctx context.Context) ([]*domain.User, e
 	var users []*domain.User
 	for rows.Next() {
 		var u domain.User
+		var curStart, subEnd sql.NullString
 		if err := rows.Scan(
 			&u.ID,
 			&u.Email,
@@ -125,9 +149,18 @@ func (r *sqliteUserRepository) ListUsers(ctx context.Context) ([]*domain.User, e
 			&u.Theme,
 			&u.PublicKey,
 			&u.EncryptedPrivateKey,
+			&u.Plan,
+			&curStart,
+			&subEnd,
 			&u.CreatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan user row: %w", err)
+		}
+		if curStart.Valid {
+			u.CurrentPeriodStart = &curStart.String
+		}
+		if subEnd.Valid {
+			u.SubscriptionEndAt = &subEnd.String
 		}
 		users = append(users, &u)
 	}
