@@ -125,7 +125,7 @@ describe('WorkspaceView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Pro Active')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /add limit/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /add limit/i })).not.toBeInTheDocument();
     });
   });
 
@@ -366,43 +366,54 @@ describe('WorkspaceView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Upgrade to Pro Plan')).toBeInTheDocument();
-      expect(screen.getByText(/Min\. 3 seats/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Min\. 3 seats/i)).not.toBeInTheDocument();
     });
 
-    // Verify default seats is 3 and total cost is 75.000
-    expect(screen.getByDisplayValue('3')).toBeInTheDocument();
-    expect(screen.getByText('Rp. 75.000')).toBeInTheDocument();
+    // Verify flat Pro price is 25.000 without seat multiplier
+    expect(screen.getAllByText('Rp. 25.000').length).toBeGreaterThan(0);
 
     // Click confirm pay & upgrade button
     const payBtn = screen.getByRole('button', { name: /Pay & Upgrade to Pro/i });
     fireEvent.click(payBtn);
 
     await waitFor(() => {
-      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'subscription', 3, 25000, 'BC');
+      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'subscription', 1, 25000, 'BC');
       expect(CreatePaymentTransaction).toHaveBeenCalledWith('inv-sub-1', 'BC');
       expect(BrowserOpenURL).toHaveBeenCalledWith('https://payment.duitku.com/123');
     });
   });
 
-  it('verifies Downgrade is removed and Tambah Seat always appears on Pro workspace', async () => {
+  it('hides Tambah Seat on Pro workspace and shows it only on Enterprise workspace', async () => {
     (GetTeams as any).mockResolvedValue({
       workspace_id: 'ws-100',
       type: 'pro',
-      seats_limit: 10,
-      seats_used: 1, // Only 1 used out of 10, not near limit
+      seats_limit: 0,
+      seats_used: 1,
       members: [],
     });
 
-    render(<WorkspaceView currentWorkspace={{ ...mockWorkspace, type: 'pro', seats: 10 }} />);
+    const { rerender } = render(<WorkspaceView currentWorkspace={{ ...mockWorkspace, type: 'pro' }} />);
 
     await waitFor(() => {
-      // Downgrade button must NOT exist
       expect(screen.queryByText(/Downgrade to Free/i)).not.toBeInTheDocument();
-      // Tambah Seat must be visible anytime
+      expect(screen.queryByRole('button', { name: /Add Limit|Tambah Seat/i })).not.toBeInTheDocument();
+    });
+
+    (GetTeams as any).mockResolvedValue({
+      workspace_id: 'ws-100',
+      type: 'enterprise',
+      seats_limit: 10,
+      seats_used: 1,
+      members: [],
+    });
+
+    rerender(<WorkspaceView currentWorkspace={{ ...mockWorkspace, type: 'enterprise', seats: 10 }} />);
+
+    await waitFor(() => {
       expect(screen.getByRole('button', { name: /Add Limit|Tambah Seat/i })).toBeInTheDocument();
     });
 
-    // Click Tambah Seat
+    // Click Tambah Seat on Enterprise workspace
     fireEvent.click(screen.getByRole('button', { name: /Add Limit|Tambah Seat/i }));
 
     await waitFor(() => {
@@ -465,7 +476,7 @@ describe('WorkspaceView Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pay & Renew Subscription/i }));
 
     await waitFor(() => {
-      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'renewal', 5, 25000, 'BC');
+      expect(CreateInvoice).toHaveBeenCalledWith('ws-100', 'renewal', 1, 25000, 'BC');
       expect(CreatePaymentTransaction).toHaveBeenCalledWith('inv-sub-1', 'BC');
       expect(BrowserOpenURL).toHaveBeenCalledWith('https://payment.duitku.com/123');
     });

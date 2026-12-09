@@ -19,6 +19,7 @@ import { safeWindowOpen } from '../utils/safeOpenUrl';
 export interface InvoiceItem {
   id: string;
   workspace_id: string;
+  plan_id?: string;
   type: string;
   seats: number;
   price: number;
@@ -601,7 +602,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                     Type
                   </th>
                   <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
-                    Seats
+                    Plan
                   </th>
                   <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
                     Amount
@@ -670,7 +671,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {inv.type || 'Subscription'}
                       </td>
                       <td className="px-4 py-3 text-on-surface-variant font-mono text-xs">
-                        {inv.seats} seats
+                        {inv.plan_id?.toLowerCase().includes('enterprise')
+                          ? `${inv.seats} seats`
+                          : plans.find((p) => p.id === inv.plan_id)?.name || (inv.plan_id === 'plan_pro_yearly' ? 'Pro (Tahunan)' : 'Pro')}
                       </td>
                       <td className="px-4 py-3 text-on-surface font-mono text-xs font-semibold">
                         {formatAmount(inv.total_amount)}
@@ -828,9 +831,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60 space-y-3">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Tipe / Kursi</span>
+                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Tipe / Paket</span>
                     <span className="font-bold text-on-surface capitalize">{selectedInvoice.type || 'Subscription'}</span>
-                    <span className="text-[11px] text-on-surface-variant font-mono block">({selectedInvoice.seats} seats)</span>
+                    {selectedInvoice.plan_id?.toLowerCase().includes('enterprise') && (
+                      <span className="text-[11px] text-on-surface-variant font-mono block">({selectedInvoice.seats} seats)</span>
+                    )}
                   </div>
                   <div>
                     <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Total Tagihan</span>
@@ -863,7 +868,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   </div>
                   <h4 className="text-base font-bold text-emerald-300">Tagihan Sudah Lunas</h4>
                   <p className="text-xs text-emerald-400/80">
-                    Pembayaran telah diverifikasi. Kapasitas {selectedInvoice.seats} seat aktif untuk workspace Anda.
+                    {selectedInvoice.plan_id?.toLowerCase().includes('enterprise')
+                      ? `Pembayaran telah diverifikasi. Kapasitas ${selectedInvoice.seats} seat aktif untuk workspace Anda.`
+                      : 'Pembayaran telah diverifikasi. Langganan Pro Anda telah aktif.'}
                   </p>
                   {selectedInvoice.paid_at && (
                     <p className="text-[11px] text-on-surface-variant font-mono">

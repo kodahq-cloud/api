@@ -43,7 +43,6 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showAddLimitModal, setShowAddLimitModal] = useState(false);
   const [showRenewModal, setShowRenewModal] = useState(false);
-  const [upgradeSeats, setUpgradeSeats] = useState<number>(3);
   const [isUpgrading, setIsUpgrading] = useState<boolean>(false);
   const [isRenewing, setIsRenewing] = useState<boolean>(false);
   const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
@@ -143,8 +142,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     if (!currentWorkspace?.id) return;
     setIsUpgrading(true);
     try {
-      // 1. Create Subscription Invoice on server with selected seats (min 3), plan price, and mapped payment method
-      const inv = await CreateInvoice(currentWorkspace.id, 'subscription', upgradeSeats, proDiscountedPrice, selectedPaymentMethod);
+      // 1. Create Subscription Invoice on server with flat plan price and mapped payment method
+      const inv = await CreateInvoice(currentWorkspace.id, 'subscription', 1, proDiscountedPrice, selectedPaymentMethod);
       if (!inv || !inv.id) {
         throw new Error('Failed to create subscription invoice');
       }
@@ -232,7 +231,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     setIsRenewing(true);
     try {
       // 1. Create Renewal Invoice on server with selected billing period price
-      const inv = await CreateInvoice(currentWorkspace.id, 'renewal', seatsLimit, proDiscountedPrice, selectedPaymentMethod);
+      const inv = await CreateInvoice(currentWorkspace.id, 'renewal', isEnterprise ? seatsLimit : 1, proDiscountedPrice, selectedPaymentMethod);
       if (!inv || !inv.id) {
         throw new Error('Failed to create renewal invoice');
       }
@@ -310,7 +309,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       setInviteError(
         getErrorMessage(
           err,
-          'Failed to send invitation. Please verify seat capacity and try again.'
+          'Failed to send invitation. Please try again.'
         )
       );
     } finally {
@@ -336,6 +335,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const workspaceType = (teamsData?.type || currentWorkspace?.type || 'free').toLowerCase();
   const isFree = workspaceType === 'free';
   const isPro = workspaceType === 'pro';
+  const isEnterprise = workspaceType === 'enterprise';
   const isExpired = teamsData?.is_expired ?? false;
   const isProExpired = isPro && isExpired;
   const { readOnly: workspaceReadOnly } = useWorkspaceAccess();
@@ -619,16 +619,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-          {/* Seat Usage Card */}
+          {/* Team & Subscription Summary Card */}
           <section className="bg-surface-container-low border border-outline-variant/70 rounded-lg p-4 relative overflow-hidden shadow-2xs">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 relative z-10">
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="font-headline-sm text-xs font-semibold text-on-surface flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-on-surface-variant text-[16px]">group</span>
-                    {t('workspace.seatsUsed', 'Seat Usage & Capacity')}
+                    {isEnterprise ? t('workspace.seatsUsed', 'Seat Usage & Capacity') : t('workspace.membersSummary', 'Team Members')}
                   </h2>
-                  {isNearLimit && (
+                  {isEnterprise && isNearLimit && (
                     <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[10px]">warning</span>
                       {isSeatLimitReached ? 'Limit Reached' : 'Near Limit'}
@@ -639,7 +639,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   <span>
                     Active members in workspace <span className="font-medium text-on-surface">{currentWorkspace?.name || teamsData?.workspace_name || 'Workspace'}</span>
                   </span>
-                  {isPro && formattedExpiryDate && (
+                  {(isPro || isEnterprise) && formattedExpiryDate && (
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-500/90 font-medium">
                       • <span className="material-symbols-outlined text-[12px]">schedule</span>
                       {isExpired
@@ -651,20 +651,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                {/* Pro workspace: Renew button */}
-                {isPro && (
+                {/* Pro/Enterprise workspace: Renew button */}
+                {(isPro || isEnterprise) && (
                   <button
                     onClick={() => setShowRenewModal(true)}
                     className="bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                    title="Perpanjang masa aktif langganan workspace Pro"
+                    title="Perpanjang masa aktif langganan"
                   >
                     <span className="material-symbols-outlined text-[14px]">autorenew</span>
                     <span>Renew</span>
                   </button>
                 )}
 
-                {/* Pro workspace: Always show Add Seats button */}
-                {isPro && (
+                {/* Enterprise workspace: Add Seats button */}
+                {isEnterprise && (
                   <button
                     onClick={() => setShowAddLimitModal(true)}
                     className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
@@ -687,25 +687,40 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 )}
 
                 <div className="text-right pl-2">
-                  <span className="font-mono text-base font-semibold text-on-surface tracking-tight">
-                    {usedSeats}
-                    <span className="text-on-surface-variant text-xs font-normal"> / {seatsLimit}</span>
-                  </span>
-                  <p className="font-label-xs text-[10px] text-on-surface-variant uppercase tracking-wider font-medium">
-                    Assigned ({seatPercentage}%)
-                  </p>
+                  {isEnterprise ? (
+                    <>
+                      <span className="font-mono text-base font-semibold text-on-surface tracking-tight">
+                        {usedSeats}
+                        <span className="text-on-surface-variant text-xs font-normal"> / {seatsLimit}</span>
+                      </span>
+                      <p className="font-label-xs text-[10px] text-on-surface-variant uppercase tracking-wider font-medium">
+                        Assigned ({seatPercentage}%)
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-mono text-base font-semibold text-on-surface tracking-tight">
+                        {usedSeats}
+                      </span>
+                      <p className="font-label-xs text-[10px] text-on-surface-variant uppercase tracking-wider font-medium">
+                        {t('workspace.activeMembersLabel', 'Active Members')}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="relative w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden mt-3 z-10 border border-outline-variant/40">
-              <div
-                className={`absolute top-0 left-0 h-full rounded-full transition-all duration-500 ease-out ${
-                  isNearLimit ? 'bg-amber-500' : 'bg-primary'
-                }`}
-                style={{ width: `${seatPercentage}%` }}
-              />
-            </div>
+            {isEnterprise && (
+              <div className="relative w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden mt-3 z-10 border border-outline-variant/40">
+                <div
+                  className={`absolute top-0 left-0 h-full rounded-full transition-all duration-500 ease-out ${
+                    isNearLimit ? 'bg-amber-500' : 'bg-primary'
+                  }`}
+                  style={{ width: `${seatPercentage}%` }}
+                />
+              </div>
+            )}
           </section>
 
           {/* Member Search and List */}
@@ -1213,7 +1228,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
             <div className="space-y-4 text-on-surface">
               <p className="text-sm text-on-surface-variant">
-                Unlock full team collaboration capabilities, unlimited projects, end-to-end encryption key management, and flexible seat allocation.
+                Unlock full team collaboration capabilities, unlimited projects, and end-to-end encryption key management.
               </p>
 
               <div className="flex items-center gap-2 p-1 rounded-lg bg-surface-container-lowest border border-outline-variant">
@@ -1247,7 +1262,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-3">
                 <div className="flex justify-between items-center">
                   <div>
-                    <span className="font-semibold text-sm block">Pro Base Plan</span>
+                    <span className="font-semibold text-sm block">Pro Plan</span>
                     <span className="text-[11px] text-emerald-400 font-medium">Special Launch Promo</span>
                   </div>
                   <div className="flex items-baseline gap-2">
@@ -1259,7 +1274,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     <span className="text-primary font-bold text-base font-mono">
                       Rp. {proDiscountedPrice.toLocaleString('id-ID')}
                     </span>
-                    <span className="text-[11px] text-on-surface-variant">/ user / {proBillingPeriod}</span>
+                    <span className="text-[11px] text-on-surface-variant">/ {proBillingPeriod}</span>
                   </div>
                 </div>
                 <ul className="text-xs text-on-surface-variant space-y-1.5">
@@ -1269,56 +1284,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-primary text-[16px]">check_circle</span>
-                    Add extra seats anytime with automatic prorating
+                    Unlimited team members & cloud sync
                   </li>
                 </ul>
-              </div>
-
-              {/* Seat Selector (Minimum 3 seats) */}
-              <div>
-                <label className="block font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider mb-1.5">
-                  Number of Seats (Min. 3 seats)
-                </label>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={upgradeSeats <= 3 || isUpgrading}
-                    onClick={() => setUpgradeSeats((prev) => Math.max(3, prev - 1))}
-                    className="w-10 h-10 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-lg font-bold hover:bg-surface-container-high disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  >
-                    -
-                  </button>
-                  <input
-                    type="number"
-                    min="3"
-                    value={upgradeSeats}
-                    disabled={isUpgrading}
-                    onChange={(e) => setUpgradeSeats(Math.max(3, parseInt(e.target.value) || 3))}
-                    className="w-24 text-center px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md font-bold text-on-surface focus:outline-none focus:border-primary"
-                  />
-                  <button
-                    type="button"
-                    disabled={isUpgrading}
-                    onClick={() => setUpgradeSeats((prev) => prev + 1)}
-                    className="w-10 h-10 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-lg font-bold hover:bg-surface-container-high transition-colors"
-                  >
-                    +
-                  </button>
-                  <span className="text-xs text-on-surface-variant">
-                    seats
-                  </span>
-                </div>
               </div>
 
               {/* Total Cost Summary */}
               <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Rate per Seat:</span>
+                  <span className="text-on-surface-variant">Harga Paket:</span>
                   <span className="font-mono font-semibold">Rp. {proDiscountedPrice.toLocaleString('id-ID')} / {proBillingPeriod}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Total Selected Seats:</span>
-                  <span className="font-mono font-semibold text-primary">{upgradeSeats} seats</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-on-surface-variant">Metode Pembayaran:</span>
@@ -1345,18 +1320,18 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   <div className="flex items-baseline gap-2">
                     {proOriginalPrice > proDiscountedPrice && (
                       <span className="text-xs line-through text-on-surface-variant font-mono">
-                        Rp. {(upgradeSeats * proOriginalPrice).toLocaleString('id-ID')}
+                        Rp. {proOriginalPrice.toLocaleString('id-ID')}
                       </span>
                     )}
                     <span className="font-mono font-bold text-base text-amber-400">
-                      Rp. {(upgradeSeats * proDiscountedPrice).toLocaleString('id-ID')}
+                      Rp. {proDiscountedPrice.toLocaleString('id-ID')}
                     </span>
                     <span className="text-[11px] text-on-surface-variant">/ {proBillingPeriod}</span>
                   </div>
                 </div>
                 {proOriginalPrice > proDiscountedPrice && (
                   <div className="text-[11px] text-emerald-400 font-medium text-right">
-                    Hemat Rp. {((proOriginalPrice - proDiscountedPrice) * upgradeSeats).toLocaleString('id-ID')} / {proBillingPeriod}
+                    Hemat Rp. {(proOriginalPrice - proDiscountedPrice).toLocaleString('id-ID')} / {proBillingPeriod}
                   </div>
                 )}
               </div>
@@ -1402,8 +1377,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         </div>
       )}
 
-      {/* Add Limit (Seats) Modal - Exclusive to Pro */}
-      {showAddLimitModal && (
+      {/* Add Limit (Seats) Modal - Exclusive to Enterprise */}
+      {showAddLimitModal && isEnterprise && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-outline-variant">
@@ -1616,16 +1591,27 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     {selectedBillingPeriod === 'yearly' ? '+1 Tahun' : '+1 Bulan'}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Kapasitas Kursi:</span>
-                  <span className="font-mono font-semibold text-on-surface">{seatsLimit} seats</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Tarif per Kursi:</span>
-                  <span className="font-mono font-semibold text-on-surface">
-                    Rp. {proDiscountedPrice.toLocaleString('id-ID')} / {proBillingPeriod}
-                  </span>
-                </div>
+                {isEnterprise ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-on-surface-variant">Kapasitas Kursi:</span>
+                      <span className="font-mono font-semibold text-on-surface">{seatsLimit} seats</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-on-surface-variant">Tarif per Kursi:</span>
+                      <span className="font-mono font-semibold text-on-surface">
+                        Rp. {proDiscountedPrice.toLocaleString('id-ID')} / {proBillingPeriod}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant">Harga Paket:</span>
+                    <span className="font-mono font-semibold text-on-surface">
+                      Rp. {proDiscountedPrice.toLocaleString('id-ID')} / {proBillingPeriod}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center pt-2 border-t border-outline-variant/50">
                   <span className="text-on-surface-variant">Metode Pembayaran:</span>
                   <div className="relative">
@@ -1649,7 +1635,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <div className="flex justify-between pt-2 border-t border-outline-variant/50 items-baseline">
                   <span className="font-semibold text-on-surface">Total Biaya:</span>
                   <span className="font-mono font-bold text-base text-primary">
-                    Rp. {(seatsLimit * proDiscountedPrice).toLocaleString('id-ID')}
+                    Rp. {((isEnterprise ? seatsLimit : 1) * proDiscountedPrice).toLocaleString('id-ID')}
                   </span>
                 </div>
               </div>

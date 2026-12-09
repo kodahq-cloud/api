@@ -97,7 +97,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
           confirmBtnBg: 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white',
           badgeText: 'Downgrade Plan',
           warningMessage:
-            'Free plan has a maximum capacity of 2 member seats. You can only have 1 active Free workspace per account.',
+            'Free plan is limited to local storage and 1 active Free workspace per account.',
           promptMessage: `Are you sure you want to downgrade "${workspaceName}" to the Free plan?`,
         };
       case 'remove_member':

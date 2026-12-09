@@ -590,7 +590,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
                 </p>
                 <div className="pt-2 flex items-center justify-center gap-2">
                   <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-[11px] font-bold">
-                    Starts on Free Plan (2 Seats)
+                    Starts on Free Plan
                   </span>
                 </div>
               </div>

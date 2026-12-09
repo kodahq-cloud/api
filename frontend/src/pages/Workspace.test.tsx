@@ -187,7 +187,8 @@ describe('Workspace Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Create Your First Workspace')).toBeInTheDocument();
-      expect(screen.getByText(/Starts on Free Plan \(2 Seats\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Starts on Free Plan/i)).toBeInTheDocument();
+      expect(screen.queryByText(/2 Seats/i)).not.toBeInTheDocument();
     });
   });
 

@@ -37,10 +37,11 @@ describe('InvoicesView Component', () => {
     {
       id: 'inv-001',
       workspace_id: 'ws-100',
+      plan_id: 'plan_pro',
       type: 'subscription',
-      seats: 10,
-      price: 20000,
-      total_amount: 200000,
+      seats: 1,
+      price: 30000,
+      total_amount: 30000,
       status: 'paid',
       payment_method: 'credit_card',
       created_at: '2026-08-01T10:00:00Z',
@@ -49,6 +50,7 @@ describe('InvoicesView Component', () => {
     {
       id: 'inv-002',
       workspace_id: 'ws-100',
+      plan_id: 'plan_enterprise',
       type: 'addon',
       seats: 2,
       price: 20000,
@@ -83,7 +85,7 @@ describe('InvoicesView Component', () => {
     });
 
     expect(ListInvoices).toHaveBeenCalledWith('ws-100', 1, 10, [], '');
-    expect(screen.getByText('10 seats')).toBeInTheDocument();
+    expect(screen.getByText('Pro')).toBeInTheDocument();
     expect(screen.getByText('2 seats')).toBeInTheDocument();
   });
 
