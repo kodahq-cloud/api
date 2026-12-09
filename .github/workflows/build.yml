@@ -144,6 +144,9 @@ jobs:
         with:
           ref: ${{ needs.sync-version.outputs.commit_sha }}
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Configure Git for private Go modules
         shell: bash
         env:
@@ -195,6 +198,9 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.sync-version.outputs.commit_sha }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Configure Git for private Go modules
         shell: bash
