@@ -188,10 +188,11 @@ jobs:
           if-no-files-found: error
 
   build-macos:
+    # Temporarily disabled
+    if: false
     needs:
       - prepare-version
       - sync-version
-    if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -245,7 +246,6 @@ jobs:
     needs:
       - prepare-version
       - build-linux-windows
-      - build-macos
     if: needs.prepare-version.outputs.is_master == 'true'
     runs-on: ubuntu-24.04
     steps:
