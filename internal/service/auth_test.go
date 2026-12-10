@@ -2052,7 +2052,7 @@ func TestAuth_GetTeams(t *testing.T) {
 		},
 	}
 	sessionStore := &mockSessionStore{
-		user:         &domain.User{ID: "usr-1", Email: "owner@example.com"},
+		user:         &domain.User{ID: "usr-1", Email: "owner@example.com", Plan: "pro"},
 		accessToken:  "valid-token",
 		refreshToken: "valid-refresh",
 	}
@@ -2094,6 +2094,59 @@ func TestAuth_GetTeams(t *testing.T) {
 	_, err = unauthSvc.GetTeams(ctx, "ws-1")
 	if !errors.Is(err, domain.ErrUnauthorized) {
 		t.Errorf("expected ErrUnauthorized, got %v", err)
+	}
+}
+
+func TestAuth_GetTeams_FreeUser(t *testing.T) {
+	ctx := context.Background()
+	wsRepo := newMockWorkspaceRepo()
+	_ = wsRepo.UpsertWorkspaces(ctx, []*domain.Workspace{
+		{
+			ID:        "ws-local-default",
+			Name:      "Free User's Workspace",
+			Type:      "free",
+			Seats:     1,
+			Status:    "active",
+			Role:      "owner",
+			IsDefault: true,
+		},
+	})
+
+	serverCalled := false
+	mockClient := &mockAuthClient{
+		getTeamsFunc: func(ctx context.Context, accessToken, workspaceID string) (*domain.WorkspaceTeamsResponse, error) {
+			serverCalled = true
+			return nil, domain.ErrUnauthorized
+		},
+	}
+	sessionStore := &mockSessionStore{
+		user: &domain.User{
+			ID:    "usr-free",
+			Name:  "Free User",
+			Email: "free@example.com",
+			Plan:  "free",
+		},
+		accessToken:  "valid-token",
+		refreshToken: "valid-refresh",
+	}
+
+	authSvc := service.NewAuth(mockClient, &mockKeyManager{}, wsRepo, nil, nil, nil, nil, sessionStore)
+
+	resp, err := authSvc.GetTeams(ctx, "ws-local-default")
+	if err != nil {
+		t.Fatalf("expected GetTeams for free user to succeed locally, got %v", err)
+	}
+	if serverCalled {
+		t.Fatal("expected GetTeams for free user not to call remote server")
+	}
+	if resp.WorkspaceID != "ws-local-default" || resp.WorkspaceName != "Free User's Workspace" {
+		t.Errorf("unexpected workspace metadata: %+v", resp)
+	}
+	if resp.Type != "free" || resp.SeatsLimit != 1 || resp.SeatsUsed != 1 {
+		t.Errorf("unexpected plan/seats: %+v", resp)
+	}
+	if len(resp.Members) != 1 || resp.Members[0].Email != "free@example.com" || resp.Members[0].Role != "owner" {
+		t.Errorf("unexpected members: %+v", resp.Members)
 	}
 }
 

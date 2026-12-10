@@ -4176,48 +4176,75 @@ func (s *auth) DeleteRequestHistory(ctx context.Context, id string) error {
 }
 
 
-func (s *auth) GetTeams(ctx context.Context, workspaceID string) (*domain.WorkspaceTeamsResponse, error) {
-	if s.isGuest() {
-		s.mu.RLock()
-		u := s.currentUser
-		s.mu.RUnlock()
-		name := "Guest"
-		email := "guest@local"
-		uid := "guest"
-		if u != nil {
-			if u.Name != "" {
-				name = u.Name
-			}
-			if u.Email != "" {
-				email = u.Email
-			}
-			if u.ID != "" {
-				uid = u.ID
+func (s *auth) localTeamsResponse(
+	ctx context.Context,
+	workspaceID, wsType, defaultWsName, defaultUserName, defaultEmail, defaultUID string,
+	projects []string,
+) *domain.WorkspaceTeamsResponse {
+	s.mu.RLock()
+	u := s.currentUser
+	s.mu.RUnlock()
+
+	name := defaultUserName
+	email := defaultEmail
+	uid := defaultUID
+	if u != nil {
+		if u.Name != "" {
+			name = u.Name
+		}
+		if u.Email != "" {
+			email = u.Email
+		}
+		if u.ID != "" {
+			uid = u.ID
+		}
+	}
+
+	wsName := defaultWsName
+	if ws := s.findLocalWorkspace(ctx, workspaceID); ws != nil {
+		decryptedName := ws.Name
+		if dek, err := s.getWorkspaceDEK(ctx, ws.ID); err == nil && dek != "" {
+			if dec, err := security.DecryptAES(ws.Name, dek); err == nil && dec != "" {
+				decryptedName = dec
 			}
 		}
-		return &domain.WorkspaceTeamsResponse{
-			WorkspaceID:   workspaceID,
-			WorkspaceName: "Local Workspace",
-			Type:          "offline",
-			SeatsLimit:    1,
-			SeatsUsed:     1,
-			IsExpired:     false,
-			Members: []*domain.TeamMember{
-				{
-					UserID:   uid,
-					Name:     name,
-					Email:    email,
-					Role:     "owner",
-					Status:   "active",
-					Projects: []string{},
-				},
+		if strings.TrimSpace(decryptedName) != "" {
+			wsName = decryptedName
+		}
+	}
+
+	return &domain.WorkspaceTeamsResponse{
+		WorkspaceID:   workspaceID,
+		WorkspaceName: wsName,
+		Type:          wsType,
+		SeatsLimit:    1,
+		SeatsUsed:     1,
+		IsExpired:     false,
+		Members: []*domain.TeamMember{
+			{
+				UserID:   uid,
+				Name:     name,
+				Email:    email,
+				Role:     "owner",
+				Status:   "active",
+				Projects: projects,
 			},
-		}, nil
+		},
+	}
+}
+
+func (s *auth) GetTeams(ctx context.Context, workspaceID string) (*domain.WorkspaceTeamsResponse, error) {
+	if s.isGuest() {
+		return s.localTeamsResponse(ctx, workspaceID, "offline", "Local Workspace", "Guest", "guest@local", "guest", []string{}), nil
 	}
 
 	workspaceID = strings.TrimSpace(workspaceID)
 	if workspaceID == "" {
 		return nil, domain.ErrInvalidInput
+	}
+
+	if s.isUserFree() {
+		return s.localTeamsResponse(ctx, workspaceID, "free", "My Workspace", "Owner", "", "", []string{"*"}), nil
 	}
 
 	return withAuthRetryVal(s, ctx, func(token string) (*domain.WorkspaceTeamsResponse, error) {
