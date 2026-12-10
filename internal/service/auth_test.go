@@ -345,6 +345,13 @@ func (m *mockAuthClient) CreatePaymentTransaction(ctx context.Context, accessTok
 	}, nil
 }
 
+func (m *mockAuthClient) CancelInvoice(ctx context.Context, accessToken, invoiceID string) (*domain.Invoice, error) {
+	return &domain.Invoice{
+		ID:     invoiceID,
+		Status: "cancelled",
+	}, nil
+}
+
 func (m *mockAuthClient) CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error) {
 	return &domain.PaymentStatusResponse{
 		InvoiceID:     invoiceID,

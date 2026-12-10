@@ -45,6 +45,7 @@ type AuthClient interface {
 	GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error)
 	CreatePaymentTransaction(ctx context.Context, accessToken, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error)
 	CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error)
+	CancelInvoice(ctx context.Context, accessToken, invoiceID string) (*domain.Invoice, error)
 	GetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string) (*domain.UserProjectAccessResult, error)
 	SetUserProjectAccess(ctx context.Context, accessToken, workspaceID, targetUserID string, assignments []domain.ProjectAccessAssignment) ([]*domain.MemberProjectAccess, error)
 	GetProjectMembers(ctx context.Context, accessToken, workspaceID, projectID string) (*domain.ProjectMembersResult, error)
@@ -114,6 +115,7 @@ type Auth interface {
 	GetPaymentMethods(ctx context.Context, amount int64) (*domain.PaymentMethodResponse, error)
 	CreatePaymentTransaction(ctx context.Context, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error)
 	CheckPaymentStatus(ctx context.Context, invoiceID string) (*domain.PaymentStatusResponse, error)
+	CancelInvoice(ctx context.Context, invoiceID string) (*domain.Invoice, error)
 	UpdateWorkspaceName(ctx context.Context, workspaceID, name string) error
 	DeleteWorkspace(ctx context.Context, workspaceID, password string) error
 	LeaveWorkspace(ctx context.Context, workspaceID, password string) error

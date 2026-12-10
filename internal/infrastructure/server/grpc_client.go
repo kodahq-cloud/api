@@ -1034,6 +1034,52 @@ func (c *grpcClient) CreatePaymentTransaction(ctx context.Context, accessToken, 
 	}, nil
 }
 
+func pbInvoiceToDomain(inv *pb.Invoice) *domain.Invoice {
+	if inv == nil {
+		return nil
+	}
+	var pStart, pEnd, paidAt *string
+	if inv.GetPeriodStart() != "" {
+		val := inv.GetPeriodStart()
+		pStart = &val
+	}
+	if inv.GetPeriodEnd() != "" {
+		val := inv.GetPeriodEnd()
+		pEnd = &val
+	}
+	if inv.GetPaidAt() != "" {
+		val := inv.GetPaidAt()
+		paidAt = &val
+	}
+	return &domain.Invoice{
+		ID:            inv.GetId(),
+		UserID:        inv.GetUserId(),
+		WorkspaceID:   inv.GetWorkspaceId(),
+		PlanID:        inv.GetPlanId(),
+		Type:          strings.TrimPrefix(strings.ToLower(inv.GetType().String()), "invoice_type_"),
+		Seats:         int(inv.GetSeats()),
+		Price:         inv.GetPrice(),
+		TotalAmount:   float64(inv.GetAmount()),
+		PeriodStart:   pStart,
+		PeriodEnd:     pEnd,
+		Status:        strings.TrimPrefix(strings.ToLower(inv.GetStatus().String()), "invoice_status_"),
+		PaymentMethod: inv.GetPaymentMethod(),
+		PaidAt:        paidAt,
+		CreatedAt:     inv.GetCreatedAt(),
+		UpdatedAt:     inv.GetUpdatedAt(),
+	}
+}
+
+func (c *grpcClient) CancelInvoice(ctx context.Context, accessToken, invoiceID string) (*domain.Invoice, error) {
+	res, err := c.invoiceClient.CancelInvoice(c.authCtx(ctx, accessToken), &pb.CancelInvoiceRequest{
+		InvoiceId: invoiceID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return pbInvoiceToDomain(res.GetInvoice()), nil
+}
+
 func (c *grpcClient) CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error) {
 	res, err := c.invoiceClient.CheckPaymentStatus(c.authCtx(ctx, accessToken), &pb.CheckPaymentStatusRequest{
 		InvoiceId: invoiceID,

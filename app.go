@@ -370,6 +370,11 @@ func (a *App) CreatePaymentTransaction(invoiceID, paymentMethod string) (*domain
 	return a.AuthHandler.CreatePaymentTransaction(a.ctx, invoiceID, paymentMethod)
 }
 
+// CancelInvoice cancels a pending invoice on the server
+func (a *App) CancelInvoice(invoiceID string) (*domain.Invoice, error) {
+	return a.AuthHandler.CancelInvoice(a.ctx, invoiceID)
+}
+
 // CheckPaymentStatus queries the payment gateway to verify transaction status
 func (a *App) CheckPaymentStatus(invoiceID string) (*domain.PaymentStatusResponse, error) {
 	return a.AuthHandler.CheckPaymentStatus(a.ctx, invoiceID)

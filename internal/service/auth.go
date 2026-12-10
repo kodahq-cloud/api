@@ -4612,6 +4612,20 @@ func (s *auth) CreatePaymentTransaction(ctx context.Context, invoiceID, paymentM
 	})
 }
 
+func (s *auth) CancelInvoice(ctx context.Context, invoiceID string) (*domain.Invoice, error) {
+	if s.isGuest() {
+		return nil, domain.ErrUnauthorized
+	}
+	invoiceID = strings.TrimSpace(invoiceID)
+	if invoiceID == "" {
+		return nil, domain.ErrInvalidInput
+	}
+
+	return withAuthRetryVal(s, ctx, func(tok string) (*domain.Invoice, error) {
+		return s.client.CancelInvoice(ctx, tok, invoiceID)
+	})
+}
+
 func (s *auth) CheckPaymentStatus(ctx context.Context, invoiceID string) (*domain.PaymentStatusResponse, error) {
 	invoiceID = strings.TrimSpace(invoiceID)
 	if invoiceID == "" {

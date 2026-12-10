@@ -334,6 +334,11 @@ func (h *AuthHandler) CreatePaymentTransaction(ctx context.Context, invoiceID, p
 	return h.auth.CreatePaymentTransaction(ctx, invoiceID, paymentMethod)
 }
 
+// CancelInvoice cancels a pending invoice on the server
+func (h *AuthHandler) CancelInvoice(ctx context.Context, invoiceID string) (*domain.Invoice, error) {
+	return h.auth.CancelInvoice(ctx, invoiceID)
+}
+
 // CheckPaymentStatus queries the payment gateway to verify transaction status
 func (h *AuthHandler) CheckPaymentStatus(ctx context.Context, invoiceID string) (*domain.PaymentStatusResponse, error) {
 	return h.auth.CheckPaymentStatus(ctx, invoiceID)

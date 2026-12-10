@@ -480,4 +480,9 @@ export const id: Record<string, string> = {
   'subscription.payNow': 'Lanjutkan ke Pembayaran',
   'subscription.loadPlansError': 'Gagal memuat daftar paket dari server.',
   'subscription.noPlans': 'Daftar paket belum tersedia dari server.',
+  'subscription.qrisOnlyUnder50k': 'Pembayaran di bawah Rp 50.000 hanya mendukung QRIS',
+  'subscription.selectPaymentMethodRequired': 'Silakan pilih metode pembayaran.',
+  'invoices.cancelInvoice': 'Batalkan Tagihan',
+  'invoices.cancelledTitle': 'Tagihan Dibatalkan',
+  'invoices.cancelledDesc': 'Tagihan ini telah dibatalkan dan tidak perlu dibayar.',
 };

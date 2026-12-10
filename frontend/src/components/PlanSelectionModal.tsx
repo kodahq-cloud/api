@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  CancelInvoice,
+  CheckPaymentStatus,
   CreatePaymentTransaction,
   CreateSubscriptionInvoice,
   GetPaymentMethods,
@@ -19,6 +21,21 @@ export interface PlanSelectionModalProps {
   onClose?: () => void;
   onSelectFree?: () => void;
   onPaymentCompleted?: (updatedUser?: domain.User | null) => void;
+}
+
+const QRIS_CODES = new Set(['NQ', 'SP', 'LQ', 'SQ', 'DQ', 'QR']);
+const VA_CODES = new Set(['BC', 'M2', 'VA', 'I1', 'B1', 'BT', 'A1', 'AG', 'NC', 'BR', 'BV']);
+
+function isQrisMethod(pm: domain.PaymentFeeItem): boolean {
+  const code = (pm.payment_method || '').toUpperCase();
+  const name = (pm.payment_name || '').toLowerCase();
+  return QRIS_CODES.has(code) || name.includes('qris');
+}
+
+function isVaMethod(pm: domain.PaymentFeeItem): boolean {
+  const code = (pm.payment_method || '').toUpperCase();
+  const name = (pm.payment_name || '').toLowerCase();
+  return VA_CODES.has(code) || name.includes('virtual account') || /\bva\b/.test(name);
 }
 
 function getPlanDescription(plan: domain.PlanPricing, t: (key: string, fallback: string) => string): string {
@@ -53,14 +70,32 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>(includeFree ? 'plan_free' : 'plan_pro');
   const [paymentMethods, setPaymentMethods] = useState<domain.PaymentFeeItem[]>([]);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('BC');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('');
   const [isLoadingPlans, setIsLoadingPlans] = useState<boolean>(false);
+  const [isLoadingMethods, setIsLoadingMethods] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
 
+  // In-app payment modal step (no auto web redirect)
+  const [paymentStep, setPaymentStep] = useState<{
+    invoice: domain.Invoice;
+    tx: domain.PaymentTransactionResponse;
+    planName: string;
+    amount: number;
+  } | null>(null);
+  const [isCopiedVA, setIsCopiedVA] = useState<boolean>(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState<boolean>(false);
+  const [isCancelling, setIsCancelling] = useState<boolean>(false);
+  const [paymentFeedback, setPaymentFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setPaymentStep(null);
+      setPaymentFeedback(null);
+      setError(null);
+      return;
+    }
     let cancelled = false;
     setError(null);
 
@@ -77,28 +112,6 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           setPlans(filtered);
           if (filtered.length > 0 && !filtered.some((p) => p.id === selectedPlanId)) {
             setSelectedPlanId(filtered[0].id);
-          }
-
-          const firstPaid = filtered.find((p) => p.type !== 'free');
-          const amt = firstPaid?.discounted_price_per_seat || 30000;
-          if (firstPaid && typeof GetPaymentMethods === 'function') {
-            try {
-              const pmRes = await GetPaymentMethods(Math.round(amt));
-              if (!cancelled && pmRes?.payment_fee) {
-                const validFees = pmRes.payment_fee.filter(
-                  (m): m is domain.PaymentFeeItem => Boolean(m)
-                );
-                setPaymentMethods(validFees);
-                if (
-                  validFees.length > 0 &&
-                  !validFees.some((m) => m.payment_method === selectedPaymentMethod)
-                ) {
-                  setSelectedPaymentMethod(validFees[0].payment_method);
-                }
-              }
-            } catch {
-              // Payment methods fetch failure is handled when submitting payment
-            }
           }
         }
       } catch (err: any) {
@@ -121,10 +134,75 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     };
   }, [isOpen, includeFree, reloadToken]);
 
-  if (!isOpen) return null;
-
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
   const isFreeSelected = selectedPlan?.type === 'free';
+  const selectedAmount = Number(selectedPlan?.discounted_price_per_seat || 0);
+
+  // Load & filter payment methods whenever selected paid plan changes
+  useEffect(() => {
+    if (!isOpen || !selectedPlan || isFreeSelected || paymentStep) {
+      return;
+    }
+    let cancelled = false;
+
+    const loadMethods = async () => {
+      if (typeof GetPaymentMethods !== 'function') return;
+      setIsLoadingMethods(true);
+      try {
+        const amt = Math.round(selectedAmount || 30000);
+        const pmRes = await GetPaymentMethods(amt);
+        if (!cancelled) {
+          const rawFees = (pmRes?.payment_fee || []).filter(
+            (m): m is domain.PaymentFeeItem => Boolean(m)
+          );
+          const filteredFees = amt < 50000 ? rawFees.filter(isQrisMethod) : rawFees;
+          setPaymentMethods(filteredFees);
+          if (filteredFees.length > 0) {
+            if (!filteredFees.some((m) => m.payment_method === selectedPaymentMethod)) {
+              setSelectedPaymentMethod(filteredFees[0].payment_method);
+            }
+          } else {
+            setSelectedPaymentMethod('');
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setPaymentMethods([]);
+        }
+      } finally {
+        if (!cancelled) setIsLoadingMethods(false);
+      }
+    };
+
+    loadMethods();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, selectedPlan?.id, isFreeSelected, selectedAmount, paymentStep]);
+
+  const categorizedMethods = useMemo(() => {
+    const qris: domain.PaymentFeeItem[] = [];
+    const va: domain.PaymentFeeItem[] = [];
+    const other: domain.PaymentFeeItem[] = [];
+
+    for (const pm of paymentMethods) {
+      if (isQrisMethod(pm)) {
+        qris.push(pm);
+      } else if (isVaMethod(pm)) {
+        va.push(pm);
+      } else {
+        other.push(pm);
+      }
+    }
+
+    const groups: { key: string; label: string; items: domain.PaymentFeeItem[] }[] = [];
+    if (qris.length > 0) groups.push({ key: 'qris', label: 'QRIS', items: qris });
+    if (va.length > 0) groups.push({ key: 'va', label: 'Virtual Account', items: va });
+    if (other.length > 0) groups.push({ key: 'other', label: 'E-Wallet & Lainnya', items: other });
+    return groups;
+  }, [paymentMethods]);
+
+  if (!isOpen) return null;
 
   const handleConfirm = async () => {
     if (!selectedPlan) return;
@@ -135,21 +213,27 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       return;
     }
 
+    if (!selectedPaymentMethod) {
+      setError(t('subscription.selectPaymentMethodRequired', 'Please select a payment method.'));
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const invType = isRenewal ? 'renewal' : 'subscription';
       const inv = await CreateSubscriptionInvoice(selectedPlan.id, invType, selectedPaymentMethod);
       if (!inv?.id) throw new Error('Failed to create invoice');
       const tx = await CreatePaymentTransaction(inv.id, selectedPaymentMethod);
-      if (tx?.payment_url) {
-        try {
-          BrowserOpenURL(tx.payment_url);
-        } catch {
-          safeWindowOpen(tx.payment_url);
-        }
-      }
-      const updated = typeof RefreshCurrentUser === 'function' ? await RefreshCurrentUser() : null;
-      onPaymentCompleted?.(updated);
+      if (!tx) throw new Error('Failed to create payment transaction');
+
+      setPaymentFeedback(null);
+      setIsCopiedVA(false);
+      setPaymentStep({
+        invoice: inv,
+        tx,
+        planName: selectedPlan.name,
+        amount: selectedAmount,
+      });
     } catch (err: any) {
       setError(err?.message || String(err) || 'Failed to initiate payment');
     } finally {
@@ -157,32 +241,92 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     }
   };
 
+  const handleCheckPayment = async () => {
+    if (!paymentStep?.invoice?.id) return;
+    setIsCheckingStatus(true);
+    setPaymentFeedback(null);
+    try {
+      const res = await CheckPaymentStatus(paymentStep.invoice.id);
+      if (res?.is_paid) {
+        setPaymentFeedback({
+          type: 'success',
+          text: t('workspace.paymentSuccess', 'Pembayaran Berhasil & Akun Pro Aktif!'),
+        });
+        const updated = typeof RefreshCurrentUser === 'function' ? await RefreshCurrentUser() : null;
+        setTimeout(() => {
+          onPaymentCompleted?.(updated);
+        }, 700);
+      } else {
+        setPaymentFeedback({
+          type: 'error',
+          text: 'Pembayaran belum terkonfirmasi dari payment gateway.',
+        });
+      }
+    } catch (err: any) {
+      setPaymentFeedback({
+        type: 'error',
+        text: err?.message || String(err) || 'Gagal memeriksa status pembayaran.',
+      });
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  };
+
+  const handleCancelCreatedInvoice = async () => {
+    if (!paymentStep?.invoice?.id) return;
+    setIsCancelling(true);
+    setPaymentFeedback(null);
+    try {
+      await CancelInvoice(paymentStep.invoice.id);
+      setPaymentStep(null);
+      setError(null);
+    } catch (err: any) {
+      setPaymentFeedback({
+        type: 'error',
+        text: err?.message || String(err) || 'Gagal membatalkan tagihan.',
+      });
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  const handleCopyVA = (vaNumber: string) => {
+    if (!vaNumber) return;
+    navigator.clipboard.writeText(vaNumber);
+    setIsCopiedVA(true);
+    setTimeout(() => setIsCopiedVA(false), 2500);
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-fade-in overflow-y-auto">
       <div
         className={`w-full ${
-          includeFree ? 'max-w-4xl' : 'max-w-3xl'
+          paymentStep ? 'max-w-lg' : includeFree ? 'max-w-4xl' : 'max-w-3xl'
         } bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto`}
       >
         <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
           <div>
             <h2 className="font-headline-sm text-base font-bold text-on-surface">
-              {isOnboarding
-                ? t('subscription.choosePlanTitle', 'Choose Your Plan')
-                : isRenewal
-                  ? t('subscription.renewTitle', 'Renew Pro Subscription')
-                  : t('subscription.upgradeTitle', 'Upgrade to Pro')}
+              {paymentStep
+                ? t('workspace.paymentCreatedTitle', 'Payment Instructions')
+                : isOnboarding
+                  ? t('subscription.choosePlanTitle', 'Choose Your Plan')
+                  : isRenewal
+                    ? t('subscription.renewTitle', 'Renew Pro Subscription')
+                    : t('subscription.upgradeTitle', 'Upgrade to Pro')}
             </h2>
             <p className="text-xs text-on-surface-variant mt-0.5">
-              {isOnboarding
-                ? t(
-                    'subscription.choosePlanSubtitle',
-                    'Select the plan that best fits your needs before getting started.'
-                  )
-                : t(
-                    'subscription.upgradeSubtitle',
-                    'Compare each plan and choose the best fit for your workflow.'
-                  )}
+              {paymentStep
+                ? `${paymentStep.planName} — Rp ${Number(paymentStep.amount || 0).toLocaleString('id-ID')}`
+                : isOnboarding
+                  ? t(
+                      'subscription.choosePlanSubtitle',
+                      'Select the plan that best fits your needs before getting started.'
+                    )
+                  : t(
+                      'subscription.upgradeSubtitle',
+                      'Compare each plan and choose the best fit for your workflow.'
+                    )}
             </p>
           </div>
           {!isOnboarding && onClose && (
@@ -196,192 +340,374 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           )}
         </div>
 
-        <div className="p-6 space-y-5">
-          {error && (
-            <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium">
-              {error}
-            </div>
-          )}
+        {paymentStep ? (
+          <div className="p-6 space-y-4">
+            {paymentFeedback && (
+              <div
+                className={`p-3 rounded-xl border text-xs font-medium flex items-start gap-2 ${
+                  paymentFeedback.type === 'success'
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                    : 'bg-error/10 border-error/30 text-error'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">
+                  {paymentFeedback.type === 'success' ? 'verified' : 'error'}
+                </span>
+                <span>{paymentFeedback.text}</span>
+              </div>
+            )}
 
-          {isLoadingPlans && plans.length === 0 ? (
-            <div className="py-10 flex items-center justify-center text-on-surface-variant text-xs gap-2">
-              <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-              <span>{t('subscription.loadingPlans', 'Loading plans from server...')}</span>
+            <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60 flex items-center justify-between text-xs">
+              <div>
+                <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
+                  Invoice ID
+                </span>
+                <span className="font-mono font-semibold text-on-surface">{paymentStep.invoice.id}</span>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
+                  Total
+                </span>
+                <span className="font-mono font-bold text-primary text-sm">
+                  Rp {Number(paymentStep.amount || 0).toLocaleString('id-ID')}
+                </span>
+              </div>
             </div>
-          ) : plans.length === 0 ? (
-            <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
-              <p className="text-xs text-on-surface-variant">
-                {t('subscription.noPlans', 'No plans are available from server yet.')}
-              </p>
+
+            {paymentStep.tx.va_number && (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-on-surface uppercase tracking-wider">
+                  {t('workspace.vaNumber', 'Virtual Account Number')}
+                </label>
+                <div className="flex items-center justify-between p-4 rounded-xl bg-surface-container-lowest border border-primary/40">
+                  <span className="text-lg font-mono font-black text-on-surface tracking-wider">
+                    {paymentStep.tx.va_number}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyVA(paymentStep.tx.va_number)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-on-primary hover:bg-primary-hover cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">
+                      {isCopiedVA ? 'check' : 'content_copy'}
+                    </span>
+                    {isCopiedVA ? t('workspace.copiedVA', 'Copied!') : t('workspace.copyVA', 'Copy')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {paymentStep.tx.qr_string && (
+              <div className="space-y-2 text-center p-4 rounded-xl bg-surface-container-lowest border border-outline-variant">
+                <span className="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">
+                  {t('workspace.scanQRIS', 'Scan QRIS to Pay')}
+                </span>
+                <div className="w-44 h-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+                      paymentStep.tx.qr_string
+                    )}`}
+                    alt="QRIS Code"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              </div>
+            )}
+
+            {!paymentStep.tx.va_number && !paymentStep.tx.qr_string && paymentStep.tx.payment_url && (
               <button
                 type="button"
-                onClick={() => setReloadToken((v) => v + 1)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer flex items-center gap-1.5"
+                onClick={() => {
+                  try {
+                    BrowserOpenURL(paymentStep.tx.payment_url);
+                  } catch {
+                    safeWindowOpen(paymentStep.tx.payment_url);
+                  }
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px]">refresh</span>
-                <span>{t('common.retry', 'Retry')}</span>
+                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span>{t('workspace.openPaymentPage', 'Open Payment Page')}</span>
+              </button>
+            )}
+
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant/50">
+              <button
+                type="button"
+                disabled={isCancelling || isCheckingStatus}
+                onClick={handleCancelCreatedInvoice}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-error hover:bg-error/10 border border-error/30 cursor-pointer disabled:opacity-50"
+              >
+                {isCancelling ? 'Cancelling...' : t('invoices.cancelInvoice', 'Cancel Invoice')}
+              </button>
+              <button
+                type="button"
+                disabled={isCheckingStatus || isCancelling}
+                onClick={handleCheckPayment}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              >
+                <span className={`material-symbols-outlined text-[16px] ${isCheckingStatus ? 'animate-spin' : ''}`}>
+                  {isCheckingStatus ? 'progress_activity' : 'refresh'}
+                </span>
+                <span>{isCheckingStatus ? 'Checking...' : t('workspace.checkStatus', 'Check Payment Status')}</span>
               </button>
             </div>
-          ) : (
-            <div
-              className={`grid grid-cols-1 ${
-                plans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
-              } gap-4`}
-            >
-              {plans.map((p) => {
-                const isSelected = selectedPlan?.id === p.id;
-                const isYearly = p.billing_period === 'yearly';
-                const isFree = p.type === 'free';
-                const hasDiscount =
-                  !isFree &&
-                  p.original_price_per_seat > 0 &&
-                  p.original_price_per_seat > p.discounted_price_per_seat;
-                const features = (p.features || []).filter(Boolean);
+          </div>
+        ) : (
+          <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+            {error && (
+              <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium">
+                {error}
+              </div>
+            )}
 
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setSelectedPlanId(p.id)}
-                    className={`relative p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-4 ${
-                      isSelected
-                        ? 'border-primary bg-primary/10 ring-1 ring-primary/40 shadow-md'
-                        : 'border-outline-variant bg-surface-container-low hover:bg-surface-container-high'
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-bold text-on-surface">{p.name}</div>
-                          <div className="text-[11px] text-on-surface-variant capitalize">
-                            {isFree
-                              ? t('subscription.foreverFree', 'Free Forever')
-                              : isYearly
-                                ? t('subscription.yearly', 'Yearly')
-                                : t('subscription.monthly', 'Monthly')}
-                          </div>
-                        </div>
-                        {isYearly && (
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                            Best Value
-                          </span>
-                        )}
-                        {!isYearly && hasDiscount && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
-                            -{Math.round(p.discount_percentage)}%
-                          </span>
-                        )}
-                      </div>
+            {isLoadingPlans && plans.length === 0 ? (
+              <div className="py-10 flex items-center justify-center text-on-surface-variant text-xs gap-2">
+                <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                <span>{t('subscription.loadingPlans', 'Loading plans from server...')}</span>
+              </div>
+            ) : plans.length === 0 ? (
+              <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
+                <p className="text-xs text-on-surface-variant">
+                  {t('subscription.noPlans', 'No plans are available from server yet.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setReloadToken((v) => v + 1)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  <span>{t('common.retry', 'Retry')}</span>
+                </button>
+              </div>
+            ) : (
+              <div
+                className={`grid grid-cols-1 ${
+                  plans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+                } gap-4`}
+              >
+                {plans.map((p) => {
+                  const isSelected = selectedPlan?.id === p.id;
+                  const isYearly = p.billing_period === 'yearly';
+                  const isFree = p.type === 'free';
+                  const hasDiscount =
+                    !isFree &&
+                    p.original_price_per_seat > 0 &&
+                    p.original_price_per_seat > p.discounted_price_per_seat;
+                  const features = (p.features || []).filter(Boolean);
 
-                      <div className="pt-1">
-                        {hasDiscount && (
-                          <div className="text-[11px] text-on-surface-variant line-through font-mono">
-                            Rp {Number(p.original_price_per_seat).toLocaleString('id-ID')}
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedPlanId(p.id)}
+                      className={`relative p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-4 ${
+                        isSelected
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary/40 shadow-md'
+                          : 'border-outline-variant bg-surface-container-low hover:bg-surface-container-high'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-bold text-on-surface">{p.name}</div>
+                            <div className="text-[11px] text-on-surface-variant capitalize">
+                              {isFree
+                                ? t('subscription.foreverFree', 'Free Forever')
+                                : isYearly
+                                  ? t('subscription.yearly', 'Yearly')
+                                  : t('subscription.monthly', 'Monthly')}
+                            </div>
                           </div>
-                        )}
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-xl font-extrabold text-primary font-mono">
-                            {isFree
-                              ? 'Rp 0'
-                              : `Rp ${Number(p.discounted_price_per_seat || 0).toLocaleString('id-ID')}`}
-                          </span>
-                          {!isFree && (
-                            <span className="text-[11px] text-on-surface-variant">
-                              /{isYearly ? t('subscription.perYear', 'year') : t('subscription.perMonth', 'month')}
+                          {isYearly && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                              Best Value
+                            </span>
+                          )}
+                          {!isYearly && hasDiscount && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
+                              -{Math.round(p.discount_percentage)}%
                             </span>
                           )}
                         </div>
+
+                        <div className="pt-1">
+                          {hasDiscount && (
+                            <div className="text-[11px] text-on-surface-variant line-through font-mono">
+                              Rp {Number(p.original_price_per_seat).toLocaleString('id-ID')}
+                            </div>
+                          )}
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-xl font-extrabold text-primary font-mono">
+                              {isFree
+                                ? 'Rp 0'
+                                : `Rp ${Number(p.discounted_price_per_seat || 0).toLocaleString('id-ID')}`}
+                            </span>
+                            {!isFree && (
+                              <span className="text-[11px] text-on-surface-variant">
+                                /{isYearly ? t('subscription.perYear', 'year') : t('subscription.perMonth', 'month')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-on-surface-variant leading-relaxed">
+                          {getPlanDescription(p, t)}
+                        </p>
+
+                        {features.length > 0 && (
+                          <ul className="space-y-1.5 pt-2 border-t border-outline-variant/50">
+                            {features.map((feat, idx) => (
+                              <li key={idx} className="flex items-start gap-2 text-[11px] text-on-surface">
+                                <span className="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5">
+                                  check_circle
+                                </span>
+                                <span>{feat}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
 
-                      <p className="text-xs text-on-surface-variant leading-relaxed">
-                        {getPlanDescription(p, t)}
-                      </p>
+                      <div className="pt-2 flex items-center gap-1.5 text-[11px] font-semibold">
+                        <span
+                          className={`material-symbols-outlined text-[16px] ${
+                            isSelected ? 'text-primary' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
+                        </span>
+                        <span className={isSelected ? 'text-primary' : 'text-on-surface-variant'}>
+                          {isSelected
+                            ? t('subscription.selected', 'Selected')
+                            : t('subscription.chooseThis', 'Choose This Plan')}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-                      {features.length > 0 && (
-                        <ul className="space-y-1.5 pt-2 border-t border-outline-variant/50">
-                          {features.map((feat, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-[11px] text-on-surface">
-                              <span className="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5">
-                                check_circle
-                              </span>
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+            {/* Categorized Payment Methods List (QRIS only when amount < 50,000) */}
+            {!isFreeSelected && plans.length > 0 && (
+              <div className="space-y-3 pt-2 border-t border-outline-variant/40">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-on-surface">
+                    {t('subscription.paymentMethod', 'Payment Method')}
+                  </label>
+                  {selectedAmount > 0 && selectedAmount < 50000 && (
+                    <span className="text-[11px] text-on-surface-variant">
+                      {t('subscription.qrisOnlyUnder50k', 'Payments under Rp 50.000 support QRIS')}
+                    </span>
+                  )}
+                </div>
 
-                    <div className="pt-2 flex items-center gap-1.5 text-[11px] font-semibold">
-                      <span
-                        className={`material-symbols-outlined text-[16px] ${
-                          isSelected ? 'text-primary' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        {isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
-                      </span>
-                      <span className={isSelected ? 'text-primary' : 'text-on-surface-variant'}>
-                        {isSelected
-                          ? t('subscription.selected', 'Selected')
-                          : t('subscription.chooseThis', 'Choose This Plan')}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                {isLoadingMethods ? (
+                  <div className="py-4 flex items-center gap-2 text-xs text-on-surface-variant">
+                    <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                    <span>Loading payment methods...</span>
+                  </div>
+                ) : categorizedMethods.length === 0 ? (
+                  <p className="text-xs text-on-surface-variant">
+                    No payment methods available.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {categorizedMethods.map((group) => (
+                      <div key={group.key} className="space-y-1.5">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                          {group.label}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                          {group.items.map((pm) => {
+                            const active = selectedPaymentMethod === pm.payment_method;
+                            const feeNum = Number(pm.total_fee || 0);
+                            return (
+                              <button
+                                key={pm.payment_method}
+                                type="button"
+                                onClick={() => setSelectedPaymentMethod(pm.payment_method)}
+                                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                                  active
+                                    ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
+                                    : 'border-outline-variant bg-surface-container-low hover:bg-surface-container-high'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {pm.payment_image ? (
+                                    <img
+                                      src={pm.payment_image}
+                                      alt={pm.payment_name}
+                                      className="h-5 w-8 object-contain bg-white rounded px-0.5 shrink-0"
+                                    />
+                                  ) : (
+                                    <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
+                                      {group.key === 'qris' ? 'qr_code_2' : group.key === 'va' ? 'account_balance' : 'wallet'}
+                                    </span>
+                                  )}
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold text-on-surface truncate">
+                                      {pm.payment_name}
+                                    </div>
+                                    {feeNum > 0 && (
+                                      <div className="text-[10px] text-on-surface-variant font-mono">
+                                        +Rp {feeNum.toLocaleString('id-ID')}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`material-symbols-outlined text-[16px] shrink-0 ${
+                                    active ? 'text-primary' : 'text-on-surface-variant'
+                                  }`}
+                                >
+                                  {active ? 'radio_button_checked' : 'radio_button_unchecked'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
-          {!isFreeSelected && paymentMethods.length > 0 && (
-            <div className="space-y-2 pt-1">
-              <label className="block text-xs font-semibold text-on-surface-variant">
-                {t('subscription.paymentMethod', 'Payment Method')}
-              </label>
-              <select
-                value={selectedPaymentMethod}
-                onChange={(e) => setSelectedPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-xs text-on-surface"
-              >
-                {paymentMethods.map((pm) => (
-                  <option key={pm.payment_method} value={pm.payment_method}>
-                    {pm.payment_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/40">
-            {!isOnboarding && onClose && (
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/40">
+              {!isOnboarding && onClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
+                >
+                  {t('common.cancel', 'Cancel')}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
+                disabled={isSubmitting || !selectedPlan || (!isFreeSelected && !selectedPaymentMethod)}
+                onClick={handleConfirm}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
-                {t('common.cancel', 'Cancel')}
+                {isSubmitting ? (
+                  <>
+                    <span className="material-symbols-outlined animate-spin text-[16px]">
+                      progress_activity
+                    </span>
+                    <span>{t('common.processing', 'Processing...')}</span>
+                  </>
+                ) : isFreeSelected ? (
+                  <span>{t('subscription.continueFree', 'Continue with Free Plan')}</span>
+                ) : (
+                  <span>{t('subscription.payNow', 'Continue to Payment')}</span>
+                )}
               </button>
-            )}
-            <button
-              type="button"
-              disabled={isSubmitting || !selectedPlan}
-              onClick={handleConfirm}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-            >
-              {isSubmitting ? (
-                <>
-                  <span className="material-symbols-outlined animate-spin text-[16px]">
-                    progress_activity
-                  </span>
-                  <span>{t('common.processing', 'Processing...')}</span>
-                </>
-              ) : isFreeSelected ? (
-                <span>{t('subscription.continueFree', 'Continue with Free Plan')}</span>
-              ) : (
-                <span>{t('subscription.payNow', 'Continue to Payment')}</span>
-              )}
-            </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

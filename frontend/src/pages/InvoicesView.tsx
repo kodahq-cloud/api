@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ListInvoices,
+  CancelInvoice,
   CreatePaymentTransaction,
   CheckPaymentStatus,
   RefreshCurrentUser,
@@ -83,6 +84,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   const [paymentTransaction, setPaymentTransaction] = useState<domain.PaymentTransactionResponse | null>(null);
   const [isLoadingPayment, setIsLoadingPayment] = useState<boolean>(false);
   const [isCheckingPayment, setIsCheckingPayment] = useState<boolean>(false);
+  const [cancellingInvoiceId, setCancellingInvoiceId] = useState<string | null>(null);
   const [isCopiedVA, setIsCopiedVA] = useState<boolean>(false);
   const [modalMessage, setModalMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -214,6 +216,33 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
       setModalMessage({ type: 'error', text: err?.message || 'Gagal memeriksa status pembayaran.' });
     } finally {
       setIsCheckingPayment(false);
+    }
+  };
+
+  const handleCancelInvoice = async (invoiceId: string) => {
+    if (!invoiceId || cancellingInvoiceId) return;
+    setCancellingInvoiceId(invoiceId);
+    setModalMessage(null);
+    try {
+      await CancelInvoice(invoiceId);
+      setInvoices((prev) =>
+        prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: 'cancelled' } : inv))
+      );
+      if (selectedInvoice?.id === invoiceId) {
+        setSelectedInvoice((prev) => (prev ? { ...prev, status: 'cancelled' } : null));
+        setPaymentTransaction(null);
+      }
+      await fetchInvoices();
+    } catch (err: any) {
+      console.error('Failed to cancel invoice:', err);
+      const msg = err?.message || String(err) || 'Failed to cancel invoice.';
+      if (selectedInvoice?.id === invoiceId) {
+        setModalMessage({ type: 'error', text: msg });
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setCancellingInvoiceId(null);
     }
   };
 
@@ -654,17 +683,34 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {renderStatusBadge(inv.status)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenInvoice(inv);
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors"
-                        >
-                          {inv.status === 'pending' ? t('invoices.payNow', 'Bayar') : t('invoices.viewReceipt', 'Rincian')}
-                          <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {inv.status === 'pending' && (
+                            <button
+                              type="button"
+                              disabled={cancellingInvoiceId === inv.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCancelInvoice(inv.id);
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-error hover:bg-error/15 border border-error/30 px-2.5 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              {cancellingInvoiceId === inv.id
+                                ? '...'
+                                : t('common.cancel', 'Cancel')}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenInvoice(inv);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors"
+                          >
+                            {inv.status === 'pending' ? t('invoices.payNow', 'Bayar') : t('invoices.viewReceipt', 'Rincian')}
+                            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -936,11 +982,37 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                     )}
                   </div>
                 </div>
+              ) : selectedInvoice.status === 'cancelled' ? (
+                <div className="p-5 rounded-2xl bg-error/10 border border-error/30 text-center space-y-2">
+                  <div className="w-12 h-12 rounded-full bg-error/20 text-error flex items-center justify-center mx-auto">
+                    <span className="material-symbols-outlined text-[28px]">cancel</span>
+                  </div>
+                  <h4 className="text-base font-bold text-error">
+                    {t('invoices.cancelledTitle', 'Tagihan Dibatalkan')}
+                  </h4>
+                  <p className="text-xs text-on-surface-variant">
+                    {t('invoices.cancelledDesc', 'Tagihan ini telah dibatalkan dan tidak perlu dibayar.')}
+                  </p>
+                </div>
               ) : null}
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-outline-variant flex items-center justify-end bg-surface-container-high shrink-0">
+            <div className="p-4 border-t border-outline-variant flex items-center justify-between gap-2 bg-surface-container-high shrink-0">
+              <div>
+                {selectedInvoice.status === 'pending' && (
+                  <button
+                    type="button"
+                    disabled={cancellingInvoiceId === selectedInvoice.id}
+                    onClick={() => handleCancelInvoice(selectedInvoice.id)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-error hover:bg-error/10 border border-error/30 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {cancellingInvoiceId === selectedInvoice.id
+                      ? 'Cancelling...'
+                      : t('invoices.cancelInvoice', 'Cancel Invoice')}
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setSelectedInvoice(null)}

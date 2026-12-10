@@ -8,7 +8,7 @@ require (
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/google/uuid v1.6.0
 	github.com/google/wire v0.7.0
-	github.com/kodahq-cloud/proto v0.0.0-20261209021810-1526f94cdd86
+	github.com/kodahq-cloud/proto v0.0.0-20261210094312-6edd297c3d2d
 	github.com/rs/zerolog v1.35.1
 	github.com/spf13/viper v1.21.0
 	github.com/wailsapp/wails/v3 v3.1.0

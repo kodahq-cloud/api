@@ -480,4 +480,9 @@ export const en: Record<string, string> = {
   'subscription.payNow': 'Continue to Payment',
   'subscription.loadPlansError': 'Failed to load plans from server.',
   'subscription.noPlans': 'No plans are available from server yet.',
+  'subscription.qrisOnlyUnder50k': 'Payments under Rp 50.000 support QRIS',
+  'subscription.selectPaymentMethodRequired': 'Please select a payment method.',
+  'invoices.cancelInvoice': 'Cancel Invoice',
+  'invoices.cancelledTitle': 'Invoice Cancelled',
+  'invoices.cancelledDesc': 'This invoice has been cancelled and no payment is required.',
 };
