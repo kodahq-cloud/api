@@ -666,9 +666,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {inv.plan_id?.toLowerCase().includes('enterprise')
                           ? `${inv.seats} seats`
                           : inv.plan_id === 'plan_pro_yearly'
-                            ? 'Pro (Tahunan)'
+                            ? t('subscription.proYearlyName', 'Pro (Yearly)')
                             : inv.plan_id === 'plan_pro'
-                              ? 'Pro (Bulanan)'
+                              ? t('subscription.proMonthlyName', 'Pro (Monthly)')
                               : inv.plan_id === 'plan_free'
                                 ? 'Free'
                                 : 'Pro'}

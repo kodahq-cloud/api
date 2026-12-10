@@ -198,7 +198,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     const groups: { key: string; label: string; items: domain.PaymentFeeItem[] }[] = [];
     if (qris.length > 0) groups.push({ key: 'qris', label: 'QRIS', items: qris });
     if (va.length > 0) groups.push({ key: 'va', label: 'Virtual Account', items: va });
-    if (other.length > 0) groups.push({ key: 'other', label: 'E-Wallet & Lainnya', items: other });
+    if (other.length > 0) {
+      groups.push({
+        key: 'other',
+        label: t('subscription.ewalletAndOther', 'E-Wallet & Others'),
+        items: other,
+      });
+    }
     return groups;
   }, [paymentMethods]);
 
@@ -231,7 +237,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       setPaymentStep({
         invoice: inv,
         tx,
-        planName: selectedPlan.name,
+        planName:
+          selectedPlan.type === 'pro'
+            ? selectedPlan.billing_period === 'yearly'
+              ? t('subscription.proYearlyName', 'Pro (Yearly)')
+              : t('subscription.proMonthlyName', 'Pro (Monthly)')
+            : selectedPlan.name,
         amount: selectedAmount,
       });
     } catch (err: any) {
@@ -259,13 +270,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       } else {
         setPaymentFeedback({
           type: 'error',
-          text: 'Pembayaran belum terkonfirmasi dari payment gateway.',
+          text: t('workspace.paymentNotConfirmed', 'Payment has not been confirmed by the payment gateway yet.'),
         });
       }
     } catch (err: any) {
       setPaymentFeedback({
         type: 'error',
-        text: err?.message || String(err) || 'Gagal memeriksa status pembayaran.',
+        text: err?.message || String(err) || t('workspace.checkStatusError', 'Failed to check payment status.'),
       });
     } finally {
       setIsCheckingStatus(false);
@@ -283,7 +294,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     } catch (err: any) {
       setPaymentFeedback({
         type: 'error',
-        text: err?.message || String(err) || 'Gagal membatalkan tagihan.',
+        text: err?.message || String(err) || t('invoices.cancelError', 'Failed to cancel invoice.'),
       });
     } finally {
       setIsCancelling(false);
@@ -414,7 +425,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </div>
             )}
 
-            {!paymentStep.tx.va_number && !paymentStep.tx.qr_string && paymentStep.tx.payment_url && (
+            {paymentStep.tx.payment_url && (
               <button
                 type="button"
                 onClick={() => {
@@ -510,7 +521,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="text-sm font-bold text-on-surface">{p.name}</div>
+                            <div className="text-sm font-bold text-on-surface">
+                              {p.type === 'pro'
+                                ? isYearly
+                                  ? t('subscription.proYearlyName', 'Pro (Yearly)')
+                                  : t('subscription.proMonthlyName', 'Pro (Monthly)')
+                                : p.name}
+                            </div>
                             <div className="text-[11px] text-on-surface-variant capitalize">
                               {isFree
                                 ? t('subscription.foreverFree', 'Free Forever')
@@ -557,14 +574,20 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
                         {features.length > 0 && (
                           <ul className="space-y-1.5 pt-2 border-t border-outline-variant/50">
-                            {features.map((feat, idx) => (
-                              <li key={idx} className="flex items-start gap-2 text-[11px] text-on-surface">
-                                <span className="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5">
-                                  check_circle
-                                </span>
-                                <span>{feat}</span>
-                              </li>
-                            ))}
+                            {features.map((feat, idx) => {
+                              const displayFeat =
+                                feat === 'Hemat 2 Bulan (Bayar 10 Bulan)'
+                                  ? t('subscription.saveTwoMonths', 'Save 2 Months (Pay for 10 Months)')
+                                  : feat;
+                              return (
+                                <li key={idx} className="flex items-start gap-2 text-[11px] text-on-surface">
+                                  <span className="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5">
+                                    check_circle
+                                  </span>
+                                  <span>{displayFeat}</span>
+                                </li>
+                              );
+                            })}
                           </ul>
                         )}
                       </div>
