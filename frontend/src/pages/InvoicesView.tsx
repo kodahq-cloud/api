@@ -1,14 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ListInvoices,
-  GetPlans,
-  GetPaymentMethods,
-  CreateSubscriptionInvoice,
   CreatePaymentTransaction,
   CheckPaymentStatus,
   RefreshCurrentUser,
   DowngradeToFree,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { PlanSelectionModal } from '../components/PlanSelectionModal';
 import { isUserExpired, isUserProActive } from '../contexts/WorkspaceAccess';
 import { BrowserOpenURL } from '../lib/wails';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
@@ -65,12 +63,6 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   const { t } = useI18n();
 
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
-  const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('plan_pro');
-  const [paymentMethods, setPaymentMethods] = useState<domain.PaymentFeeItem[]>([]);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('BC');
-  const [isSubscribing, setIsSubscribing] = useState(false);
-  const [subscribeError, setSubscribeError] = useState<string | null>(null);
 
   const userProActive = isUserProActive(user);
   const userProExpired = isUserExpired(user);
@@ -414,36 +406,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               )}
               <button
                 type="button"
-                onClick={async () => {
-                  setSubscribeError(null);
-                  setShowSubscribeModal(true);
-                  try {
-                    const fetched = await GetPlans();
-                    const proPlans = (fetched || []).filter(
-                      (p): p is NonNullable<typeof p> => Boolean(p && p.type === 'pro')
-                    );
-                    setPlans(proPlans);
-                    if (proPlans.length > 0 && !proPlans.some((p) => p.id === selectedPlanId)) {
-                      setSelectedPlanId(proPlans[0].id);
-                    }
-                    const amt = proPlans[0]?.discounted_price_per_seat || 30000;
-                    const pmRes = await GetPaymentMethods(Math.round(amt));
-                    if (pmRes?.payment_fee) {
-                      const validFees = pmRes.payment_fee.filter(
-                        (m): m is NonNullable<typeof m> => Boolean(m)
-                      );
-                      setPaymentMethods(validFees);
-                      if (
-                        validFees.length > 0 &&
-                        !validFees.some((m) => m.payment_method === selectedPaymentMethod)
-                      ) {
-                        setSelectedPaymentMethod(validFees[0].payment_method);
-                      }
-                    }
-                  } catch (err) {
-                    console.error('Failed to load plans:', err);
-                  }
-                }}
+                onClick={() => setShowSubscribeModal(true)}
                 className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-bold transition-all shadow-sm cursor-pointer"
               >
                 {userProActive
@@ -673,7 +636,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       <td className="px-4 py-3 text-on-surface-variant font-mono text-xs">
                         {inv.plan_id?.toLowerCase().includes('enterprise')
                           ? `${inv.seats} seats`
-                          : plans.find((p) => p.id === inv.plan_id)?.name || (inv.plan_id === 'plan_pro_yearly' ? 'Pro (Tahunan)' : 'Pro')}
+                          : inv.plan_id === 'plan_pro_yearly'
+                            ? 'Pro (Tahunan)'
+                            : inv.plan_id === 'plan_pro'
+                              ? 'Pro (Bulanan)'
+                              : inv.plan_id === 'plan_free'
+                                ? 'Free'
+                                : 'Pro'}
                       </td>
                       <td className="px-4 py-3 text-on-surface font-mono text-xs font-semibold">
                         {formatAmount(inv.total_amount)}
@@ -984,125 +953,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         </div>
       )}
 
-      {/* Pro Subscription Modal */}
-      {showSubscribeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
-              <h2 className="font-headline-sm text-base font-bold text-on-surface">
-                {userProActive || userProExpired
-                  ? t('subscription.renewTitle', 'Renew Pro Subscription')
-                  : t('subscription.upgradeTitle', 'Upgrade to Pro')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowSubscribeModal(false)}
-                className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              {subscribeError && (
-                <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium">
-                  {subscribeError}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-on-surface-variant">
-                  {t('subscription.selectPlan', 'Select Pro Plan')}
-                </label>
-                <div className="grid grid-cols-1 gap-2">
-                  {plans.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setSelectedPlanId(p.id)}
-                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                        selectedPlanId === p.id
-                          ? 'border-primary bg-primary/10'
-                          : 'border-outline-variant bg-surface-container-low hover:bg-surface-container-high'
-                      }`}
-                    >
-                      <div>
-                        <div className="text-xs font-bold text-on-surface">{p.name}</div>
-                        <div className="text-[11px] text-on-surface-variant capitalize">{p.billing_period}</div>
-                      </div>
-                      <div className="text-sm font-bold text-primary font-mono">
-                        Rp {Number(p.discounted_price_per_seat || 0).toLocaleString('id-ID')}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {paymentMethods.length > 0 && (
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-on-surface-variant">
-                    {t('subscription.paymentMethod', 'Payment Method')}
-                  </label>
-                  <select
-                    value={selectedPaymentMethod}
-                    onChange={(e) => setSelectedPaymentMethod(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-xs text-on-surface"
-                  >
-                    {paymentMethods.map((pm) => (
-                      <option key={pm.payment_method} value={pm.payment_method}>
-                        {pm.payment_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSubscribeModal(false)}
-                  disabled={isSubscribing}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
-                >
-                  {t('common.cancel', 'Cancel')}
-                </button>
-                <button
-                  type="button"
-                  disabled={isSubscribing}
-                  onClick={async () => {
-                    setIsSubscribing(true);
-                    setSubscribeError(null);
-                    try {
-                      const invType = userProActive || userProExpired ? 'renewal' : 'subscription';
-                      const inv = await CreateSubscriptionInvoice(selectedPlanId, invType, selectedPaymentMethod);
-                      if (!inv?.id) throw new Error('Failed to create invoice');
-                      const tx = await CreatePaymentTransaction(inv.id, selectedPaymentMethod);
-                      setShowSubscribeModal(false);
-                      await fetchInvoices();
-                      if (tx?.payment_url) {
-                        try {
-                          BrowserOpenURL(tx.payment_url);
-                        } catch {
-                          safeWindowOpen(tx.payment_url);
-                        }
-                      }
-                      const updated = await RefreshCurrentUser();
-                      if (updated && onUserUpdated) onUserUpdated(updated);
-                    } catch (err: any) {
-                      setSubscribeError(err?.message || String(err) || 'Failed to initiate payment');
-                    } finally {
-                      setIsSubscribing(false);
-                    }
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer"
-                >
-                  {isSubscribing ? t('common.processing', 'Processing...') : t('subscription.payNow', 'Continue to Payment')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <PlanSelectionModal
+        isOpen={showSubscribeModal}
+        includeFree={false}
+        isOnboarding={false}
+        isRenewal={userProActive || userProExpired}
+        onClose={() => setShowSubscribeModal(false)}
+        onPaymentCompleted={async (updated) => {
+          setShowSubscribeModal(false);
+          await fetchInvoices();
+          if (updated && onUserUpdated) onUserUpdated(updated);
+        }}
+      />
     </div>
   );
 };

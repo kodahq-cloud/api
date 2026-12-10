@@ -6,12 +6,30 @@ import { Workspace } from './pages/Workspace';
 import { Logout, RefreshToken, CheckForUpdate } from '../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { UpdateModal } from './components/UpdateModal';
+import { PlanSelectionModal } from './components/PlanSelectionModal';
+import { isUserProActive } from './contexts/WorkspaceAccess';
 import { useI18n, Language } from './utils/i18n';
 import { applyTheme, ThemeMode } from './utils/theme';
 import { useUserStore } from './stores/userStore';
 import { FramelessTitleBar } from './components/WindowControls';
 
 type ViewMode = 'login' | 'register' | 'forgot-password' | 'workspace';
+
+function getPlanOnboardingKey(user?: domain.User | null): string | null {
+  const id = user?.id || user?.email;
+  return id ? `koda_api_plan_selected_${id}` : null;
+}
+
+function shouldPromptPlanSelection(user?: domain.User | null): boolean {
+  if (!user || user.is_guest) return false;
+  const key = getPlanOnboardingKey(user);
+  if (!key) return false;
+  if (isUserProActive(user)) {
+    localStorage.setItem(key, 'done');
+    return false;
+  }
+  return !localStorage.getItem(key);
+}
 
 export const App: React.FC = () => {
   const { setLanguage } = useI18n();
@@ -21,6 +39,7 @@ export const App: React.FC = () => {
   const [authExpiredNotice, setAuthExpiredNotice] = useState<string | null>(null);
   const [availableUpdate, setAvailableUpdate] = useState<domain.UpdateInfo | null>(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [showPlanOnboarding, setShowPlanOnboarding] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -52,6 +71,7 @@ export const App: React.FC = () => {
           if (user.theme && (!storedTheme || (!user.is_guest && user.theme !== 'system'))) {
             applyTheme(user.theme as ThemeMode);
           }
+          setShowPlanOnboarding(shouldPromptPlanSelection(user));
           setCurrentView('workspace');
         }
       } catch (e) {
@@ -126,6 +146,7 @@ export const App: React.FC = () => {
             if (user?.theme && (!storedTheme || (!user?.is_guest && user.theme !== 'system'))) {
               applyTheme(user.theme as ThemeMode);
             }
+            setShowPlanOnboarding(shouldPromptPlanSelection(user));
             setCurrentView('workspace');
           }}
           onNavigateRegister={() => {
@@ -169,6 +190,25 @@ export const App: React.FC = () => {
         isOpen={isUpdateModalOpen}
         updateInfo={availableUpdate}
         onClose={() => setIsUpdateModalOpen(false)}
+      />
+
+      <PlanSelectionModal
+        isOpen={showPlanOnboarding && currentView === 'workspace'}
+        includeFree={true}
+        isOnboarding={true}
+        onSelectFree={() => {
+          const key = getPlanOnboardingKey(currentUser);
+          if (key) localStorage.setItem(key, 'done');
+          setShowPlanOnboarding(false);
+        }}
+        onPaymentCompleted={(updatedUser) => {
+          const key = getPlanOnboardingKey(updatedUser || currentUser);
+          if (key) localStorage.setItem(key, 'done');
+          if (updatedUser) {
+            useUserStore.getState().setUser(updatedUser);
+          }
+          setShowPlanOnboarding(false);
+        }}
       />
     </div>
   );
