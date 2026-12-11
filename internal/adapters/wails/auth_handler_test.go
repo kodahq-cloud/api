@@ -367,8 +367,12 @@ func (m *mockAuthService) DowngradeToFree(ctx context.Context) (*domain.User, er
 	return &domain.User{ID: "u-1", Plan: "free"}, nil
 }
 
-func (m *mockAuthService) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error) {
-	return &domain.Invoice{ID: "inv-1", PlanID: planID, Type: invType, PaymentMethod: paymentMethod}, nil
+func (m *mockAuthService) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
+	return &domain.Invoice{ID: "inv-1", PlanID: planID, Type: invType, PaymentMethod: paymentMethod, VoucherCode: voucherCode}, nil
+}
+
+func (m *mockAuthService) ValidateVoucher(ctx context.Context, planID, code string) (*domain.VoucherValidation, error) {
+	return &domain.VoucherValidation{Valid: true, Code: code}, nil
 }
 
 func (m *mockAuthService) PullProjects(ctx context.Context, workspaceID string) ([]*domain.Project, error) {

@@ -12,9 +12,11 @@ type Invoice struct {
 	TotalAmount   float64 `json:"total_amount"`
 	PeriodStart   *string `json:"period_start,omitempty"`
 	PeriodEnd     *string `json:"period_end,omitempty"`
-	Status        string  `json:"status"`
-	PaymentMethod string  `json:"payment_method,omitempty"`
-	PaidAt        *string `json:"paid_at,omitempty"`
+	Status         string  `json:"status"`
+	PaymentMethod  string  `json:"payment_method,omitempty"`
+	VoucherCode    string  `json:"voucher_code,omitempty"`
+	DiscountAmount float64 `json:"discount_amount"`
+	PaidAt         *string `json:"paid_at,omitempty"`
 	CreatedAt     string  `json:"created_at"`
 	UpdatedAt     string  `json:"updated_at"`
 }
@@ -85,4 +87,18 @@ type PlanPricing struct {
 	Currency               string   `json:"currency"`
 	BillingPeriod          string   `json:"billing_period"`
 	Features               []string `json:"features"`
+}
+
+// VoucherValidation represents the result of validating a voucher code for a plan
+type VoucherValidation struct {
+	Valid          bool    `json:"valid"`
+	Message        string  `json:"message"`
+	VoucherID      string  `json:"voucher_id,omitempty"`
+	Code           string  `json:"code,omitempty"`
+	Description    string  `json:"description,omitempty"`
+	DiscountType   string  `json:"discount_type,omitempty"`
+	DiscountValue  float64 `json:"discount_value,omitempty"`
+	OriginalAmount float64 `json:"original_amount"`
+	DiscountAmount float64 `json:"discount_amount"`
+	FinalAmount    float64 `json:"final_amount"`
 }

@@ -295,8 +295,13 @@ func (h *AuthHandler) CreateInvoice(ctx context.Context, workspaceID string, inv
 }
 
 // CreateSubscriptionInvoice creates a user-level Pro subscription or renewal invoice
-func (h *AuthHandler) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error) {
-	return h.auth.CreateSubscriptionInvoice(ctx, planID, invType, paymentMethod)
+func (h *AuthHandler) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
+	return h.auth.CreateSubscriptionInvoice(ctx, planID, invType, paymentMethod, voucherCode)
+}
+
+// ValidateVoucher checks if a voucher code is valid for the selected plan and current user
+func (h *AuthHandler) ValidateVoucher(ctx context.Context, planID, code string) (*domain.VoucherValidation, error) {
+	return h.auth.ValidateVoucher(ctx, planID, code)
 }
 
 // RefreshCurrentUser fetches the latest authenticated user profile and subscription status from server

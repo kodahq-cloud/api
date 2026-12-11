@@ -39,7 +39,8 @@ type AuthClient interface {
 	AcceptInvitation(ctx context.Context, accessToken, invitationID, dekEncrypted string) (*domain.Workspace, error)
 	RejectInvitation(ctx context.Context, accessToken, invitationID string) error
 	CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error)
-	CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod string) (*domain.Invoice, error)
+	CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error)
+	ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error)
 	ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
 	GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error)
 	GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error)
@@ -166,7 +167,8 @@ type Auth interface {
 	AcceptInvitation(ctx context.Context, invitationID string) (*domain.Workspace, error)
 	RejectInvitation(ctx context.Context, invitationID string) error
 	CreateInvoice(ctx context.Context, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error)
-	CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error)
+	CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error)
+	ValidateVoucher(ctx context.Context, planID, code string) (*domain.VoucherValidation, error)
 	ListInvoices(ctx context.Context, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
 	GetPlans(ctx context.Context) ([]*domain.PlanPricing, error)
 	TriggerSync(ctx context.Context) error

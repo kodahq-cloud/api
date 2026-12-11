@@ -1,0 +1,135 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { PlanSelectionModal } from './PlanSelectionModal';
+import { I18nProvider } from '../utils/i18n';
+import * as appBindings from '../../bindings/github.com/kodahq-cloud/api/app';
+
+vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
+  GetPlans: vi.fn(),
+  GetPaymentMethods: vi.fn(),
+  ValidateVoucher: vi.fn(),
+  CreateSubscriptionInvoice: vi.fn(),
+  CreatePaymentTransaction: vi.fn(),
+  CheckPaymentStatus: vi.fn(),
+  CancelInvoice: vi.fn(),
+  RefreshCurrentUser: vi.fn(),
+}));
+
+const renderModal = (props = {}) =>
+  render(
+    <I18nProvider>
+      <PlanSelectionModal isOpen={true} {...props} />
+    </I18nProvider>
+  );
+
+describe('PlanSelectionModal voucher flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(appBindings.GetPlans).mockResolvedValue([
+      {
+        id: 'plan_pro',
+        name: 'Pro (Bulanan)',
+        type: 'pro',
+        original_price_per_seat: 60000,
+        discounted_price_per_seat: 30000,
+        discount_percentage: 50,
+        min_seats: 0,
+        max_seats: 0,
+        included_seats: 0,
+        currency: 'IDR',
+        billing_period: 'monthly',
+        features: ['Cloud Sync'],
+      } as any,
+    ]);
+    vi.mocked(appBindings.GetPaymentMethods).mockResolvedValue({
+      response_code: '00',
+      response_message: 'SUCCESS',
+      payment_fee: [
+        {
+          payment_method: 'NQ',
+          payment_name: 'QRIS',
+          payment_image: '',
+          total_fee: '0',
+        },
+      ],
+    } as any);
+  });
+
+  it('validates and applies a valid voucher, then passes voucher code on checkout', async () => {
+    vi.mocked(appBindings.ValidateVoucher).mockResolvedValue({
+      valid: true,
+      message: 'Voucher applied successfully',
+      voucher_id: 'v-1',
+      code: 'HEMAT20',
+      description: 'Diskon 20% spesial',
+      discount_type: 'percentage',
+      discount_value: 20,
+      original_amount: 30000,
+      discount_amount: 6000,
+      final_amount: 24000,
+    } as any);
+
+    vi.mocked(appBindings.CreateSubscriptionInvoice).mockResolvedValue({
+      id: 'inv-1',
+      status: 'pending',
+      total_amount: 24000,
+      voucher_code: 'HEMAT20',
+      discount_amount: 6000,
+    } as any);
+
+    vi.mocked(appBindings.CreatePaymentTransaction).mockResolvedValue({
+      reference: 'REF-1',
+      payment_url: 'https://pay.example.com',
+      va_number: '',
+      qr_string: 'QR123',
+      amount: '24000',
+      status_code: '00',
+      status_message: 'SUCCESS',
+    } as any);
+
+    renderModal();
+
+    const input = await screen.findByPlaceholderText(/HEMAT20/i);
+    fireEvent.change(input, { target: { value: 'hemat20' } });
+
+    const applyBtn = screen.getByRole('button', { name: /apply/i });
+    fireEvent.click(applyBtn);
+
+    await waitFor(() => {
+      expect(appBindings.ValidateVoucher).toHaveBeenCalledWith('plan_pro', 'HEMAT20');
+    });
+
+    expect(await screen.findByText(/Diskon 20% spesial/i)).toBeInTheDocument();
+    expect(screen.getByText(/24\.000/)).toBeInTheDocument();
+
+    const payBtn = screen.getByRole('button', { name: /continue to payment/i });
+    fireEvent.click(payBtn);
+
+    await waitFor(() => {
+      expect(appBindings.CreateSubscriptionInvoice).toHaveBeenCalledWith(
+        'plan_pro',
+        'subscription',
+        'NQ',
+        'HEMAT20'
+      );
+    });
+  });
+
+  it('shows error message when voucher is invalid', async () => {
+    vi.mocked(appBindings.ValidateVoucher).mockResolvedValue({
+      valid: false,
+      message: 'Voucher has expired',
+      original_amount: 30000,
+      discount_amount: 0,
+      final_amount: 30000,
+    } as any);
+
+    renderModal();
+
+    const input = await screen.findByPlaceholderText(/HEMAT20/i);
+    fireEvent.change(input, { target: { value: 'OLD' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+
+    expect(await screen.findByText('Voucher has expired')).toBeInTheDocument();
+  });
+});

@@ -298,7 +298,7 @@ func (m *mockAuthClient) GetPlans(ctx context.Context, accessToken string) ([]*d
 	}, nil
 }
 
-func (m *mockAuthClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+func (m *mockAuthClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
 	return &domain.Invoice{
 		ID:            "inv-mock-sub-1",
 		PlanID:        planID,
@@ -308,7 +308,12 @@ func (m *mockAuthClient) CreateSubscriptionInvoice(ctx context.Context, accessTo
 		TotalAmount:   30000,
 		Status:        "pending",
 		PaymentMethod: paymentMethod,
+		VoucherCode:   voucherCode,
 	}, nil
+}
+
+func (m *mockAuthClient) ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error) {
+	return &domain.VoucherValidation{Valid: true, Code: code}, nil
 }
 
 func (m *mockAuthClient) CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error) {

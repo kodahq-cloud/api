@@ -7,6 +7,7 @@ import {
   GetPaymentMethods,
   GetPlans,
   RefreshCurrentUser,
+  ValidateVoucher,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { BrowserOpenURL } from '../lib/wails';
@@ -89,11 +90,20 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const [isCancelling, setIsCancelling] = useState<boolean>(false);
   const [paymentFeedback, setPaymentFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Voucher state
+  const [voucherInput, setVoucherInput] = useState<string>('');
+  const [appliedVoucher, setAppliedVoucher] = useState<domain.VoucherValidation | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [isValidatingVoucher, setIsValidatingVoucher] = useState<boolean>(false);
+
   useEffect(() => {
     if (!isOpen) {
       setPaymentStep(null);
       setPaymentFeedback(null);
       setError(null);
+      setVoucherInput('');
+      setAppliedVoucher(null);
+      setVoucherError(null);
       return;
     }
     let cancelled = false;
@@ -136,11 +146,18 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
   const isFreeSelected = selectedPlan?.type === 'free';
-  const selectedAmount = Number(selectedPlan?.discounted_price_per_seat || 0);
+  const baseAmount = Number(selectedPlan?.discounted_price_per_seat || 0);
+  const selectedAmount = appliedVoucher?.valid ? Number(appliedVoucher.final_amount || 0) : baseAmount;
 
-  // Load & filter payment methods whenever selected paid plan changes
+  // Reset applied voucher when user switches plan
   useEffect(() => {
-    if (!isOpen || !selectedPlan || isFreeSelected || paymentStep) {
+    setAppliedVoucher(null);
+    setVoucherError(null);
+  }, [selectedPlan?.id]);
+
+  // Load & filter payment methods whenever selected paid plan or discounted amount changes
+  useEffect(() => {
+    if (!isOpen || !selectedPlan || isFreeSelected || paymentStep || selectedAmount <= 0) {
       return;
     }
     let cancelled = false;
@@ -210,6 +227,38 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
   if (!isOpen) return null;
 
+  const handleApplyVoucher = async () => {
+    if (!selectedPlan || isFreeSelected) return;
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) {
+      setVoucherError(t('subscription.voucherRequired', 'Please enter a voucher code.'));
+      return;
+    }
+    setIsValidatingVoucher(true);
+    setVoucherError(null);
+    try {
+      const res = await ValidateVoucher(selectedPlan.id, code);
+      if (res?.valid) {
+        setAppliedVoucher(res);
+        setVoucherError(null);
+      } else {
+        setAppliedVoucher(null);
+        setVoucherError(res?.message || t('subscription.voucherInvalid', 'Voucher is invalid.'));
+      }
+    } catch (err: any) {
+      setAppliedVoucher(null);
+      setVoucherError(err?.message || String(err) || t('subscription.voucherInvalid', 'Failed to validate voucher.'));
+    } finally {
+      setIsValidatingVoucher(false);
+    }
+  };
+
+  const handleClearVoucher = () => {
+    setVoucherInput('');
+    setAppliedVoucher(null);
+    setVoucherError(null);
+  };
+
   const handleConfirm = async () => {
     if (!selectedPlan) return;
     setError(null);
@@ -219,7 +268,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       return;
     }
 
-    if (!selectedPaymentMethod) {
+    if (selectedAmount > 0 && !selectedPaymentMethod) {
       setError(t('subscription.selectPaymentMethodRequired', 'Please select a payment method.'));
       return;
     }
@@ -227,8 +276,18 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     setIsSubmitting(true);
     try {
       const invType = isRenewal ? 'renewal' : 'subscription';
-      const inv = await CreateSubscriptionInvoice(selectedPlan.id, invType, selectedPaymentMethod);
+      const voucherCode = appliedVoucher?.valid ? (appliedVoucher.code || '') : '';
+      const methodToUse = selectedAmount <= 0 ? 'VOUCHER' : selectedPaymentMethod;
+      const inv = await CreateSubscriptionInvoice(selectedPlan.id, invType, methodToUse, voucherCode);
       if (!inv?.id) throw new Error('Failed to create invoice');
+
+      // 100% discount voucher: invoice is already paid and Pro is active
+      if (inv.status === 'paid' || Number(inv.total_amount || 0) <= 0) {
+        const updated = typeof RefreshCurrentUser === 'function' ? await RefreshCurrentUser() : null;
+        onPaymentCompleted?.(updated);
+        return;
+      }
+
       const tx = await CreatePaymentTransaction(inv.id, selectedPaymentMethod);
       if (!tx) throw new Error('Failed to create payment transaction');
 
@@ -612,8 +671,88 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </div>
             )}
 
-            {/* Categorized Payment Methods List (QRIS only when amount < 50,000) */}
+            {/* Voucher Code Section */}
             {!isFreeSelected && plans.length > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-outline-variant/40">
+                <label className="block text-xs font-semibold text-on-surface">
+                  {t('subscription.voucherCode', 'Voucher Code (Optional)')}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={voucherInput}
+                    onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleApplyVoucher();
+                      }
+                    }}
+                    disabled={isValidatingVoucher || Boolean(appliedVoucher?.valid)}
+                    placeholder={t('subscription.voucherPlaceholder', 'Enter voucher code (e.g. HEMAT20)')}
+                    className="flex-1 px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary disabled:opacity-60"
+                  />
+                  {appliedVoucher?.valid ? (
+                    <button
+                      type="button"
+                      onClick={handleClearVoucher}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-error bg-error/10 hover:bg-error/20 border border-error/30 cursor-pointer"
+                    >
+                      {t('common.remove', 'Remove')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isValidatingVoucher || !voucherInput.trim()}
+                      onClick={() => void handleApplyVoucher()}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                    >
+                      {isValidatingVoucher && (
+                        <span className="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>
+                      )}
+                      <span>{t('subscription.applyVoucher', 'Apply')}</span>
+                    </button>
+                  )}
+                </div>
+
+                {voucherError && (
+                  <p className="text-[11px] text-error font-medium">{voucherError}</p>
+                )}
+
+                {appliedVoucher?.valid && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-emerald-400 font-mono">
+                        {appliedVoucher.code} (
+                        {appliedVoucher.discount_type === 'percentage'
+                          ? `${appliedVoucher.discount_value}% OFF`
+                          : `Rp ${Number(appliedVoucher.discount_value || 0).toLocaleString('id-ID')} OFF`}
+                        )
+                      </span>
+                      <span className="font-mono font-semibold text-emerald-400">
+                        -Rp {Number(appliedVoucher.discount_amount || 0).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                    {appliedVoucher.description && (
+                      <p className="text-[11px] text-on-surface-variant whitespace-pre-line">
+                        {appliedVoucher.description}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-between pt-1 border-t border-emerald-500/20 text-[11px]">
+                      <span className="text-on-surface-variant">
+                        {t('subscription.totalAfterDiscount', 'Total after discount')}
+                      </span>
+                      <span className="font-mono font-bold text-on-surface">
+                        Rp {Number(appliedVoucher.final_amount || 0).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Categorized Payment Methods List (QRIS only when amount < 50,000) */}
+            {!isFreeSelected && plans.length > 0 && selectedAmount > 0 && (
               <div className="space-y-3 pt-2 border-t border-outline-variant/40">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-on-surface">
@@ -711,7 +850,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               )}
               <button
                 type="button"
-                disabled={isSubmitting || !selectedPlan || (!isFreeSelected && !selectedPaymentMethod)}
+                disabled={isSubmitting || !selectedPlan || (!isFreeSelected && selectedAmount > 0 && !selectedPaymentMethod)}
                 onClick={handleConfirm}
                 className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >

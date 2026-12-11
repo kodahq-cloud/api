@@ -4529,7 +4529,7 @@ func (s *auth) CreateInvoice(ctx context.Context, workspaceID string, invType st
 	})
 }
 
-func (s *auth) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+func (s *auth) CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
 	if s.isGuest() {
 		return nil, domain.ErrUnauthorized
 	}
@@ -4539,8 +4539,20 @@ func (s *auth) CreateSubscriptionInvoice(ctx context.Context, planID, invType, p
 		invType = "subscription"
 	}
 	paymentMethod = strings.TrimSpace(paymentMethod)
+	voucherCode = strings.TrimSpace(voucherCode)
 	return withAuthRetryVal(s, ctx, func(tok string) (*domain.Invoice, error) {
-		return s.client.CreateSubscriptionInvoice(ctx, tok, planID, invType, paymentMethod)
+		return s.client.CreateSubscriptionInvoice(ctx, tok, planID, invType, paymentMethod, voucherCode)
+	})
+}
+
+func (s *auth) ValidateVoucher(ctx context.Context, planID, code string) (*domain.VoucherValidation, error) {
+	if s.isGuest() {
+		return nil, domain.ErrUnauthorized
+	}
+	planID = strings.TrimSpace(planID)
+	code = strings.TrimSpace(code)
+	return withAuthRetryVal(s, ctx, func(tok string) (*domain.VoucherValidation, error) {
+		return s.client.ValidateVoucher(ctx, tok, planID, code)
 	})
 }
 

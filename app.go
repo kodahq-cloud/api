@@ -331,8 +331,13 @@ func (a *App) CreateInvoice(workspaceID string, invType string, seats int, price
 }
 
 // CreateSubscriptionInvoice creates a user-level Pro subscription or renewal invoice
-func (a *App) CreateSubscriptionInvoice(planID, invType, paymentMethod string) (*domain.Invoice, error) {
-	return a.AuthHandler.CreateSubscriptionInvoice(a.ctx, planID, invType, paymentMethod)
+func (a *App) CreateSubscriptionInvoice(planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
+	return a.AuthHandler.CreateSubscriptionInvoice(a.ctx, planID, invType, paymentMethod, voucherCode)
+}
+
+// ValidateVoucher checks if a voucher code is valid for the selected plan and current user
+func (a *App) ValidateVoucher(planID, code string) (*domain.VoucherValidation, error) {
+	return a.AuthHandler.ValidateVoucher(a.ctx, planID, code)
 }
 
 // RefreshCurrentUser fetches the latest authenticated user profile and subscription status from server

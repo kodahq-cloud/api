@@ -876,7 +876,7 @@ func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domai
 	return plans, nil
 }
 
-func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod string) (*domain.Invoice, error) {
+func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
 	var pbType pb.InvoiceType
 	switch invType {
 	case "renewal":
@@ -890,6 +890,7 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 		Type:          pbType,
 		Seats:         1,
 		PaymentMethod: paymentMethod,
+		VoucherCode:   voucherCode,
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
@@ -909,21 +910,45 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 		paidAt = &val
 	}
 	return &domain.Invoice{
-		ID:            inv.GetId(),
-		UserID:        inv.GetUserId(),
-		WorkspaceID:   inv.GetWorkspaceId(),
-		PlanID:        inv.GetPlanId(),
-		Type:          invType,
-		Seats:         int(inv.GetSeats()),
-		Price:         inv.GetPrice(),
-		TotalAmount:   float64(inv.GetAmount()),
-		PeriodStart:   pStart,
-		PeriodEnd:     pEnd,
-		Status:        strings.TrimPrefix(strings.ToLower(inv.GetStatus().String()), "invoice_status_"),
-		PaymentMethod: inv.GetPaymentMethod(),
-		PaidAt:        paidAt,
-		CreatedAt:     inv.GetCreatedAt(),
-		UpdatedAt:     inv.GetUpdatedAt(),
+		ID:             inv.GetId(),
+		UserID:         inv.GetUserId(),
+		WorkspaceID:    inv.GetWorkspaceId(),
+		PlanID:         inv.GetPlanId(),
+		Type:           invType,
+		Seats:          int(inv.GetSeats()),
+		Price:          inv.GetPrice(),
+		TotalAmount:    float64(inv.GetAmount()),
+		PeriodStart:    pStart,
+		PeriodEnd:      pEnd,
+		Status:         strings.TrimPrefix(strings.ToLower(inv.GetStatus().String()), "invoice_status_"),
+		PaymentMethod:  inv.GetPaymentMethod(),
+		VoucherCode:    inv.GetVoucherCode(),
+		DiscountAmount: inv.GetDiscountAmount(),
+		PaidAt:         paidAt,
+		CreatedAt:      inv.GetCreatedAt(),
+		UpdatedAt:      inv.GetUpdatedAt(),
+	}, nil
+}
+
+func (c *grpcClient) ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error) {
+	res, err := c.invoiceClient.ValidateVoucher(c.authCtx(ctx, accessToken), &pb.ValidateVoucherRequest{
+		Code:   code,
+		PlanId: planID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return &domain.VoucherValidation{
+		Valid:          res.GetValid(),
+		Message:        res.GetMessage(),
+		VoucherID:      res.GetVoucherId(),
+		Code:           res.GetCode(),
+		Description:    res.GetDescription(),
+		DiscountType:   res.GetDiscountType(),
+		DiscountValue:  res.GetDiscountValue(),
+		OriginalAmount: res.GetOriginalAmount(),
+		DiscountAmount: res.GetDiscountAmount(),
+		FinalAmount:    res.GetFinalAmount(),
 	}, nil
 }
 
