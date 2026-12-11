@@ -25,6 +25,7 @@ jobs:
       tag_name: ${{ steps.version_step.outputs.tag_name }}
       target_branch: ${{ steps.version_step.outputs.target_branch }}
       is_master: ${{ steps.version_step.outputs.is_master }}
+      changelog: ${{ steps.version_step.outputs.changelog }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -50,6 +51,32 @@ jobs:
           else
             echo "is_master=false" >> "$GITHUB_OUTPUT"
             echo "Tag $TAG_NAME (${{ github.sha }}) is not on master. Skipping build."
+          fi
+
+          TAG_MSG=$(git for-each-ref --format='%(contents)' "refs/tags/${TAG_NAME}" 2>/dev/null | sed '/^-----BEGIN PGP SIGNATURE-----/,$d' | sed -e 's/[[:space:]]*$//' || true)
+          if [ -n "$TAG_MSG" ]; then
+            {
+              echo "changelog<<CHANGELOG_EOF"
+              echo "$TAG_MSG"
+              echo "CHANGELOG_EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            PREV_TAG=$(git describe --tags --abbrev=0 "${TAG_NAME}^" 2>/dev/null || true)
+            if [ -n "$PREV_TAG" ]; then
+              COMMITS=$(git log --no-merges --pretty=format:"- %s" "${PREV_TAG}..HEAD" | grep -v "^- publish: version " | head -n 30 || true)
+            else
+              COMMITS=$(git log --no-merges -n 20 --pretty=format:"- %s" | grep -v "^- publish: version " || true)
+            fi
+            if [ -z "$COMMITS" ]; then
+              COMMITS="- Release ${TAG_NAME}"
+            fi
+            {
+              echo "changelog<<CHANGELOG_EOF"
+              echo "### What's New in ${TAG_NAME}"
+              echo ""
+              echo "$COMMITS"
+              echo "CHANGELOG_EOF"
+            } >> "$GITHUB_OUTPUT"
           fi
 
   sync-version:
@@ -285,12 +312,13 @@ jobs:
 
       - name: Publish Release Metadata to API Server
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL || 'https://api.kodahq.cloud' }}
           RELEASE_PUBLISH_SECRET: ${{ secrets.RELEASE_PUBLISH_SECRET }}
           R2_PREFIX: ${{ vars.R2_PREFIX || 'desktop' }}
           R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
           TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
           VERSION: ${{ needs.prepare-version.outputs.version }}
+          RELEASE_CHANGELOG: ${{ needs.prepare-version.outputs.changelog }}
         run: |
           if [ -z "$API_BASE_URL" ] || [ -z "$RELEASE_PUBLISH_SECRET" ]; then
             echo "Skipping API release publish: API_BASE_URL or RELEASE_PUBLISH_SECRET not configured."
@@ -351,7 +379,7 @@ jobs:
           payload = {
               "version": version,
               "title": f"Koda API Desktop v{version}",
-              "changelog": f"Release v{version}",
+              "changelog": os.environ.get("RELEASE_CHANGELOG", "").strip() or f"Release v{version}",
               "is_latest": True,
               "downloads": downloads,
           }
