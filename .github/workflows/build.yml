@@ -260,14 +260,14 @@ jobs:
           pre-build-command: make update-asset
           universal: "true"
           zip-app: "false"
-          dmg-fail-on-error: "false"
+          dmg-fail-on-error: "true"
 
       - name: Upload macOS Artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-artifacts
           path: |
-            bin/*.app/**
+            bin/koda-api-${{ needs.prepare-version.outputs.version }}-macos.dmg
           if-no-files-found: error
 
   upload-r2:
@@ -362,7 +362,13 @@ jobs:
               elif lower.endswith(".msi"):
                   platform, arch, pkg = "windows", "arm64" if "arm64" in lower else "x64", "msi"
               elif lower.endswith(".dmg"):
-                  platform, arch, pkg = "macos", "universal" if "universal" in lower else ("arm64" if "arm64" in lower else "x64"), "dmg"
+                  platform, pkg = "macos", "dmg"
+                  if "arm64" in lower:
+                      arch = "arm64"
+                  elif "amd64" in lower or "x64" in lower or "x86_64" in lower:
+                      arch = "x64"
+                  else:
+                      arch = "universal"
               else:
                   continue
 
