@@ -5,6 +5,7 @@ import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/dom
 import { useI18n } from '../utils/i18n';
 import logoImg from '../assets/images/logo.png';
 import { useUserStore } from '../stores/userStore';
+import { isUserProActive, isUserExpired, getSubscriptionDaysRemaining } from '../contexts/WorkspaceAccess';
 import {
   useWindowControls,
   TrafficLightControls,
@@ -27,6 +28,7 @@ interface TopBarProps {
   onOpenHelp?: () => void;
   activeProjectId?: string;
   isChatOpen?: boolean;
+  onUpgradeToPro?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -42,9 +44,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenHelp,
   activeProjectId,
   isChatOpen,
+  onUpgradeToPro,
 }) => {
   const storeUser = useUserStore((state) => state.user);
   const user = propUser || storeUser;
+  const isFreeUser = Boolean(user) && !user.is_guest && !isUserProActive(user) && !isUserExpired(user);
+  const isExpiredUser = Boolean(user) && !user.is_guest && isUserExpired(user);
+  const daysRemaining = getSubscriptionDaysRemaining(user);
+  const isExpiringSoon = daysRemaining !== null && daysRemaining < 8;
   const { t } = useI18n();
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -427,6 +434,47 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
         </div>
+        )}
+
+        {/* Upgrade to Pro / Renew CTA next to user name */}
+        {isFreeUser && (
+          <button
+            type="button"
+            onClick={onUpgradeToPro}
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            title={t('workspace.upgradePlan', 'Upgrade to Pro')}
+          >
+            <span className="material-symbols-outlined text-[13px]">workspace_premium</span>
+            <span>{t('workspace.upgradePlan', 'Upgrade to Pro')}</span>
+          </button>
+        )}
+
+        {isExpiringSoon && (
+          <button
+            type="button"
+            onClick={onUpgradeToPro}
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            title={t('subscription.renewProNow', 'Renew Pro')}
+          >
+            <span className="material-symbols-outlined text-[13px]">schedule</span>
+            <span>
+              {daysRemaining === 1
+                ? t('subscription.expiresInOneDay', '1 hari lagi habis · Renew')
+                : t('subscription.expiresInDays', '{days} hari lagi habis · Renew').replace('{days}', String(daysRemaining))}
+            </span>
+          </button>
+        )}
+
+        {isExpiredUser && (
+          <button
+            type="button"
+            onClick={onUpgradeToPro}
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error/15 hover:bg-error/25 text-error border border-error/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            title={t('subscription.renewProNow', 'Renew Pro')}
+          >
+            <span className="material-symbols-outlined text-[13px]">warning</span>
+            <span>{t('subscription.expiredRenew', 'Pro Expired · Renew')}</span>
+          </button>
         )}
 
         {/* Profile Button */}

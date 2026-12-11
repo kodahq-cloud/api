@@ -688,6 +688,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
         }}
         activeProjectId={activeProjectId}
         isChatOpen={isChatOpen}
+        onUpgradeToPro={() => setActiveTab('invoices')}
         onOpenChat={() => {
           if (isChatOpen) {
             closeChat();

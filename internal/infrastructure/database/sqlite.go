@@ -120,6 +120,49 @@ func SwitchActiveUserDB(userIdentifier string) error {
 	return sdb.SwitchUser(userIdentifier)
 }
 
+// ResetActiveUserDB wipes and recreates the currently active user's SQLite database.
+// Useful when the server database was reset (same email, new server user ID).
+func ResetActiveUserDB() error {
+	activeSwitchableMu.RLock()
+	sdb := activeSwitchableDB
+	activeSwitchableMu.RUnlock()
+	if sdb == nil {
+		return nil
+	}
+	return sdb.ResetCurrentUser()
+}
+
+// ResetCurrentUser closes, removes, and re-migrates the SQLite database for the current user key.
+func (s *SwitchableDB) ResetCurrentUser() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var dbPath string
+	if s.currentKey != "" {
+		dbPath = filepath.Join(s.baseDir, s.currentKey, "app.db")
+	} else {
+		dbPath = filepath.Join(s.baseDir, "_idle.db")
+	}
+
+	if s.db != nil {
+		_ = s.db.Close()
+		s.db = nil
+	}
+
+	_ = os.Remove(dbPath)
+	_ = os.Remove(dbPath + "-wal")
+	_ = os.Remove(dbPath + "-shm")
+
+	newDB, err := openAndMigrateSQLite(dbPath)
+	if err != nil {
+		return err
+	}
+
+	s.db = newDB
+	log.Info().Str("user_key", s.currentKey).Str("path", dbPath).Msg("Reset active user SQLite database")
+	return nil
+}
+
 // SwitchUser swaps the underlying SQLite database to the given user's isolated database file.
 func (s *SwitchableDB) SwitchUser(userIdentifier string) error {
 	targetKey := userStorageKey(userIdentifier)

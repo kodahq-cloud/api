@@ -175,4 +175,81 @@ describe('TopBar Component', () => {
       expect(onRefreshWorkspaces).toHaveBeenCalled();
     });
   });
+
+  it('shows Upgrade to Pro button for free user and fires onUpgradeToPro on click', () => {
+    const onUpgradeToPro = vi.fn();
+    render(
+      <TopBar
+        user={{ ...mockUser, plan: 'free', is_guest: false }}
+        onLogout={vi.fn()}
+        onUpgradeToPro={onUpgradeToPro}
+      />
+    );
+
+    const upgradeBtn = screen.getByRole('button', { name: /Upgrade to Pro/i });
+    expect(upgradeBtn).toBeInTheDocument();
+
+    fireEvent.click(upgradeBtn);
+    expect(onUpgradeToPro).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not show Upgrade to Pro button for active Pro user', () => {
+    render(
+      <TopBar
+        user={{ ...mockUser, plan: 'pro', is_guest: false }}
+        onLogout={vi.fn()}
+        onUpgradeToPro={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Upgrade to Pro/i })).not.toBeInTheDocument();
+  });
+
+  it('shows expiring soon renew notice when Pro user has less than 8 days left', () => {
+    const onUpgradeToPro = vi.fn();
+    const fiveDaysFromNow = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    render(
+      <TopBar
+        user={{ ...mockUser, plan: 'pro', is_guest: false, subscription_end_at: fiveDaysFromNow }}
+        onLogout={vi.fn()}
+        onUpgradeToPro={onUpgradeToPro}
+      />
+    );
+
+    const renewBtn = screen.getByRole('button', { name: /5 hari lagi habis · Renew/i });
+    expect(renewBtn).toBeInTheDocument();
+    fireEvent.click(renewBtn);
+    expect(onUpgradeToPro).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not show expiring soon notice when Pro user has 10 days left', () => {
+    const tenDaysFromNow = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    render(
+      <TopBar
+        user={{ ...mockUser, plan: 'pro', is_guest: false, subscription_end_at: tenDaysFromNow }}
+        onLogout={vi.fn()}
+        onUpgradeToPro={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /hari lagi habis/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Upgrade to Pro/i })).not.toBeInTheDocument();
+  });
+
+  it('shows Pro Expired · Renew button when Pro subscription is expired', () => {
+    const onUpgradeToPro = vi.fn();
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    render(
+      <TopBar
+        user={{ ...mockUser, plan: 'pro', is_guest: false, subscription_end_at: yesterday }}
+        onLogout={vi.fn()}
+        onUpgradeToPro={onUpgradeToPro}
+      />
+    );
+
+    const expiredBtn = screen.getByRole('button', { name: /Pro Expired · Renew/i });
+    expect(expiredBtn).toBeInTheDocument();
+    fireEvent.click(expiredBtn);
+    expect(onUpgradeToPro).toHaveBeenCalledTimes(1);
+  });
 });

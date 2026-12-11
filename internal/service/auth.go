@@ -336,6 +336,22 @@ func (s *auth) Login(ctx context.Context, req domain.LoginRequest) (*domain.Auth
 		log.Warn().Err(err).Str("email", resp.User.Email).Msg("Failed to switch user SQLite database")
 	}
 
+	// If the server was reset (same email, different server user ID), wipe the stale local SQLite DB
+	if s.userRepo != nil && resp.User.ID != "" {
+		if existingUser, err := s.userRepo.GetUser(ctx, resp.User.Email); err == nil && existingUser != nil {
+			if existingUser.ID != "" && existingUser.ID != resp.User.ID {
+				log.Warn().
+					Str("email", resp.User.Email).
+					Str("old_user_id", existingUser.ID).
+					Str("new_user_id", resp.User.ID).
+					Msg("Server user ID changed (server reset detected); resetting local SQLite database")
+				if resetErr := database.ResetActiveUserDB(); resetErr != nil {
+					log.Warn().Err(resetErr).Str("email", resp.User.Email).Msg("Failed to reset stale local SQLite database")
+				}
+			}
+		}
+	}
+
 	// Persist user profile to local SQLite so it survives app restarts
 	if s.userRepo != nil {
 		if err := s.userRepo.SaveUser(ctx, &resp.User); err != nil {

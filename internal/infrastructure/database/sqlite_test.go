@@ -123,4 +123,12 @@ func TestSwitchableDB_IsolatesUsersAndGuest(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM workspaces`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("expected 1 workspace for alice, got %d, err=%v", count, err)
 	}
+
+	// 5. ResetActiveUserDB wipes Alice's stale local DB (e.g. after server reset)
+	if err := database.ResetActiveUserDB(); err != nil {
+		t.Fatalf("ResetActiveUserDB failed: %v", err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM workspaces`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("expected 0 workspaces for alice after reset, got %d, err=%v", count, err)
+	}
 }

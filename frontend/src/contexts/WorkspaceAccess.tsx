@@ -69,6 +69,22 @@ export function isUserProActive(user?: UserSubscriptionInfo | null, now: number 
 }
 
 /**
+ * Returns the number of whole days remaining (rounded up) for an active Pro subscription,
+ * or null if the user is not an active Pro user or has no subscription_end_at.
+ */
+export function getSubscriptionDaysRemaining(
+  user?: UserSubscriptionInfo | null,
+  now: number = Date.now()
+): number | null {
+  if (!isUserProActive(user, now)) return null;
+  const end = parseSubscriptionEnd(user?.subscription_end_at);
+  if (end === null) return null;
+  const diffMs = end - now;
+  if (diffMs <= 0) return 0;
+  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+}
+
+/**
  * Returns whether all activities are locked because the user's Pro subscription has expired,
  * flipping automatically when the end date passes while the app is open.
  */
