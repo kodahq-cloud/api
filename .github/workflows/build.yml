@@ -255,6 +255,8 @@ jobs:
         with:
           app-name: koda-api
           version: ${{ needs.prepare-version.outputs.version }}
+          package-manager: bun
+          wails-version: v3.1.0
           pre-build-command: make update-asset
           universal: "true"
           zip-app: "false"
