@@ -50,3 +50,8 @@ require (
 )
 
 // replace github.com/wailsapp/wails/v3 v3.0.0 => /home/tss/project/pkg/mod
+
+ignore (
+	frontend/dist
+	frontend/node_modules
+)

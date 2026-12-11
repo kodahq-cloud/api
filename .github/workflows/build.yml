@@ -282,3 +282,83 @@ jobs:
           PREFIX="${R2_PREFIX%/}"
           aws s3 sync dist-release/ "s3://${R2_BUCKET}/${PREFIX}/${TAG_NAME}/" --endpoint-url "${R2_ENDPOINT}"
           aws s3 sync dist-release/ "s3://${R2_BUCKET}/${PREFIX}/latest/" --endpoint-url "${R2_ENDPOINT}" --delete
+
+      - name: Publish Release Metadata to API Server
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL }}
+          RELEASE_PUBLISH_SECRET: ${{ secrets.RELEASE_PUBLISH_SECRET }}
+          R2_PREFIX: ${{ vars.R2_PREFIX || 'desktop' }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$RELEASE_PUBLISH_SECRET" ]; then
+            echo "Skipping API release publish: API_BASE_URL or RELEASE_PUBLISH_SECRET not configured."
+            exit 0
+          fi
+
+          python3 - <<'PY' > release_payload.json
+          import json, os, pathlib
+
+          dist_dir = pathlib.Path("dist-release")
+          checksums = {}
+          cs_file = dist_dir / "checksums.txt"
+          if cs_file.exists():
+              for line in cs_file.read_text().splitlines():
+                  parts = line.strip().split()
+                  if len(parts) >= 2:
+                      fname = parts[-1].lstrip("./")
+                      checksums[fname] = parts[0]
+
+          prefix = os.environ.get("R2_PREFIX", "desktop").strip("/")
+          tag = os.environ["TAG_NAME"]
+          version = os.environ["VERSION"]
+          public_base = os.environ.get("R2_PUBLIC_BASE_URL", "").strip().rstrip("/")
+
+          downloads = []
+          for p in sorted(dist_dir.iterdir()):
+              if not p.is_file() or p.name == "checksums.txt":
+                  continue
+              name = p.name
+              lower = name.lower()
+              if lower.endswith(".deb"):
+                  platform, arch, pkg = "linux", "arm64" if "arm64" in lower else "x64", "deb"
+              elif lower.endswith(".rpm"):
+                  platform, arch, pkg = "linux", "arm64" if "aarch64" in lower or "arm64" in lower else "x64", "rpm"
+              elif lower.endswith(".appimage"):
+                  platform, arch, pkg = "linux", "arm64" if "arm64" in lower else "x64", "appimage"
+              elif lower.endswith(".exe"):
+                  platform, arch, pkg = "windows", "arm64" if "arm64" in lower else "x64", "exe"
+              elif lower.endswith(".msi"):
+                  platform, arch, pkg = "windows", "arm64" if "arm64" in lower else "x64", "msi"
+              elif lower.endswith(".dmg"):
+                  platform, arch, pkg = "macos", "universal" if "universal" in lower else ("arm64" if "arm64" in lower else "x64"), "dmg"
+              else:
+                  continue
+
+              obj_key = f"{prefix}/{tag}/{name}" if prefix else f"{tag}/{name}"
+              url = f"{public_base}/{obj_key}" if public_base else obj_key
+              downloads.append({
+                  "platform": platform,
+                  "arch": arch,
+                  "package_type": pkg,
+                  "file_name": name,
+                  "download_url": url,
+                  "file_size_bytes": p.stat().st_size,
+                  "checksum_sha256": checksums.get(name, ""),
+              })
+
+          payload = {
+              "version": version,
+              "title": f"Koda API Desktop v{version}",
+              "changelog": f"Release v{version}",
+              "is_latest": True,
+              "downloads": downloads,
+          }
+          print(json.dumps(payload))
+          PY
+
+          curl -fsS -X POST "${API_BASE_URL%/}/releases/publish" \
+            -H "Content-Type: application/json" \
+            -H "X-Release-Secret: ${RELEASE_PUBLISH_SECRET}" \
+            --data-binary @release_payload.json
