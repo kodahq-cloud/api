@@ -81,6 +81,10 @@ type AuthClient interface {
 	SendChatMessage(ctx context.Context, accessToken, projectID, encryptedContent string, mentions []domain.ChatMention) (*domain.ChatMessage, error)
 	GetChatMessages(ctx context.Context, accessToken, projectID, cursor string, limit int) (*domain.ChatMessagesPage, error)
 	StreamChatMessages(ctx context.Context, accessToken, projectID string) (pb.ChatService_StreamChatMessagesClient, error)
+	CreateFeedback(ctx context.Context, accessToken string, req domain.CreateFeedbackRequest) (*domain.Feedback, error)
+	ListMyFeedbacks(ctx context.Context, accessToken, status string, page, limit int) (*domain.FeedbackListResponse, error)
+	GetFeedbackDetail(ctx context.Context, accessToken, feedbackID string) (*domain.Feedback, error)
+	ReplyFeedback(ctx context.Context, accessToken, feedbackID, message string) (*domain.Feedback, error)
 	Ping(ctx context.Context) bool
 }
 
@@ -173,6 +177,10 @@ type Auth interface {
 	GetChatMessages(ctx context.Context, projectID, cursor string, limit int) (*domain.ChatMessagesPage, error)
 	StartChatStream(ctx context.Context, projectID string) error
 	StopChatStream(projectID string)
+	CreateFeedback(ctx context.Context, subject, message string) (*domain.Feedback, error)
+	ListMyFeedbacks(ctx context.Context, status string, page, limit int) (*domain.FeedbackListResponse, error)
+	GetFeedbackDetail(ctx context.Context, feedbackID string) (*domain.Feedback, error)
+	ReplyFeedback(ctx context.Context, feedbackID, message string) (*domain.Feedback, error)
 }
 
 

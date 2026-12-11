@@ -26,6 +26,7 @@ interface TopBarProps {
   onOpenCommandPalette?: () => void;
   onOpenChat?: () => void;
   onOpenHelp?: () => void;
+  onOpenFeedback?: () => void;
   activeProjectId?: string;
   isChatOpen?: boolean;
   onUpgradeToPro?: () => void;
@@ -42,6 +43,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenCommandPalette,
   onOpenChat,
   onOpenHelp,
+  onOpenFeedback,
   activeProjectId,
   isChatOpen,
   onUpgradeToPro,
@@ -536,6 +538,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                 >
                   <span className="material-symbols-outlined text-[18px] text-on-surface-variant">help</span>
                   <span>{t('help.menuItem', 'Help')}</span>
+                </button>
+              )}
+
+              {onOpenFeedback && !user?.is_guest && (
+                <button
+                  data-testid="user-menu-feedback-btn"
+                  onClick={() => {
+                    setShowUserDropdown(false);
+                    onOpenFeedback();
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-on-surface hover:bg-surface-container-highest transition-colors text-left cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant">feedback</span>
+                  <span>{t('feedback.menuItem', 'Feedback')}</span>
                 </button>
               )}
 

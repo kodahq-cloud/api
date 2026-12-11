@@ -533,6 +533,26 @@ func (a *App) StopChatStream(projectID string) {
 	a.AuthHandler.StopChatStream(projectID)
 }
 
+// CreateFeedback submits a new feedback ticket with OS, distro, hardware, and app version metadata
+func (a *App) CreateFeedback(subject, message string) (*domain.Feedback, error) {
+	return a.AuthHandler.CreateFeedback(a.ctx, subject, message)
+}
+
+// ListMyFeedbacks retrieves the current user's feedback tickets
+func (a *App) ListMyFeedbacks(status string, page, limit int) (*domain.FeedbackListResponse, error) {
+	return a.AuthHandler.ListMyFeedbacks(a.ctx, status, page, limit)
+}
+
+// GetFeedbackDetail retrieves a feedback ticket and its conversation messages
+func (a *App) GetFeedbackDetail(feedbackID string) (*domain.Feedback, error) {
+	return a.AuthHandler.GetFeedbackDetail(a.ctx, feedbackID)
+}
+
+// ReplyFeedback sends a reply message to an existing feedback ticket
+func (a *App) ReplyFeedback(feedbackID, message string) (*domain.Feedback, error) {
+	return a.AuthHandler.ReplyFeedback(a.ctx, feedbackID, message)
+}
+
 // SavePrivateKeyFile prompts the user with a native save file dialog and saves the private key file
 func (a *App) SavePrivateKeyFile(defaultFilename, content string) (string, error) {
 	if defaultFilename == "" {

@@ -558,6 +558,32 @@ func (m *mockAuthClient) StreamChatMessages(ctx context.Context, accessToken, pr
 	return nil, errors.New("mock chat stream not implemented")
 }
 
+func (m *mockAuthClient) CreateFeedback(ctx context.Context, accessToken string, req domain.CreateFeedbackRequest) (*domain.Feedback, error) {
+	return &domain.Feedback{
+		ID:           "fb-mock-1",
+		UserID:       "usr-1",
+		Subject:      req.Subject,
+		Status:       "pending",
+		OS:           req.OS,
+		OSVersion:    req.OSVersion,
+		LinuxDistro:  req.LinuxDistro,
+		HardwareInfo: req.HardwareInfo,
+		AppVersion:   req.AppVersion,
+	}, nil
+}
+
+func (m *mockAuthClient) ListMyFeedbacks(ctx context.Context, accessToken, status string, page, limit int) (*domain.FeedbackListResponse, error) {
+	return &domain.FeedbackListResponse{Feedbacks: []*domain.Feedback{}, Page: 1, Limit: 20, TotalPages: 1}, nil
+}
+
+func (m *mockAuthClient) GetFeedbackDetail(ctx context.Context, accessToken, feedbackID string) (*domain.Feedback, error) {
+	return &domain.Feedback{ID: feedbackID, Subject: "Mock", Status: "pending"}, nil
+}
+
+func (m *mockAuthClient) ReplyFeedback(ctx context.Context, accessToken, feedbackID, message string) (*domain.Feedback, error) {
+	return &domain.Feedback{ID: feedbackID, Subject: "Mock", Status: "pending"}, nil
+}
+
 func (m *mockAuthClient) Ping(ctx context.Context) bool {
 	return true
 }

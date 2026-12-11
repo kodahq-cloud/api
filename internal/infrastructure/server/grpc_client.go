@@ -30,6 +30,7 @@ type grpcClient struct {
 	invoiceClient   pb.InvoiceServiceClient
 	eventClient     pb.EventServiceClient
 	chatClient      pb.ChatServiceClient
+	feedbackClient  pb.FeedbackServiceClient
 }
 
 // cleanGRPCError extracts the user-friendly description message from gRPC status errors
@@ -110,6 +111,7 @@ func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
 		invoiceClient:   pb.NewInvoiceServiceClient(conn),
 		eventClient:     pb.NewEventServiceClient(conn),
 		chatClient:      pb.NewChatServiceClient(conn),
+		feedbackClient:  pb.NewFeedbackServiceClient(conn),
 	}, nil
 }
 
@@ -1989,4 +1991,97 @@ func (c *grpcClient) PullProjectActivities(ctx context.Context, accessToken, pro
 		})
 	}
 	return result, res.GetNextCursor(), res.GetHasMore(), nil
+}
+
+func pbFeedbackToDomain(f *pb.Feedback) *domain.Feedback {
+	if f == nil {
+		return nil
+	}
+	msgs := make([]domain.FeedbackMessage, 0, len(f.GetMessages()))
+	for _, m := range f.GetMessages() {
+		msgs = append(msgs, domain.FeedbackMessage{
+			ID:         m.GetId(),
+			FeedbackID: m.GetFeedbackId(),
+			SenderType: m.GetSenderType(),
+			SenderID:   m.GetSenderId(),
+			SenderName: m.GetSenderName(),
+			Message:    m.GetMessage(),
+			CreatedAt:  m.GetCreatedAt(),
+		})
+	}
+	return &domain.Feedback{
+		ID:           f.GetId(),
+		UserID:       f.GetUserId(),
+		Subject:      f.GetSubject(),
+		Status:       f.GetStatus(),
+		OS:           f.GetOs(),
+		OSVersion:    f.GetOsVersion(),
+		LinuxDistro:  f.GetLinuxDistro(),
+		HardwareInfo: f.GetHardwareInfo(),
+		AppVersion:   f.GetAppVersion(),
+		LastMessage:  f.GetLastMessage(),
+		MessageCount: int(f.GetMessageCount()),
+		CreatedAt:    f.GetCreatedAt(),
+		UpdatedAt:    f.GetUpdatedAt(),
+		Messages:     msgs,
+	}
+}
+
+func (c *grpcClient) CreateFeedback(ctx context.Context, accessToken string, req domain.CreateFeedbackRequest) (*domain.Feedback, error) {
+	res, err := c.feedbackClient.CreateFeedback(c.authCtx(ctx, accessToken), &pb.CreateFeedbackRequest{
+		Subject:      req.Subject,
+		Message:      req.Message,
+		Os:           req.OS,
+		OsVersion:    req.OSVersion,
+		LinuxDistro:  req.LinuxDistro,
+		HardwareInfo: req.HardwareInfo,
+		AppVersion:   req.AppVersion,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return pbFeedbackToDomain(res.GetFeedback()), nil
+}
+
+func (c *grpcClient) ListMyFeedbacks(ctx context.Context, accessToken, status string, page, limit int) (*domain.FeedbackListResponse, error) {
+	res, err := c.feedbackClient.ListMyFeedbacks(c.authCtx(ctx, accessToken), &pb.ListMyFeedbacksRequest{
+		Status: status,
+		Page:   int32(page),
+		Limit:  int32(limit),
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	items := make([]*domain.Feedback, 0, len(res.GetFeedbacks()))
+	for _, f := range res.GetFeedbacks() {
+		items = append(items, pbFeedbackToDomain(f))
+	}
+	return &domain.FeedbackListResponse{
+		Feedbacks:  items,
+		Total:      res.GetTotal(),
+		Page:       int(res.GetPage()),
+		Limit:      int(res.GetLimit()),
+		TotalPages: int(res.GetTotalPages()),
+	}, nil
+}
+
+func (c *grpcClient) GetFeedbackDetail(ctx context.Context, accessToken, feedbackID string) (*domain.Feedback, error) {
+	res, err := c.feedbackClient.GetFeedbackDetail(c.authCtx(ctx, accessToken), &pb.GetFeedbackDetailRequest{
+		FeedbackId: feedbackID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return pbFeedbackToDomain(res.GetFeedback()), nil
+}
+
+func (c *grpcClient) ReplyFeedback(ctx context.Context, accessToken, feedbackID, message string) (*domain.Feedback, error) {
+	res, err := c.feedbackClient.ReplyFeedback(c.authCtx(ctx, accessToken), &pb.ReplyFeedbackRequest{
+		FeedbackId: feedbackID,
+		Message:    message,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return pbFeedbackToDomain(res.GetFeedback()), nil
 }

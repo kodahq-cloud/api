@@ -152,19 +152,10 @@ export const Login: React.FC<LoginProps> = ({
             </div>
 
             {/* Password Field */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label className="block font-label-xs text-label-xs text-on-surface-variant" htmlFor="password">
-                  Password
-                </label>
-                <button
-                  type="button"
-                  onClick={onNavigateForgotPassword}
-                  className="font-label-xs text-label-xs text-primary hover:text-primary-fixed transition-colors"
-                >
-                  Forgot?
-                </button>
-              </div>
+            <div className="relative flex flex-col gap-1">
+              <label className="block font-label-xs text-label-xs text-on-surface-variant" htmlFor="password">
+                Password
+              </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <span className="material-symbols-outlined text-on-surface-variant text-[16px]">lock</span>
@@ -189,6 +180,13 @@ export const Login: React.FC<LoginProps> = ({
                   </span>
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={onNavigateForgotPassword}
+                className="absolute top-0 right-0 font-label-xs text-label-xs text-primary hover:text-primary-fixed transition-colors"
+              >
+                Forgot?
+              </button>
             </div>
 
             {/* Submit Button */}

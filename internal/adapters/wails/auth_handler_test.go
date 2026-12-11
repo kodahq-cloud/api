@@ -542,6 +542,22 @@ func (m *mockAuthService) StartChatStream(ctx context.Context, projectID string)
 
 func (m *mockAuthService) StopChatStream(projectID string) {}
 
+func (m *mockAuthService) CreateFeedback(ctx context.Context, subject, message string) (*domain.Feedback, error) {
+	return &domain.Feedback{ID: "fb-1", Subject: subject, Status: "pending"}, nil
+}
+
+func (m *mockAuthService) ListMyFeedbacks(ctx context.Context, status string, page, limit int) (*domain.FeedbackListResponse, error) {
+	return &domain.FeedbackListResponse{Feedbacks: []*domain.Feedback{}, Page: 1, Limit: 20, TotalPages: 1}, nil
+}
+
+func (m *mockAuthService) GetFeedbackDetail(ctx context.Context, feedbackID string) (*domain.Feedback, error) {
+	return &domain.Feedback{ID: feedbackID, Subject: "Mock", Status: "pending"}, nil
+}
+
+func (m *mockAuthService) ReplyFeedback(ctx context.Context, feedbackID, message string) (*domain.Feedback, error) {
+	return &domain.Feedback{ID: feedbackID, Subject: "Mock", Status: "pending"}, nil
+}
+
 
 
 

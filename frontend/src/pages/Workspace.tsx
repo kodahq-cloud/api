@@ -24,6 +24,7 @@ import { WorkspaceView } from './WorkspaceView';
 import { InvoicesView } from './InvoicesView';
 import { SettingsModal, SettingsTabType } from '../components/SettingsModal';
 import { HelpModal, HelpTab } from '../components/HelpModal';
+import { FeedbackModal } from '../components/FeedbackModal';
 import { ProjectChatPanel } from '../components/ProjectChatPanel';
 import { useChatStore } from '../stores/chatStore';
 import { useRequestStore } from '../stores/requestStore';
@@ -92,6 +93,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [helpTab, setHelpTab] = useState<HelpTab>('quickstart');
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTabType>('appearance');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
@@ -573,6 +575,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
               setShowSettingsModal(false);
               setShowHelpModal(true);
             }}
+            onOpenFeedback={() => {
+              setShowSettingsModal(false);
+              setShowHelpModal(false);
+              setShowFeedbackModal(true);
+            }}
           />
 
           {/* Blank Workspace Screen */}
@@ -624,6 +631,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
               setShowHelpModal(false);
               setHelpTab('quickstart');
             }}
+          />
+
+          {/* Feedback Modal */}
+          <FeedbackModal
+            isOpen={showFeedbackModal}
+            onClose={() => setShowFeedbackModal(false)}
           />
 
           {/* Command Palette */}
@@ -685,6 +698,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
         onOpenHelp={() => {
           setShowSettingsModal(false);
           setShowHelpModal(true);
+        }}
+        onOpenFeedback={() => {
+          setShowSettingsModal(false);
+          setShowHelpModal(false);
+          setShowFeedbackModal(true);
         }}
         activeProjectId={activeProjectId}
         isChatOpen={isChatOpen}
@@ -1037,6 +1055,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
           setShowHelpModal(false);
           setHelpTab('quickstart');
         }}
+      />
+
+      {/* Feedback Modal */}
+      <FeedbackModal
+        isOpen={showFeedbackModal}
+        onClose={() => setShowFeedbackModal(false)}
       />
 
       {/* Action Confirmation Modal (Delete / Leave Workspace with password) */}

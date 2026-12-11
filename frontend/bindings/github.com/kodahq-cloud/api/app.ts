@@ -118,6 +118,13 @@ export function ConnectWebSocket(req: domain$0.WsConnectRequest): $CancellablePr
 }
 
 /**
+ * CreateFeedback submits a new feedback ticket with OS, distro, hardware, and app version metadata
+ */
+export function CreateFeedback(subject: string, message: string): $CancellablePromise<domain$0.Feedback | null> {
+    return $Call.ByID(211741538, subject, message);
+}
+
+/**
  * CreateInvoice creates a new invoice for a workspace
  */
 export function CreateInvoice(workspaceID: string, invType: string, seats: number, price: number, paymentMethod: string): $CancellablePromise<domain$0.Invoice | null> {
@@ -328,6 +335,13 @@ export function GetEnvironments(projectID: string): $CancellablePromise<(domain$
 }
 
 /**
+ * GetFeedbackDetail retrieves a feedback ticket and its conversation messages
+ */
+export function GetFeedbackDetail(feedbackID: string): $CancellablePromise<domain$0.Feedback | null> {
+    return $Call.ByID(3110980869, feedbackID);
+}
+
+/**
  * GetFolders retrieves folders for a project
  */
 export function GetFolders(projectID: string): $CancellablePromise<(domain$0.Folder | null)[] | null> {
@@ -490,6 +504,13 @@ export function ListMonitors(projectID: string): $CancellablePromise<(monitor$0.
 }
 
 /**
+ * ListMyFeedbacks retrieves the current user's feedback tickets
+ */
+export function ListMyFeedbacks(status: string, page: number, limit: number): $CancellablePromise<domain$0.FeedbackListResponse | null> {
+    return $Call.ByID(1197507909, status, page, limit);
+}
+
+/**
  * ListSessions lists all active sessions for the current user
  */
 export function ListSessions(): $CancellablePromise<(domain$0.UserSession | null)[] | null> {
@@ -592,6 +613,13 @@ export function RejectInvitation(invitationID: string): $CancellablePromise<void
  */
 export function RemoveWorkspaceUser(workspaceID: string, targetUserID: string): $CancellablePromise<void> {
     return $Call.ByID(1419120201, workspaceID, targetUserID);
+}
+
+/**
+ * ReplyFeedback sends a reply message to an existing feedback ticket
+ */
+export function ReplyFeedback(feedbackID: string, message: string): $CancellablePromise<domain$0.Feedback | null> {
+    return $Call.ByID(2196695108, feedbackID, message);
 }
 
 /**

@@ -96,6 +96,41 @@ export interface EnvironmentValue {
     "updated_at"?: string;
 }
 
+export interface Feedback {
+    "id": string;
+    "user_id": string;
+    "subject": string;
+    "status": string;
+    "os": string;
+    "os_version": string;
+    "linux_distro": string;
+    "hardware_info": string;
+    "app_version": string;
+    "last_message": string;
+    "message_count": number;
+    "created_at": string;
+    "updated_at": string;
+    "messages": FeedbackMessage[] | null;
+}
+
+export interface FeedbackListResponse {
+    "feedbacks": (Feedback | null)[] | null;
+    "total": number;
+    "page": number;
+    "limit": number;
+    "total_pages": number;
+}
+
+export interface FeedbackMessage {
+    "id": string;
+    "feedback_id": string;
+    "sender_type": string;
+    "sender_id": string;
+    "sender_name": string;
+    "message": string;
+    "created_at": string;
+}
+
 /**
  * Folder represents an API collection folder (offline-first, local domain)
  */

@@ -439,6 +439,26 @@ func (h *AuthHandler) StopChatStream(projectID string) {
 	h.auth.StopChatStream(projectID)
 }
 
+// CreateFeedback submits a new feedback ticket with system metadata
+func (h *AuthHandler) CreateFeedback(ctx context.Context, subject, message string) (*domain.Feedback, error) {
+	return h.auth.CreateFeedback(ctx, subject, message)
+}
+
+// ListMyFeedbacks retrieves the current user's feedback tickets
+func (h *AuthHandler) ListMyFeedbacks(ctx context.Context, status string, page, limit int) (*domain.FeedbackListResponse, error) {
+	return h.auth.ListMyFeedbacks(ctx, status, page, limit)
+}
+
+// GetFeedbackDetail retrieves a feedback ticket and its conversation messages
+func (h *AuthHandler) GetFeedbackDetail(ctx context.Context, feedbackID string) (*domain.Feedback, error) {
+	return h.auth.GetFeedbackDetail(ctx, feedbackID)
+}
+
+// ReplyFeedback posts a reply message to a feedback ticket
+func (h *AuthHandler) ReplyFeedback(ctx context.Context, feedbackID, message string) (*domain.Feedback, error) {
+	return h.auth.ReplyFeedback(ctx, feedbackID, message)
+}
+
 
 
 

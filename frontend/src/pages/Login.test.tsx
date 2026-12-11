@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Login } from './Login';
 
 // Mock Wails bindings
@@ -30,6 +31,26 @@ describe('Login Component', () => {
     expect(screen.getByPlaceholderText(/developer@company\.com/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/••••••••/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
+  });
+
+  it('moves focus from email to password on Tab', async () => {
+    const user = userEvent.setup();
+    render(
+      <Login
+        onSuccess={vi.fn()}
+        onNavigateRegister={vi.fn()}
+        onNavigateForgotPassword={vi.fn()}
+      />
+    );
+
+    const emailInput = screen.getByPlaceholderText(/developer@company\.com/i);
+    const passInput = screen.getByPlaceholderText(/••••••••/i);
+
+    emailInput.focus();
+    expect(emailInput).toHaveFocus();
+
+    await user.tab();
+    expect(passInput).toHaveFocus();
   });
 
   it('validates empty inputs on submit', async () => {
