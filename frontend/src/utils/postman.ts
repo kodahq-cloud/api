@@ -581,6 +581,8 @@ function parsePostmanRequest(
     }
   }
 
+  const dedupedHeaders = stripRedundantDefaultContentType(headers, bodyType, bodyConfig.rawType);
+
   return {
     id: generateUUID(),
     name: item.name || 'Untitled Request',
@@ -593,7 +595,7 @@ function parsePostmanRequest(
     folder_id: folderId,
     params: params.length > 0 ? params : [{ id: generateUUID(), key: '', value: '', enabled: true }],
     pathParams,
-    headers: headers.length > 0 ? headers : [{ id: generateUUID(), key: '', value: '', enabled: true }],
+    headers: dedupedHeaders.length > 0 ? dedupedHeaders : [{ id: generateUUID(), key: '', value: '', enabled: true }],
     authType,
     authData,
     auth: {
@@ -817,30 +819,183 @@ function convertToPostmanRequestItem(req: ApiRequestItem): PostmanItem {
   };
 }
 
+function getDefaultContentType(
+  bodyType: 'none' | 'json' | 'raw' | 'form-data' | 'x-www-form-urlencoded' | 'graphql' | 'binary',
+  rawType?: 'json' | 'text' | 'xml' | 'html' | 'javascript'
+): string | null {
+  switch (bodyType) {
+    case 'json':
+    case 'graphql':
+      return 'application/json';
+    case 'raw': {
+      const rt = rawType || 'json';
+      if (rt === 'xml') return 'application/xml';
+      if (rt === 'html') return 'text/html';
+      if (rt === 'javascript') return 'application/javascript';
+      if (rt === 'text') return 'text/plain';
+      return 'application/json';
+    }
+    case 'form-data':
+      return 'multipart/form-data';
+    case 'x-www-form-urlencoded':
+      return 'application/x-www-form-urlencoded';
+    case 'binary':
+      return 'application/octet-stream';
+    case 'none':
+    default:
+      return null;
+  }
+}
+
+function stripRedundantDefaultContentType(
+  headers: KeyValuePair[],
+  bodyType: 'none' | 'json' | 'raw' | 'form-data' | 'x-www-form-urlencoded' | 'graphql' | 'binary',
+  rawType?: 'json' | 'text' | 'xml' | 'html' | 'javascript'
+): KeyValuePair[] {
+  const defaultContentType = getDefaultContentType(bodyType, rawType);
+  if (!defaultContentType) return headers;
+
+  const normalizedDefault = defaultContentType.toLowerCase();
+  return headers.filter((h) => {
+    if (h.enabled === false) return true;
+    if (h.key.trim().toLowerCase() !== 'content-type') return true;
+    return h.value.trim().toLowerCase() !== normalizedDefault;
+  });
+}
+
+function tokenizeShellCommand(input: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let hasToken = false;
+  let i = 0;
+
+  while (i < input.length) {
+    const ch = input[i];
+
+    // Whitespace outside quotes separates tokens
+    if (/\s/.test(ch)) {
+      if (hasToken) {
+        tokens.push(current);
+        current = '';
+        hasToken = false;
+      }
+      i++;
+      continue;
+    }
+
+    // Line continuation outside quotes: \<newline>
+    if (ch === '\\' && (input[i + 1] === '\n' || (input[i + 1] === '\r' && input[i + 2] === '\n'))) {
+      i += input[i + 1] === '\r' ? 3 : 2;
+      continue;
+    }
+
+    // ANSI-C quoting: $'...'
+    if (ch === '$' && input[i + 1] === "'") {
+      hasToken = true;
+      i += 2;
+      while (i < input.length && input[i] !== "'") {
+        if (input[i] === '\\' && i + 1 < input.length) {
+          const next = input[i + 1];
+          if (next === 'n') current += '\n';
+          else if (next === 'r') current += '\r';
+          else if (next === 't') current += '\t';
+          else if (next === "'" || next === '"' || next === '\\') current += next;
+          else current += '\\' + next;
+          i += 2;
+        } else {
+          current += input[i];
+          i++;
+        }
+      }
+      if (i < input.length && input[i] === "'") i++;
+      continue;
+    }
+
+    // Single-quoted string: '...' (literal, no escapes)
+    if (ch === "'") {
+      hasToken = true;
+      i++;
+      while (i < input.length && input[i] !== "'") {
+        current += input[i];
+        i++;
+      }
+      if (i < input.length && input[i] === "'") i++;
+      continue;
+    }
+
+    // Double-quoted string: "..."
+    if (ch === '"') {
+      hasToken = true;
+      i++;
+      while (i < input.length && input[i] !== '"') {
+        if (input[i] === '\\' && i + 1 < input.length) {
+          const next = input[i + 1];
+          if (next === '\n' || (next === '\r' && input[i + 2] === '\n')) {
+            i += next === '\r' ? 3 : 2;
+            continue;
+          }
+          if (next === '"' || next === '\\' || next === '$' || next === '`') {
+            current += next;
+            i += 2;
+            continue;
+          }
+        }
+        current += input[i];
+        i++;
+      }
+      if (i < input.length && input[i] === '"') i++;
+      continue;
+    }
+
+    // Backslash escape outside quotes
+    if (ch === '\\' && i + 1 < input.length) {
+      hasToken = true;
+      current += input[i + 1];
+      i += 2;
+      continue;
+    }
+
+    // Regular unquoted character
+    hasToken = true;
+    current += ch;
+    i++;
+  }
+
+  if (hasToken) {
+    tokens.push(current);
+  }
+
+  return tokens;
+}
+
+const CURL_FLAGS_WITH_VALUE = new Set([
+  '-A', '--user-agent',
+  '-b', '--cookie',
+  '-c', '--cookie-jar',
+  '-e', '--referer',
+  '-o', '--output',
+  '-m', '--max-time',
+  '--connect-timeout',
+  '-w', '--write-out',
+  '-x', '--proxy',
+  '--resolve',
+  '--cacert',
+  '--cert',
+  '--key',
+  '-F', '--form',
+]);
+
 /**
  * Parse a cURL command string into an ApiRequestItem
  */
 export function parseCurlCommand(curlString: string, projectId: string): ApiRequestItem {
-  const cleaned = curlString.trim().replace(/\\\r?\n/g, ' ');
+  const trimmed = curlString.trim();
 
-  if (!cleaned.toLowerCase().startsWith('curl')) {
+  if (!trimmed.toLowerCase().startsWith('curl')) {
     throw new Error('Input is not a valid cURL command. Must start with "curl".');
   }
 
-  // Tokenize preserving quoted strings
-  const tokens: string[] = [];
-  const regex = /[^\s"']+|"([^"]*)"|'([^']*)'/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(cleaned)) !== null) {
-    if (match[1] !== undefined) {
-      tokens.push(match[1]);
-    } else if (match[2] !== undefined) {
-      tokens.push(match[2]);
-    } else {
-      tokens.push(match[0]);
-    }
-  }
+  const tokens = tokenizeShellCommand(trimmed);
 
   let method: HttpMethod = 'GET';
   let rawUrl = '';
@@ -854,6 +1009,9 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
     if (token === '-X' || token === '--request') {
       const next = tokens[++i];
       if (next) method = next.toUpperCase() as HttpMethod;
+    } else if (token === '--url') {
+      const next = tokens[++i];
+      if (next) rawUrl = next;
     } else if (token === '-H' || token === '--header') {
       const next = tokens[++i];
       if (next) {
@@ -869,10 +1027,17 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
           });
         }
       }
-    } else if (token === '-d' || token === '--data' || token === '--data-raw' || token === '--data-binary') {
+    } else if (
+      token === '-d' ||
+      token === '--data' ||
+      token === '--data-raw' ||
+      token === '--data-binary' ||
+      token === '--data-ascii' ||
+      token === '--data-urlencode'
+    ) {
       const next = tokens[++i];
       if (next !== undefined) {
-        bodyContent = next;
+        bodyContent = hasBody ? `${bodyContent}&${next}` : next;
         hasBody = true;
       }
     } else if (token === '-u' || token === '--user') {
@@ -886,6 +1051,8 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
           enabled: true,
         });
       }
+    } else if (CURL_FLAGS_WITH_VALUE.has(token)) {
+      i++;
     } else if (!token.startsWith('-') && !rawUrl) {
       rawUrl = token;
     }
@@ -931,7 +1098,8 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
   let bodyType: 'none' | 'json' | 'raw' = 'none';
   let bodyConfig: any = { type: 'none' };
   if (hasBody) {
-    const isJson = headers.some((h) => h.key.toLowerCase() === 'content-type' && h.value.includes('application/json')) ||
+    const contentTypeHeader = headers.find((h) => h.key.toLowerCase() === 'content-type')?.value.toLowerCase() || '';
+    const isJson = contentTypeHeader.includes('application/json') ||
       (bodyContent.trim().startsWith('{') && bodyContent.trim().endsWith('}')) ||
       (bodyContent.trim().startsWith('[') && bodyContent.trim().endsWith(']'));
 
@@ -939,10 +1107,16 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
       bodyType = 'json';
       bodyConfig = { type: 'json', json: bodyContent, raw: bodyContent };
     } else {
+      let rawType: 'json' | 'text' | 'xml' | 'html' | 'javascript' = 'text';
+      if (contentTypeHeader.includes('xml')) rawType = 'xml';
+      else if (contentTypeHeader.includes('text/html')) rawType = 'html';
+      else if (contentTypeHeader.includes('javascript')) rawType = 'javascript';
       bodyType = 'raw';
-      bodyConfig = { type: 'raw', raw: bodyContent };
+      bodyConfig = { type: 'raw', raw: bodyContent, rawType };
     }
   }
+
+  const dedupedHeaders = stripRedundantDefaultContentType(headers, bodyType, bodyConfig.rawType);
 
   let requestName = 'cURL Request';
   try {
@@ -960,7 +1134,7 @@ export function parseCurlCommand(curlString: string, projectId: string): ApiRequ
     url,
     params: params.length > 0 ? params : [{ id: generateUUID(), key: '', value: '', enabled: true }],
     pathParams,
-    headers: headers.length > 0 ? headers : [{ id: generateUUID(), key: '', value: '', enabled: true }],
+    headers: dedupedHeaders.length > 0 ? dedupedHeaders : [{ id: generateUUID(), key: '', value: '', enabled: true }],
     authType,
     authData,
     auth: {

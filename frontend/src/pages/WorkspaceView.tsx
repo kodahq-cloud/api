@@ -9,7 +9,8 @@ import { WorkspaceConfirmModal, WorkspaceActionType } from '../components/Worksp
 import { ProjectAccessModal } from '../components/ProjectAccessModal';
 import { useToast } from '../components/Toast';
 import { useI18n } from '../utils/i18n';
-import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
+import { useWorkspaceAccess, isUserProActive, isUserExpired } from '../contexts/WorkspaceAccess';
+import { useUserStore } from '../stores/userStore';
 import { COMMON_PAYMENT_METHODS, formatPaymentMethod } from '../utils/payment';
 import { safeWindowOpen } from '../utils/safeOpenUrl';
 
@@ -332,7 +333,11 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       m.role?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const workspaceType = (teamsData?.type || currentWorkspace?.type || 'free').toLowerCase();
+  const currentUser = useUserStore((state) => state.user);
+  const userPlanType = currentUser
+    ? (isUserProActive(currentUser) || isUserExpired(currentUser) ? 'pro' : 'free')
+    : '';
+  const workspaceType = (teamsData?.type || userPlanType || currentWorkspace?.type || 'free').toLowerCase();
   const isFree = workspaceType === 'free';
   const isPro = workspaceType === 'pro';
   const isEnterprise = workspaceType === 'enterprise';

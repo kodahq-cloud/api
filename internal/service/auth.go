@@ -1334,12 +1334,8 @@ func (s *auth) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, err
 		return nil, err
 	}
 
-	freeOnly := s.isUserFree()
 	var result []*domain.Workspace
 	for _, ws := range workspaces {
-		if freeOnly && !ws.IsDefault {
-			continue
-		}
 		if ws.Status != "" && ws.Status != "active" && !(ws.Status == "inactive" && ws.Role == "owner") {
 			continue
 		}
@@ -1825,9 +1821,19 @@ func (s *auth) TriggerSync(ctx context.Context) error {
 		return err
 	}
 
-	// 3. Pull projects for all local workspaces (environments are loaded on-demand per project view)
-	for _, ws := range workspaces {
+	// 3. Pull projects gradually for all local workspaces (paced to avoid bursting server after long offline/free periods)
+	for i, ws := range workspaces {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		_, _ = s.PullProjects(ctx, ws.ID)
+		if i+1 < len(workspaces) {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(150 * time.Millisecond):
+			}
+		}
 	}
 
 	return nil
@@ -2025,7 +2031,7 @@ func (s *auth) StopAutoSync() {
 
 
 func (s *auth) PullProjects(ctx context.Context, workspaceID string) ([]*domain.Project, error) {
-	if s.isGuest() {
+	if s.isGuest() || !s.isUserProActive() {
 		return s.GetLocalProjects(ctx, workspaceID)
 	}
 

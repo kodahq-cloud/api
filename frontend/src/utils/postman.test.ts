@@ -152,7 +152,7 @@ describe('Postman & cURL Utilities', () => {
   });
 
   describe('parseCurlCommand', () => {
-    it('parses cURL command with method, headers, and JSON body', () => {
+    it('parses cURL command with method, headers, and JSON body while omitting redundant default Content-Type', () => {
       const curl = `curl -X POST https://api.example.com/v1/auth/login \\
         -H "Content-Type: application/json" \\
         -H "Accept: application/json" \\
@@ -162,10 +162,69 @@ describe('Postman & cURL Utilities', () => {
 
       expect(req.method).toBe('POST');
       expect(req.url).toBe('https://api.example.com/v1/auth/login');
-      expect(req.headers.some((h) => h.key === 'Content-Type' && h.value === 'application/json')).toBe(true);
+      expect(req.headers.some((h) => h.key.toLowerCase() === 'content-type')).toBe(false);
       expect(req.headers.some((h) => h.key === 'Accept' && h.value === 'application/json')).toBe(true);
       expect(req.bodyType).toBe('json');
       expect(req.body?.json).toContain('user@example.com');
+    });
+
+    it('preserves full multiline JSON payload containing escaped single quotes (\\x27\\x27) and flags like -i', () => {
+      const curl = `curl -i -X POST "https://api.kodahq.cloud/releases/publish" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Release-Secret: <RELEASE_PUBLISH_SECRET>" \\
+  -d '{
+    "version": "0.1.0",
+    "title": "Koda API Desktop v0.1.0",
+    "changelog": "### What'\\''s New in v0.1.0\\n\\n- Initial app version of Koda API Desktop",
+    "is_latest": true,
+    "downloads": [
+      {
+        "platform": "linux",
+        "arch": "x64",
+        "package_type": "deb",
+        "file_name": "koda-api_0.1.0_linux_amd64.deb"
+      },
+      {
+        "platform": "windows",
+        "arch": "arm64",
+        "package_type": "exe",
+        "file_name": "koda-api-0.1.0-windows-arm64-installer.exe"
+      }
+    ]
+  }'`;
+
+      const req = parseCurlCommand(curl, 'proj-1');
+
+      expect(req.method).toBe('POST');
+      expect(req.url).toBe('https://api.kodahq.cloud/releases/publish');
+      expect(req.headers.some((h) => h.key === 'X-Release-Secret' && h.value === '<RELEASE_PUBLISH_SECRET>')).toBe(true);
+      expect(req.headers.some((h) => h.key.toLowerCase() === 'content-type')).toBe(false);
+      expect(req.bodyType).toBe('json');
+      expect(req.bodyContent).toContain("What's New in v0.1.0");
+      expect(req.bodyContent).toContain('koda-api-0.1.0-windows-arm64-installer.exe');
+      const parsedBody = JSON.parse(req.bodyContent || '{}');
+      expect(parsedBody.version).toBe('0.1.0');
+      expect(parsedBody.downloads).toHaveLength(2);
+    });
+
+    it('keeps manual Content-Type when it differs from the default body Content-Type', () => {
+      const curl = `curl -X POST https://api.example.com/v1/items \\
+        -H "Content-Type: application/vnd.api+json" \\
+        -d '{"data":{"type":"items"}}'`;
+
+      const req = parseCurlCommand(curl, 'proj-1');
+
+      expect(req.bodyType).toBe('json');
+      expect(req.headers.some((h) => h.key === 'Content-Type' && h.value === 'application/vnd.api+json')).toBe(true);
+    });
+
+    it('parses double-quoted JSON payloads with escaped quotes', () => {
+      const curl = `curl -X POST https://api.example.com/items -d "{\\"name\\":\\"test\\"}"`;
+
+      const req = parseCurlCommand(curl, 'proj-1');
+
+      expect(req.bodyType).toBe('json');
+      expect(JSON.parse(req.bodyContent || '{}')).toEqual({ name: 'test' });
     });
 
     it('parses cURL with Basic Auth, query parameters, and path variables', () => {

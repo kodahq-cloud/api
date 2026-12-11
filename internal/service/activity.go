@@ -457,10 +457,10 @@ func (s *auth) GetProjectActivities(ctx context.Context, projectID, entityType, 
 
 	s.maybePurgeActivities(ctx)
 
-	dek, workspaceID, _ := s.getWorkspaceDEKByProject(ctx, projectID)
+	dek, _, _ := s.getWorkspaceDEKByProject(ctx, projectID)
 	wsType := "free"
-	if ws := s.findLocalWorkspace(ctx, workspaceID); ws != nil && ws.Type != "" {
-		wsType = strings.ToLower(ws.Type)
+	if s.isUserProActive() {
+		wsType = "pro"
 	}
 
 	query := database.ProjectActivityQuery{

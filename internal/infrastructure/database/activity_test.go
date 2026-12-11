@@ -92,7 +92,7 @@ func TestProjectActivities_FiltersByTypeProjectAndRetentionWindow(t *testing.T) 
 
 	_ = repo.SaveProjectActivity(ctx, act("r1", "proj-1", "ws-1", domain.ActivityEntityRequest, now.Add(-time.Hour)))
 	_ = repo.SaveProjectActivity(ctx, act("f1", "proj-1", "ws-1", domain.ActivityEntityFolder, now.Add(-time.Hour)))
-	_ = repo.SaveProjectActivity(ctx, act("old", "proj-1", "ws-1", domain.ActivityEntityRequest, now.Add(-10*24*time.Hour)))
+	_ = repo.SaveProjectActivity(ctx, act("old", "proj-1", "ws-1", domain.ActivityEntityRequest, now.Add(-65*24*time.Hour)))
 	_ = repo.SaveProjectActivity(ctx, act("other", "proj-2", "ws-1", domain.ActivityEntityRequest, now.Add(-time.Hour)))
 
 	byType, _ := repo.GetProjectActivities(ctx, database.ProjectActivityQuery{ProjectID: "proj-1", EntityType: domain.ActivityEntityFolder})
@@ -187,16 +187,18 @@ func TestProjectActivities_PullUpsertMarksLocalEntriesSyncedAndKeepsLocalContent
 func TestProjectActivities_PurgeUsesRetentionOfTheWorkspaceType(t *testing.T) {
 	db := setupTestDB(t)
 	defer db.Close()
-	wsRepo := database.NewWorkspaceRepository(db)
 	repo := database.NewProjectRepository(db)
 	ctx := context.Background()
 	now := time.Now().UTC()
 
-	if err := wsRepo.UpsertWorkspaces(ctx, []*domain.Workspace{
-		{ID: "ws-pro", Name: "Pro", Type: "pro", Status: "active", Role: "owner"},
-		{ID: "ws-free", Name: "Free", Type: "free", Status: "active", Role: "owner"},
+	userRepo := database.NewUserRepository(db)
+	if err := userRepo.SaveUser(ctx, &domain.User{
+		ID:    "usr-pro",
+		Email: "pro@example.com",
+		Name:  "Pro User",
+		Plan:  "pro",
 	}); err != nil {
-		t.Fatalf("workspace upsert failed: %v", err)
+		t.Fatalf("user save failed: %v", err)
 	}
 
 	cases := []struct {
@@ -204,24 +206,21 @@ func TestProjectActivities_PurgeUsesRetentionOfTheWorkspaceType(t *testing.T) {
 		age    time.Duration
 		kept   bool
 	}{
-		{"pro-10d", "ws-pro", 10 * 24 * time.Hour, true},
-		{"pro-59d", "ws-pro", 59 * 24 * time.Hour, true},
-		{"pro-61d", "ws-pro", 61 * 24 * time.Hour, false},
-		{"free-6d", "ws-free", 6 * 24 * time.Hour, true},
-		{"free-8d", "ws-free", 8 * 24 * time.Hour, false},
-		{"guest-8d", "ws-unknown", 8 * 24 * time.Hour, false}, // no workspace row (e.g. guest): Free rules
-		{"guest-2d", "ws-unknown", 2 * 24 * time.Hour, true},
+		{"pro-10d", "ws-1", 10 * 24 * time.Hour, true},
+		{"pro-59d", "ws-1", 59 * 24 * time.Hour, true},
+		{"pro-61d", "ws-1", 61 * 24 * time.Hour, false},
 	}
 	for _, c := range cases {
 		_ = repo.SaveProjectActivity(ctx, act(c.id, "proj-1", c.ws, domain.ActivityEntityRequest, now.Add(-c.age)))
 	}
 
+	// 60-day retention applies uniformly regardless of user plan.
 	purged, err := repo.PurgeExpiredProjectActivities(ctx, now)
 	if err != nil {
 		t.Fatalf("purge failed: %v", err)
 	}
-	if purged != 3 {
-		t.Fatalf("expected 3 purged rows, got %d", purged)
+	if purged != 1 {
+		t.Fatalf("expected 1 purged row, got %d", purged)
 	}
 	remaining, _ := repo.GetProjectActivities(ctx, database.ProjectActivityQuery{ProjectID: "proj-1", Limit: 100})
 	left := map[string]bool{}
@@ -232,14 +231,6 @@ func TestProjectActivities_PurgeUsesRetentionOfTheWorkspaceType(t *testing.T) {
 		if left[c.id] != c.kept {
 			t.Errorf("%s: kept=%v, want %v", c.id, left[c.id], c.kept)
 		}
-	}
-
-	// A downgrade shortens the window: the same Pro entry now falls outside it.
-	if err := wsRepo.UpsertWorkspaces(ctx, []*domain.Workspace{{ID: "ws-pro", Name: "Pro", Type: "free", Status: "active", Role: "owner"}}); err != nil {
-		t.Fatalf("workspace upsert failed: %v", err)
-	}
-	if purged, _ := repo.PurgeExpiredProjectActivities(ctx, now); purged != 2 {
-		t.Fatalf("expected the 10d and 59d Pro entries to be purged after a downgrade, got %d", purged)
 	}
 }
 

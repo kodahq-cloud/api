@@ -256,15 +256,11 @@ func (r *sqliteProjectRepository) MarkProjectActivitiesSynced(ctx context.Contex
 }
 
 func (r *sqliteProjectRepository) PurgeExpiredProjectActivities(ctx context.Context, now time.Time) (int64, error) {
-	// Retention depends on the workspace type: Pro keeps 60 days, everything else (Free, guest, unknown) 7 days.
+	// All workspaces keep 60 days of activity history.
 	res, err := r.db.ExecContext(ctx, `
-		DELETE FROM project_activities WHERE id IN (
-			SELECT a.id
-			FROM project_activities a
-			LEFT JOIN workspaces w ON w.id = a.workspace_id
-			WHERE a.occurred_at < CASE WHEN w.type = 'pro' THEN ? ELSE ? END
-		)
-	`, FormatActivityTime(now.Add(-domain.ActivityRetentionPro)), FormatActivityTime(now.Add(-domain.ActivityRetentionFree)))
+		DELETE FROM project_activities
+		WHERE occurred_at < ?
+	`, FormatActivityTime(now.Add(-domain.ActivityRetentionPro)))
 	if err != nil {
 		return 0, fmt.Errorf("failed to purge expired project activities: %w", err)
 	}
