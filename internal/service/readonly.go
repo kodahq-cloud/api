@@ -95,9 +95,12 @@ func (s *auth) ensureWorkspaceWritable(ctx context.Context, workspaceID string) 
 			return domain.ErrWorkspaceReadOnly
 		}
 		if !strings.EqualFold(user.Plan, "pro") {
-			ws := s.findLocalWorkspace(ctx, strings.TrimSpace(workspaceID))
-			if ws != nil && !ws.IsDefault {
-				return domain.ErrProSubscriptionRequired
+			if s.workspaceRepo != nil {
+				if list, err := s.workspaceRepo.GetLocalWorkspaces(ctx); err == nil && len(list) > 1 {
+					if list[0] != nil && list[0].ID != strings.TrimSpace(workspaceID) {
+						return domain.ErrProSubscriptionRequired
+					}
+				}
 			}
 			return nil
 		}

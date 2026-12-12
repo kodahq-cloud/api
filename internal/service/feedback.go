@@ -35,6 +35,12 @@ func (s *auth) CreateFeedback(ctx context.Context, subject, message string) (*do
 }
 
 func (s *auth) ListMyFeedbacks(ctx context.Context, status string, page, limit int) (*domain.FeedbackListResponse, error) {
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 20 {
+		limit = 20
+	}
 	if s.currentUser != nil && s.currentUser.IsGuest {
 		return &domain.FeedbackListResponse{
 			Feedbacks:  []*domain.Feedback{},

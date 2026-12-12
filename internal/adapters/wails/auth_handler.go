@@ -239,6 +239,16 @@ func (h *AuthHandler) DeleteWorkspace(ctx context.Context, workspaceID, password
 	return h.auth.DeleteWorkspace(ctx, workspaceID, password)
 }
 
+// ListTrashedWorkspaces returns workspaces in Trash (deleted within the last 30 days)
+func (h *AuthHandler) ListTrashedWorkspaces(ctx context.Context) ([]*domain.Workspace, error) {
+	return h.auth.ListTrashedWorkspaces(ctx)
+}
+
+// RestoreWorkspace restores a trashed workspace back to active
+func (h *AuthHandler) RestoreWorkspace(ctx context.Context, workspaceID string) (*domain.Workspace, error) {
+	return h.auth.RestoreWorkspace(ctx, workspaceID)
+}
+
 // LeaveWorkspace leaves a workspace locally and on server
 func (h *AuthHandler) LeaveWorkspace(ctx context.Context, workspaceID, password string) error {
 	return h.auth.LeaveWorkspace(ctx, workspaceID, password)

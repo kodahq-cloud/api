@@ -163,6 +163,14 @@ func (m *mockAuthClient) DeleteWorkspace(ctx context.Context, accessToken, works
 	return nil
 }
 
+func (m *mockAuthClient) ListTrashedWorkspaces(ctx context.Context, accessToken string) ([]*domain.Workspace, error) {
+	return nil, nil
+}
+
+func (m *mockAuthClient) RestoreWorkspace(ctx context.Context, accessToken, workspaceID string) (*domain.Workspace, error) {
+	return &domain.Workspace{ID: workspaceID, Status: "active"}, nil
+}
+
 func (m *mockAuthClient) PostLeaveWorkspace(ctx context.Context, accessToken, workspaceID, password string) error {
 	return nil
 }
@@ -1184,6 +1192,37 @@ func (m *mockWorkspaceRepo) DeleteWorkspace(ctx context.Context, id string) erro
 	return nil
 }
 
+func (m *mockWorkspaceRepo) SoftDeleteWorkspace(ctx context.Context, id string, deletedAt time.Time) error {
+	ts := deletedAt.UTC().Format(time.RFC3339)
+	for _, ws := range m.workspaces {
+		if ws.ID == id {
+			ws.Status = "deleted"
+			ws.DeletedAt = &ts
+		}
+	}
+	return nil
+}
+
+func (m *mockWorkspaceRepo) RestoreWorkspace(ctx context.Context, id string) error {
+	for _, ws := range m.workspaces {
+		if ws.ID == id {
+			ws.Status = "active"
+			ws.DeletedAt = nil
+		}
+	}
+	return nil
+}
+
+func (m *mockWorkspaceRepo) ListTrashedWorkspaces(ctx context.Context, cutoff time.Time) ([]*domain.Workspace, error) {
+	var trashed []*domain.Workspace
+	for _, ws := range m.workspaces {
+		if ws.Status == "deleted" && ws.DeletedAt != nil {
+			trashed = append(trashed, ws)
+		}
+	}
+	return trashed, nil
+}
+
 type mockSyncPendingRepo struct {
 	pendings   []*domain.SyncPending
 	createFunc func(ctx context.Context, pending *domain.SyncPending) error
@@ -1787,9 +1826,24 @@ func TestAuth_WorkspaceCRUDAndAutoSync(t *testing.T) {
 		t.Errorf("expected name 'Finance Workspace', got '%s'", wsCreated.Name)
 	}
 
-	// 2. DeleteWorkspace
+	// 2. DeleteWorkspace: cannot delete last remaining workspace
+	if err := authSvc.DeleteWorkspace(ctx, wsCreated.ID, "password123"); err == nil {
+		t.Errorf("expected error deleting last remaining workspace, got nil")
+	}
+
+	// Add a second workspace so deleting wsCreated succeeds and moves it to Trash
+	if err := wsRepo.UpsertWorkspaces(ctx, []*domain.Workspace{wsCreated, {ID: "ws-2", Name: "Engineering Workspace", Status: "active", Role: "owner"}}); err != nil {
+		t.Fatalf("second UpsertWorkspaces failed: %v", err)
+	}
 	if err := authSvc.DeleteWorkspace(ctx, wsCreated.ID, "password123"); err != nil {
 		t.Errorf("DeleteWorkspace failed: %v", err)
+	}
+	trashed, err := authSvc.ListTrashedWorkspaces(ctx)
+	if err != nil || len(trashed) != 1 || trashed[0].ID != wsCreated.ID {
+		t.Errorf("expected trashed workspace %s, got len=%d err=%v", wsCreated.ID, len(trashed), err)
+	}
+	if _, err := authSvc.RestoreWorkspace(ctx, wsCreated.ID); err != nil {
+		t.Errorf("RestoreWorkspace failed: %v", err)
 	}
 
 	// 3. LeaveWorkspace
@@ -2146,7 +2200,6 @@ func TestAuth_GetTeams_FreeUser(t *testing.T) {
 			Seats:     1,
 			Status:    "active",
 			Role:      "owner",
-			IsDefault: true,
 		},
 	})
 

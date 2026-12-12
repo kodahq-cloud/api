@@ -15,6 +15,9 @@ type WorkspaceRepository interface {
 	GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
 	UpdateWorkspaceName(ctx context.Context, id, name string) error
 	DeleteWorkspace(ctx context.Context, id string) error
+	SoftDeleteWorkspace(ctx context.Context, id string, deletedAt time.Time) error
+	RestoreWorkspace(ctx context.Context, id string) error
+	ListTrashedWorkspaces(ctx context.Context, cutoff time.Time) ([]*domain.Workspace, error)
 }
 
 type sqliteWorkspaceRepository struct {
@@ -35,17 +38,17 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 	}()
 
 	stmt, err := tx.PrepareContext(ctx, `
-		INSERT INTO workspaces (id, name, current_period_start, subscription_end_at, status, is_default, role, dek_encrypted, invite_key, created_at, updated_at)
+		INSERT INTO workspaces (id, name, current_period_start, subscription_end_at, status, role, dek_encrypted, invite_key, deleted_at, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			current_period_start = excluded.current_period_start,
 			subscription_end_at = excluded.subscription_end_at,
 			status = excluded.status,
-			is_default = CASE WHEN excluded.is_default = 1 THEN 1 ELSE workspaces.is_default END,
 			role = excluded.role,
 			dek_encrypted = excluded.dek_encrypted,
 			invite_key = excluded.invite_key,
+			deleted_at = excluded.deleted_at,
 			created_at = excluded.created_at,
 			updated_at = excluded.updated_at
 	`)
@@ -55,21 +58,16 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 	defer stmt.Close()
 
 	for _, ws := range workspaces {
-		isDefaultInt := 0
-		if ws.IsDefault {
-			isDefaultInt = 1
-		}
-
 		_, err := stmt.ExecContext(ctx,
 			ws.ID,
 			ws.Name,
 			ws.CurrentPeriodStart,
 			ws.SubscriptionEndAt,
 			ws.Status,
-			isDefaultInt,
 			ws.Role,
 			ws.DEKEncrypted,
 			ws.InviteKey,
+			ws.DeletedAt,
 			ws.CreatedAt,
 			ws.UpdatedAt,
 		)
@@ -89,9 +87,10 @@ func (r *sqliteWorkspaceRepository) UpsertWorkspaces(ctx context.Context, worksp
 
 func (r *sqliteWorkspaceRepository) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, name, current_period_start, subscription_end_at, status, COALESCE(is_default, 0), COALESCE(role, ''), COALESCE(dek_encrypted, ''), COALESCE(invite_key, ''), COALESCE(created_at, ''), COALESCE(updated_at, '')
+		SELECT id, name, current_period_start, subscription_end_at, status, COALESCE(role, ''), COALESCE(dek_encrypted, ''), COALESCE(invite_key, ''), deleted_at, COALESCE(created_at, ''), COALESCE(updated_at, '')
 		FROM workspaces
-		WHERE status = 'active' OR (status = 'inactive' AND role = 'owner')
+		WHERE (status = 'active' OR (status = 'inactive' AND role = 'owner'))
+		  AND deleted_at IS NULL
 		ORDER BY created_at ASC
 	`)
 	if err != nil {
@@ -102,29 +101,30 @@ func (r *sqliteWorkspaceRepository) GetLocalWorkspaces(ctx context.Context) ([]*
 	var result []*domain.Workspace
 	for rows.Next() {
 		var ws domain.Workspace
-		var currentPeriodStart, subscriptionEndAt sql.NullString
-		var isDefaultInt int
+		var currentPeriodStart, subscriptionEndAt, deletedAt sql.NullString
 		if err := rows.Scan(
 			&ws.ID,
 			&ws.Name,
 			&currentPeriodStart,
 			&subscriptionEndAt,
 			&ws.Status,
-			&isDefaultInt,
 			&ws.Role,
 			&ws.DEKEncrypted,
 			&ws.InviteKey,
+			&deletedAt,
 			&ws.CreatedAt,
 			&ws.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan workspace row: %w", err)
 		}
-		ws.IsDefault = isDefaultInt != 0
 		if currentPeriodStart.Valid {
 			ws.CurrentPeriodStart = &currentPeriodStart.String
 		}
 		if subscriptionEndAt.Valid {
 			ws.SubscriptionEndAt = &subscriptionEndAt.String
+		}
+		if deletedAt.Valid {
+			ws.DeletedAt = &deletedAt.String
 		}
 		result = append(result, &ws)
 	}
@@ -177,4 +177,90 @@ func (r *sqliteWorkspaceRepository) DeleteWorkspace(ctx context.Context, id stri
 	rowsAffected, _ := res.RowsAffected()
 	log.Info().Str("workspace_id", id).Int64("rows_affected", rowsAffected).Msg("Deleted workspace and associated projects from local SQLite")
 	return nil
+}
+
+func (r *sqliteWorkspaceRepository) SoftDeleteWorkspace(ctx context.Context, id string, deletedAt time.Time) error {
+	now := deletedAt.UTC().Format(time.RFC3339)
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE workspaces
+		SET status = 'deleted', deleted_at = ?, updated_at = ?
+		WHERE id = ?
+	`, now, now, id)
+	if err != nil {
+		return fmt.Errorf("failed to soft delete workspace in sqlite: %w", err)
+	}
+	return nil
+}
+
+func (r *sqliteWorkspaceRepository) RestoreWorkspace(ctx context.Context, id string) error {
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE workspaces
+		SET status = 'active', deleted_at = NULL, updated_at = ?
+		WHERE id = ?
+	`, now, id)
+	if err != nil {
+		return fmt.Errorf("failed to restore workspace in sqlite: %w", err)
+	}
+	return nil
+}
+
+func (r *sqliteWorkspaceRepository) ListTrashedWorkspaces(ctx context.Context, cutoff time.Time) ([]*domain.Workspace, error) {
+	cutoffStr := cutoff.UTC().Format(time.RFC3339)
+
+	// Auto-purge expired (>30 days) workspaces and their projects
+	_, _ = r.db.ExecContext(ctx, `
+		DELETE FROM projects
+		WHERE workspace_id IN (
+			SELECT id FROM workspaces
+			WHERE status = 'deleted' AND deleted_at IS NOT NULL AND deleted_at < ?
+		)
+	`, cutoffStr)
+	_, _ = r.db.ExecContext(ctx, `
+		DELETE FROM workspaces
+		WHERE status = 'deleted' AND deleted_at IS NOT NULL AND deleted_at < ?
+	`, cutoffStr)
+
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, name, current_period_start, subscription_end_at, status, COALESCE(role, ''), COALESCE(dek_encrypted, ''), COALESCE(invite_key, ''), deleted_at, COALESCE(created_at, ''), COALESCE(updated_at, '')
+		FROM workspaces
+		WHERE status = 'deleted' AND deleted_at IS NOT NULL AND deleted_at >= ?
+		ORDER BY deleted_at DESC
+	`, cutoffStr)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query trashed workspaces: %w", err)
+	}
+	defer rows.Close()
+
+	var result []*domain.Workspace
+	for rows.Next() {
+		var ws domain.Workspace
+		var currentPeriodStart, subscriptionEndAt, deletedAt sql.NullString
+		if err := rows.Scan(
+			&ws.ID,
+			&ws.Name,
+			&currentPeriodStart,
+			&subscriptionEndAt,
+			&ws.Status,
+			&ws.Role,
+			&ws.DEKEncrypted,
+			&ws.InviteKey,
+			&deletedAt,
+			&ws.CreatedAt,
+			&ws.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("failed to scan trashed workspace row: %w", err)
+		}
+		if currentPeriodStart.Valid {
+			ws.CurrentPeriodStart = &currentPeriodStart.String
+		}
+		if subscriptionEndAt.Valid {
+			ws.SubscriptionEndAt = &subscriptionEndAt.String
+		}
+		if deletedAt.Valid {
+			ws.DeletedAt = &deletedAt.String
+		}
+		result = append(result, &ws)
+	}
+	return result, nil
 }

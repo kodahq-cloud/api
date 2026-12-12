@@ -16,6 +16,7 @@ import { safeWindowOpen } from '../utils/safeOpenUrl';
 
 interface WorkspaceViewProps {
   currentWorkspace?: LocalWorkspace | null;
+  workspaceCount?: number;
   onWorkspaceDeleted?: () => void;
   onWorkspaceLeft?: () => void;
   onWorkspaceUpdated?: () => void;
@@ -24,6 +25,7 @@ interface WorkspaceViewProps {
 
 export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   currentWorkspace,
+  workspaceCount,
   onWorkspaceDeleted,
   onWorkspaceLeft,
   onWorkspaceUpdated,
@@ -483,14 +485,18 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             </div>
             <div className="space-y-1.5">
               <h3 className="font-headline-sm text-body-lg font-bold text-on-surface">
-                Unable to connect to server
+                {/unauthorized|forbidden|permission|expired|session/i.test(error)
+                  ? 'Access or session error'
+                  : 'Unable to connect to server'}
               </h3>
               <p className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
                 {error}
               </p>
             </div>
             <p className="text-[12px] text-on-surface-variant/80 border-t border-outline-variant/60 pt-3 w-full">
-              Teams & Access Management requires an active server connection.
+              {/unauthorized|forbidden|permission|expired|session/i.test(error)
+                ? 'Please retry or sign in again if your session or workspace permissions changed.'
+                : 'Teams & Access Management requires an active server connection.'}
             </p>
             <div className="flex items-center gap-3 w-full pt-1">
               <button
@@ -1018,13 +1024,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
               <div>
                 {isOwner ? (
-                  currentWorkspace?.is_default ? (
+                  (workspaceCount ?? 2) <= 1 ? (
                     <span
                       className="px-3 py-2 bg-surface-container-highest text-on-surface-variant border border-outline-variant rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
-                      title={t('workspace.defaultCannotDelete', 'Default workspace cannot be deleted')}
+                      title={t('workspace.lastCannotDelete', 'The last remaining workspace cannot be deleted')}
                     >
                       <span className="material-symbols-outlined text-[16px]">lock</span>
-                      {t('workspace.defaultCannotDeleteShort', 'Default Workspace (Protected)')}
+                      {t('workspace.lastCannotDeleteShort', 'Last Workspace (Protected)')}
                     </span>
                   ) : (
                     <button

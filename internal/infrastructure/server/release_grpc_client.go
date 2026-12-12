@@ -85,3 +85,18 @@ func (c *releaseGRPCClient) TrackReleaseDownload(ctx context.Context, downloadID
 	}
 	return nil
 }
+
+func (c *releaseGRPCClient) RecordDesktopHeartbeat(ctx context.Context, clientID, appVersion, platform string) error {
+	if strings.TrimSpace(clientID) == "" {
+		return nil
+	}
+	_, err := c.releaseClient.RecordDesktopHeartbeat(ctx, &pb.RecordDesktopHeartbeatRequest{
+		ClientId:   clientID,
+		AppVersion: appVersion,
+		Platform:   platform,
+	})
+	if err != nil {
+		return cleanGRPCError(err)
+	}
+	return nil
+}

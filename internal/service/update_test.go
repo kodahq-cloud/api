@@ -27,6 +27,10 @@ func (m *mockReleaseClient) TrackReleaseDownload(ctx context.Context, downloadID
 	return nil
 }
 
+func (m *mockReleaseClient) RecordDesktopHeartbeat(ctx context.Context, clientID, appVersion, platform string) error {
+	return nil
+}
+
 func TestUpdateService_CheckForUpdate(t *testing.T) {
 	cfg := &config.Config{AppVersion: "1.1.10"}
 	client := &mockReleaseClient{

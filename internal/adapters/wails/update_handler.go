@@ -30,3 +30,8 @@ func (h *UpdateHandler) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo,
 func (h *UpdateHandler) DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error {
 	return h.updateSvc.DownloadAndInstallUpdate(ctx, info)
 }
+
+//wails:ignore
+func (h *UpdateHandler) RecordDesktopHeartbeat(ctx context.Context) error {
+	return h.updateSvc.RecordDesktopHeartbeat(ctx)
+}

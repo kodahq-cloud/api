@@ -159,6 +159,14 @@ func (m *mockAuthService) DeleteWorkspace(ctx context.Context, workspaceID, pass
 	return nil
 }
 
+func (m *mockAuthService) ListTrashedWorkspaces(ctx context.Context) ([]*domain.Workspace, error) {
+	return nil, nil
+}
+
+func (m *mockAuthService) RestoreWorkspace(ctx context.Context, workspaceID string) (*domain.Workspace, error) {
+	return &domain.Workspace{ID: workspaceID, Status: "active"}, nil
+}
+
 func (m *mockAuthService) LeaveWorkspace(ctx context.Context, workspaceID, password string) error {
 	if m.leaveWorkspaceFunc != nil {
 		return m.leaveWorkspaceFunc(ctx, workspaceID)

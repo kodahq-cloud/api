@@ -1392,7 +1392,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                     <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
                       <span className="text-on-surface-variant text-[11px] block">Update Channel</span>
-                      <span className="text-on-surface font-semibold">Stable (gRPC + S3)</span>
+                      <span className="text-on-surface font-semibold">Stable</span>
                     </div>
                   </div>
                 </div>
@@ -1418,7 +1418,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </span>
                           )
                         ) : (
-                          'Check for the latest Koda API Desktop release via gRPC.'
+                          'Check for the latest Koda API Desktop release.'
                         )}
                       </p>
                     </div>

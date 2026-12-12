@@ -2295,10 +2295,10 @@ export class Workspace {
     "current_period_start"?: string | null;
     "subscription_end_at"?: string | null;
     "status": string;
-    "is_default"?: boolean;
     "role"?: string;
     "dek_encrypted"?: string;
     "invite_key"?: string;
+    "deleted_at"?: string | null;
     "created_at"?: string;
     "updated_at"?: string;
 

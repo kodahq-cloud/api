@@ -9,10 +9,10 @@ type Workspace struct {
 	CurrentPeriodStart *string `json:"current_period_start,omitempty"`
 	SubscriptionEndAt  *string `json:"subscription_end_at,omitempty"`
 	Status             string  `json:"status"`
-	IsDefault          bool    `json:"is_default,omitempty"`
 	Role               string  `json:"role,omitempty"`
 	DEKEncrypted       string  `json:"dek_encrypted,omitempty"`
 	InviteKey          string  `json:"invite_key,omitempty"`
+	DeletedAt          *string `json:"deleted_at,omitempty"`
 	CreatedAt          string  `json:"created_at,omitempty"`
 	UpdatedAt          string  `json:"updated_at,omitempty"`
 }

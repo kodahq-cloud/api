@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
     role TEXT,
     dek_encrypted TEXT,
     invite_key TEXT,
-    is_default INTEGER NOT NULL DEFAULT 0,
+    deleted_at DATETIME,
     created_at DATETIME,
     updated_at DATETIME
 );

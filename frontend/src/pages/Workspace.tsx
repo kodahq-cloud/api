@@ -25,6 +25,7 @@ import { InvoicesView } from './InvoicesView';
 import { SettingsModal, SettingsTabType } from '../components/SettingsModal';
 import { HelpModal, HelpTab } from '../components/HelpModal';
 import { FeedbackModal } from '../components/FeedbackModal';
+import { TrashModal } from '../components/TrashModal';
 import { ProjectChatPanel } from '../components/ProjectChatPanel';
 import { useChatStore } from '../stores/chatStore';
 import { useRequestStore } from '../stores/requestStore';
@@ -94,6 +95,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [helpTab, setHelpTab] = useState<HelpTab>('quickstart');
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [showTrashModal, setShowTrashModal] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTabType>('appearance');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
@@ -309,12 +311,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
     loadWorkspaces();
   }, [user, syncWorkspaceProjects]);
 
-  // Refresh the local workspace list when the backend reports a subscription change (payment, expiry lifted, downgrade)
+  // Refresh the local workspace list and user status when the backend reports changes
   useEffect(() => {
-    let unsubscribe: (() => void) | undefined;
+    let unsubscribeWs: (() => void) | undefined;
+    let unsubscribeUser: (() => void) | undefined;
     try {
       if (typeof EventsOn === 'function') {
-        unsubscribe = EventsOn('workspaces:updated', async () => {
+        unsubscribeWs = EventsOn('workspaces:updated', async () => {
           try {
             const rawLocalList = await GetLocalWorkspaces();
             const localList = compact(rawLocalList).filter(
@@ -325,10 +328,16 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
             console.warn('Failed to refresh workspaces after update event:', err);
           }
         });
+        unsubscribeUser = EventsOn('user:updated', (updatedUser: any) => {
+          if (updatedUser && updatedUser.email) {
+            useUserStore.getState().setUser(updatedUser);
+          }
+        });
       }
     } catch { }
     return () => {
-      if (unsubscribe) unsubscribe();
+      if (unsubscribeWs) unsubscribeWs();
+      if (unsubscribeUser) unsubscribeUser();
     };
   }, []);
 
@@ -569,6 +578,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
               setShowHelpModal(false);
               setShowSettingsModal(true);
             }}
+            onOpenTrash={() => {
+              setShowSettingsModal(false);
+              setShowHelpModal(false);
+              setShowFeedbackModal(false);
+              setShowTrashModal(true);
+            }}
             onRefreshWorkspaces={handleManualSync}
             onOpenCommandPalette={() => setShowCommandPalette(true)}
             onOpenHelp={() => {
@@ -692,6 +707,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
           setSettingsTab(tab || 'appearance');
           setShowHelpModal(false);
           setShowSettingsModal(true);
+        }}
+        onOpenTrash={() => {
+          setShowSettingsModal(false);
+          setShowHelpModal(false);
+          setShowFeedbackModal(false);
+          setShowTrashModal(true);
         }}
         onRefreshWorkspaces={handleManualSync}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
@@ -831,6 +852,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
           {!user?.is_guest && activeTab === 'workspace' && (
             <WorkspaceView
               currentWorkspace={activeWsObj}
+              workspaceCount={workspaces.length}
               onWorkspaceDeleted={() => {
                 const remaining = workspaces.filter((w) => w.id !== activeWsObj?.id);
                 setWorkspaces(remaining);
@@ -944,7 +966,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
                       )}
 
                       {ws.role === 'owner' ? (
-                        !ws.is_default ? (
+                        workspaces.length > 1 ? (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -959,9 +981,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
                         ) : (
                           <span
                             className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant"
-                            title={t('workspace.defaultCannotDelete', 'Default workspace cannot be deleted')}
+                            title={t('workspace.lastCannotDelete', 'The last remaining workspace cannot be deleted')}
                           >
-                            {t('workspace.defaultBadge', 'Default')}
+                            {t('workspace.lastBadge', 'Last')}
                           </span>
                         )
                       ) : (
@@ -1061,6 +1083,14 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
       <FeedbackModal
         isOpen={showFeedbackModal}
         onClose={() => setShowFeedbackModal(false)}
+      />
+
+      <TrashModal
+        isOpen={showTrashModal}
+        onClose={() => setShowTrashModal(false)}
+        onRestored={() => {
+          void handleManualSync();
+        }}
       />
 
       {/* Action Confirmation Modal (Delete / Leave Workspace with password) */}

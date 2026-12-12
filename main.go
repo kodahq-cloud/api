@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"os"
 	"runtime"
@@ -96,6 +97,30 @@ func main() {
 		},
 	})
 	app.SetApplication(wailsApp)
+
+	// Periodically report desktop presence for admin active/online analytics
+	if app.UpdateHandler != nil {
+		heartbeatCtx, stopHeartbeat := context.WithCancel(context.Background())
+		defer stopHeartbeat()
+		go func() {
+			send := func() {
+				ctx, cancel := context.WithTimeout(heartbeatCtx, 10*time.Second)
+				defer cancel()
+				_ = app.UpdateHandler.RecordDesktopHeartbeat(ctx)
+			}
+			send()
+			ticker := time.NewTicker(2 * time.Minute)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-heartbeatCtx.Done():
+					return
+				case <-ticker.C:
+					send()
+				}
+			}
+		}()
+	}
 
 	// Forward backend events (project updates, chat messages) to the frontend
 	service.SetEventEmitter(func(name string, data any) {

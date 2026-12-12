@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kodahq-cloud/api/internal/domain"
@@ -31,6 +33,8 @@ type updateService struct {
 	httpClient    *http.Client
 	installFn     func(filePath string, info domain.UpdateInfo) error
 	quitFn        func()
+	clientIDOnce  sync.Once
+	clientID      string
 }
 
 // NewUpdateService creates a new UpdateService instance.
@@ -435,4 +439,42 @@ func replaceAndRestartAppImage(downloadedPath, targetAppImage string) error {
 	}
 
 	return exec.Command(targetAppImage).Start()
+}
+
+func (s *updateService) RecordDesktopHeartbeat(ctx context.Context) error {
+	if s.releaseClient == nil {
+		return nil
+	}
+	clientID := s.getOrCreateClientID()
+	return s.releaseClient.RecordDesktopHeartbeat(ctx, clientID, s.GetCurrentVersion(), runtime.GOOS)
+}
+
+func (s *updateService) getOrCreateClientID() string {
+	s.clientIDOnce.Do(func() {
+		if configDir, err := os.UserConfigDir(); err == nil && configDir != "" {
+			idPath := filepath.Join(configDir, "koda-api", "client_id")
+			if data, err := os.ReadFile(idPath); err == nil {
+				if existing := strings.TrimSpace(string(data)); existing != "" {
+					s.clientID = existing
+					return
+				}
+			}
+			newID := generateRandomHexID()
+			if err := os.MkdirAll(filepath.Dir(idPath), 0o755); err == nil {
+				_ = os.WriteFile(idPath, []byte(newID), 0o600)
+			}
+			s.clientID = newID
+			return
+		}
+		s.clientID = generateRandomHexID()
+	})
+	return s.clientID
+}
+
+func generateRandomHexID() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("desktop-%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
 }

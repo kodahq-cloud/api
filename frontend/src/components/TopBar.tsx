@@ -22,6 +22,7 @@ interface TopBarProps {
   onOpenProfile?: () => void;
   onOpenKeyVault?: () => void;
   onOpenSettings?: (tab?: 'appearance' | 'users' | 'about') => void;
+  onOpenTrash?: () => void;
   onRefreshWorkspaces?: () => Promise<void> | void;
   onOpenCommandPalette?: () => void;
   onOpenChat?: () => void;
@@ -39,6 +40,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenProfile,
   onOpenKeyVault,
   onOpenSettings,
+  onOpenTrash,
   onRefreshWorkspaces,
   onOpenCommandPalette,
   onOpenChat,
@@ -526,6 +528,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <span className="material-symbols-outlined text-[18px] text-on-surface-variant">settings</span>
                 <span>{t('nav.settings', 'Settings')}</span>
               </button>
+
+              {onOpenTrash && (
+                <button
+                  data-testid="user-menu-trash-btn"
+                  onClick={() => {
+                    setShowUserDropdown(false);
+                    onOpenTrash();
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-on-surface hover:bg-surface-container-highest transition-colors text-left cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant">delete_outline</span>
+                  <span>{t('trash.menuItem', 'Trash')}</span>
+                </button>
+              )}
 
               {onOpenHelp && (
                 <button

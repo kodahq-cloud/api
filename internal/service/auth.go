@@ -1228,19 +1228,7 @@ func (s *auth) ensureLocalDefaultWorkspace(ctx context.Context) {
 		return
 	}
 	list, err := s.workspaceRepo.GetLocalWorkspaces(ctx)
-	if err != nil {
-		return
-	}
-	for _, ws := range list {
-		if ws != nil && ws.IsDefault {
-			return
-		}
-	}
-	// If user already has a local workspace (e.g. migrated from older schema), mark the first one as default
-	if len(list) > 0 && list[0] != nil {
-		ws := *list[0]
-		ws.IsDefault = true
-		_ = s.workspaceRepo.UpsertWorkspaces(ctx, []*domain.Workspace{&ws})
+	if err != nil || len(list) > 0 {
 		return
 	}
 
@@ -1285,7 +1273,6 @@ func (s *auth) ensureLocalDefaultWorkspace(ctx context.Context) {
 		Type:         "free",
 		Seats:        1,
 		Status:       "active",
-		IsDefault:    true,
 		Role:         "owner",
 		DEKEncrypted: encryptedDEK,
 		CreatedAt:    now,
@@ -1650,13 +1637,15 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 		return errors.New("workspace ID is required")
 	}
 
-	if existing := s.findLocalWorkspace(ctx, workspaceID); existing != nil && existing.IsDefault {
-		return domain.ErrCannotDeleteDefaultWS
+	if s.workspaceRepo != nil {
+		if activeList, err := s.workspaceRepo.GetLocalWorkspaces(ctx); err == nil && len(activeList) <= 1 {
+			return errors.New("cannot delete your last remaining workspace")
+		}
 	}
 
 	if s.isGuest() {
 		if s.workspaceRepo != nil {
-			_ = s.workspaceRepo.DeleteWorkspace(ctx, workspaceID)
+			_ = s.workspaceRepo.SoftDeleteWorkspace(ctx, workspaceID, time.Now().UTC())
 		}
 		return nil
 	}
@@ -1673,9 +1662,9 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 		return errors.New("password is required")
 	}
 
-	// 1. Delete from local SQLite (hard delete locally)
+	// 1. Soft-delete in local SQLite (moves to Trash for 30 days)
 	if s.workspaceRepo != nil {
-		_ = s.workspaceRepo.DeleteWorkspace(ctx, workspaceID)
+		_ = s.workspaceRepo.SoftDeleteWorkspace(ctx, workspaceID, time.Now().UTC())
 	}
 
 	s.mu.RLock()
@@ -1689,7 +1678,10 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 		}); err == nil {
 			pushed = true
 		} else {
-			log.Warn().Err(err).Str("workspace_id", workspaceID).Msg("Failed to push delete workspace to server, queuing")
+			if s.workspaceRepo != nil {
+				_ = s.workspaceRepo.RestoreWorkspace(ctx, workspaceID)
+			}
+			log.Warn().Err(err).Str("workspace_id", workspaceID).Msg("Failed to push delete workspace to server")
 			return err
 		}
 	}
@@ -1704,6 +1696,91 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 	}
 
 	return nil
+}
+
+func (s *auth) ListTrashedWorkspaces(ctx context.Context) ([]*domain.Workspace, error) {
+	cutoff := time.Now().UTC().AddDate(0, 0, -30)
+	var list []*domain.Workspace
+
+	if !s.isGuest() && s.client != nil {
+		s.mu.RLock()
+		token := s.accessToken
+		s.mu.RUnlock()
+		if token != "" {
+			if remoteList, err := withAuthRetryVal(s, ctx, func(tok string) ([]*domain.Workspace, error) {
+				return s.client.ListTrashedWorkspaces(ctx, tok)
+			}); err == nil {
+				if s.workspaceRepo != nil && len(remoteList) > 0 {
+					_ = s.workspaceRepo.UpsertWorkspaces(ctx, remoteList)
+				}
+				list = remoteList
+			} else {
+				log.Debug().Err(err).Msg("Failed to fetch trashed workspaces from server, falling back to local")
+			}
+		}
+	}
+
+	if s.workspaceRepo != nil {
+		localList, err := s.workspaceRepo.ListTrashedWorkspaces(ctx, cutoff)
+		if err == nil && len(list) == 0 {
+			list = localList
+		}
+	}
+
+	for _, ws := range list {
+		if ws == nil {
+			continue
+		}
+		if dek, err := s.getWorkspaceDEK(ctx, ws.ID); err == nil && dek != "" {
+			if dec, err := security.DecryptAES(ws.Name, dek); err == nil && dec != "" {
+				ws.Name = dec
+			}
+		}
+	}
+
+	return list, nil
+}
+
+func (s *auth) RestoreWorkspace(ctx context.Context, workspaceID string) (*domain.Workspace, error) {
+	workspaceID = strings.TrimSpace(workspaceID)
+	if workspaceID == "" {
+		return nil, errors.New("workspace ID is required")
+	}
+
+	var restored *domain.Workspace
+	if !s.isGuest() && s.client != nil {
+		s.mu.RLock()
+		token := s.accessToken
+		s.mu.RUnlock()
+		if token != "" {
+			res, err := withAuthRetryVal(s, ctx, func(tok string) (*domain.Workspace, error) {
+				return s.client.RestoreWorkspace(ctx, tok, workspaceID)
+			})
+			if err != nil {
+				return nil, err
+			}
+			restored = res
+		}
+	}
+
+	if s.workspaceRepo != nil {
+		if restored != nil {
+			_ = s.workspaceRepo.UpsertWorkspaces(ctx, []*domain.Workspace{restored})
+		} else {
+			_ = s.workspaceRepo.RestoreWorkspace(ctx, workspaceID)
+		}
+	}
+
+	if restored != nil {
+		if dek, err := s.getWorkspaceDEK(ctx, restored.ID); err == nil && dek != "" {
+			if dec, err := security.DecryptAES(restored.Name, dek); err == nil && dec != "" {
+				restored.Name = dec
+			}
+		}
+	}
+
+	emitEvent("workspaces:updated", workspaceID)
+	return restored, nil
 }
 
 func (s *auth) LeaveWorkspace(ctx context.Context, workspaceID, password string) error {
@@ -1814,7 +1891,7 @@ func (s *auth) RemoveWorkspaceUser(ctx context.Context, workspaceID, targetUserI
 }
 
 func (s *auth) TriggerSync(ctx context.Context) error {
-	if s.isGuest() || !s.isUserProActive() {
+	if s.isGuest() {
 		return nil
 	}
 
@@ -1823,6 +1900,15 @@ func (s *auth) TriggerSync(ctx context.Context) error {
 	s.mu.RUnlock()
 
 	if token == "" {
+		return nil
+	}
+
+	// Check latest user status/plan from server on every sync
+	if _, err := s.RefreshCurrentUser(ctx); err != nil {
+		log.Debug().Err(err).Msg("Failed to refresh user status during sync, using cached user state")
+	}
+
+	if !s.isUserProActive() {
 		return nil
 	}
 
@@ -1895,9 +1981,23 @@ func (s *auth) StartAutoSync(ctx context.Context) {
 		_ = s.TriggerSync(initCtx)
 		initCancel()
 
-		// Heartbeat safety net (5 minutes) in case network drops silently without TCP reset
-		heartbeat := time.NewTicker(5 * time.Minute)
-		defer heartbeat.Stop()
+		// Heartbeat safety net (5 minutes) in a dedicated goroutine so it runs even while stream.Recv() blocks
+		go func() {
+			heartbeat := time.NewTicker(5 * time.Minute)
+			defer heartbeat.Stop()
+			for {
+				select {
+				case <-stopCh:
+					return
+				case <-ctx.Done():
+					return
+				case <-heartbeat.C:
+					bgCtx, bgCancel := context.WithTimeout(ctx, 15*time.Second)
+					_ = s.TriggerSync(bgCtx)
+					bgCancel()
+				}
+			}
+		}()
 
 		for {
 			select {
@@ -1969,11 +2069,6 @@ func (s *auth) StartAutoSync(ctx context.Context) {
 				case <-ctx.Done():
 					streamCancel()
 					return
-				case <-heartbeat.C:
-					// Periodic safety net trigger
-					bgCtx, bgCancel := context.WithTimeout(ctx, 10*time.Second)
-					_ = s.TriggerSync(bgCtx)
-					bgCancel()
 				default:
 				}
 
@@ -2006,7 +2101,10 @@ func (s *auth) StartAutoSync(ctx context.Context) {
 					}
 					switch event.Type {
 					case pb.EventType_EVENT_TYPE_SUBSCRIPTION_CHANGED, pb.EventType_EVENT_TYPE_WORKSPACE_UPDATED:
-						// Subscription state (Pro/Free, expiry) lives on the workspace record, so refresh it first.
+						// Refresh user status/plan and workspace records on subscription/workspace events.
+						if _, err := s.RefreshCurrentUser(syncCtx); err != nil {
+							log.Debug().Err(err).Msg("Failed to refresh user after subscription event")
+						}
 						if _, err := s.PullWorkspaces(syncCtx); err != nil {
 							log.Warn().Err(err).Msg("Failed to pull workspaces after subscription event")
 						} else {
@@ -4269,9 +4367,35 @@ func (s *auth) GetTeams(ctx context.Context, workspaceID string) (*domain.Worksp
 		return s.localTeamsResponse(ctx, workspaceID, "free", "My Workspace", "Owner", "", "", []string{"*"}), nil
 	}
 
-	return withAuthRetryVal(s, ctx, func(token string) (*domain.WorkspaceTeamsResponse, error) {
+	res, err := withAuthRetryVal(s, ctx, func(token string) (*domain.WorkspaceTeamsResponse, error) {
 		return s.client.GetTeams(ctx, token, workspaceID)
 	})
+	if err != nil {
+		msg := strings.ToLower(err.Error())
+		if strings.Contains(msg, "unauthorized") || strings.Contains(msg, "not found") {
+			if ws := s.findLocalWorkspace(ctx, workspaceID); ws != nil {
+				// Push any pending workspace creation first and retry once
+				s.mu.RLock()
+				tok := s.accessToken
+				s.mu.RUnlock()
+				if tok != "" {
+					s.syncPendingMutations(ctx, tok)
+					if retryRes, retryErr := withAuthRetryVal(s, ctx, func(token string) (*domain.WorkspaceTeamsResponse, error) {
+						return s.client.GetTeams(ctx, token, workspaceID)
+					}); retryErr == nil {
+						return retryRes, nil
+					}
+				}
+				wsType := ws.Type
+				if wsType == "" {
+					wsType = "pro"
+				}
+				return s.localTeamsResponse(ctx, workspaceID, wsType, "My Workspace", "Owner", "", "", []string{"*"}), nil
+			}
+		}
+		return nil, err
+	}
+	return res, nil
 }
 
 func (s *auth) LookupUserByEmail(ctx context.Context, email string) (*domain.UserLookupResponse, error) {
@@ -4695,6 +4819,11 @@ func (s *auth) RefreshCurrentUser(ctx context.Context) (*domain.User, error) {
 		s.mu.RUnlock()
 		return u, nil
 	}
+
+	s.mu.RLock()
+	prev := s.currentUser
+	s.mu.RUnlock()
+
 	u, err := withAuthRetryVal(s, ctx, func(tok string) (*domain.User, error) {
 		return s.client.GetCurrentUser(ctx, tok)
 	})
@@ -4710,7 +4839,33 @@ func (s *auth) RefreshCurrentUser(ctx context.Context) (*domain.User, error) {
 	if s.sessionStore != nil {
 		_ = s.sessionStore.SaveSession(u, s.GetSessionToken(), s.refreshToken)
 	}
+
+	if hasUserStatusChanged(prev, u) {
+		log.Info().
+			Str("plan", u.Plan).
+			Msg("Detected user plan/subscription change during refresh")
+		emitEvent("user:updated", u)
+	}
 	return u, nil
+}
+
+func hasUserStatusChanged(prev, next *domain.User) bool {
+	if next == nil {
+		return false
+	}
+	if prev == nil {
+		return true
+	}
+	if !strings.EqualFold(prev.Plan, next.Plan) {
+		return true
+	}
+	if prev.SubscriptionEndAt == nil && next.SubscriptionEndAt == nil {
+		return false
+	}
+	if prev.SubscriptionEndAt == nil || next.SubscriptionEndAt == nil {
+		return true
+	}
+	return *prev.SubscriptionEndAt != *next.SubscriptionEndAt
 }
 
 func (s *auth) DowngradeToFree(ctx context.Context) (*domain.User, error) {

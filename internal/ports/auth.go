@@ -22,6 +22,8 @@ type AuthClient interface {
 	PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int, isDefault ...bool) (*domain.Workspace, error)
 	PutUpdateWorkspace(ctx context.Context, accessToken, workspaceID, name string) error
 	DeleteWorkspace(ctx context.Context, accessToken, workspaceID, password string) error
+	ListTrashedWorkspaces(ctx context.Context, accessToken string) ([]*domain.Workspace, error)
+	RestoreWorkspace(ctx context.Context, accessToken, workspaceID string) (*domain.Workspace, error)
 	PostLeaveWorkspace(ctx context.Context, accessToken, workspaceID, password string) error
 	PostDowngradeWorkspace(ctx context.Context, accessToken, workspaceID string) (*domain.Workspace, error)
 	PostUpgradeWorkspace(ctx context.Context, accessToken, workspaceID string, seats int) (*domain.Workspace, error)
@@ -123,6 +125,8 @@ type Auth interface {
 	CancelInvoice(ctx context.Context, invoiceID string) (*domain.Invoice, error)
 	UpdateWorkspaceName(ctx context.Context, workspaceID, name string) error
 	DeleteWorkspace(ctx context.Context, workspaceID, password string) error
+	ListTrashedWorkspaces(ctx context.Context) ([]*domain.Workspace, error)
+	RestoreWorkspace(ctx context.Context, workspaceID string) (*domain.Workspace, error)
 	LeaveWorkspace(ctx context.Context, workspaceID, password string) error
 	DowngradeWorkspace(ctx context.Context, workspaceID string) (*domain.Workspace, error)
 	UpgradeWorkspace(ctx context.Context, workspaceID string, seats int) (*domain.Workspace, error)

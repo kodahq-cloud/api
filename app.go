@@ -275,6 +275,16 @@ func (a *App) DeleteWorkspace(workspaceID, password string) error {
 	return a.AuthHandler.DeleteWorkspace(a.ctx, workspaceID, password)
 }
 
+// ListTrashedWorkspaces returns workspaces in Trash (deleted within the last 30 days)
+func (a *App) ListTrashedWorkspaces() ([]*domain.Workspace, error) {
+	return a.AuthHandler.ListTrashedWorkspaces(a.ctx)
+}
+
+// RestoreWorkspace restores a trashed workspace back to active
+func (a *App) RestoreWorkspace(workspaceID string) (*domain.Workspace, error) {
+	return a.AuthHandler.RestoreWorkspace(a.ctx, workspaceID)
+}
+
 // LeaveWorkspace leaves a workspace locally and on server
 func (a *App) LeaveWorkspace(workspaceID, password string) error {
 	return a.AuthHandler.LeaveWorkspace(a.ctx, workspaceID, password)

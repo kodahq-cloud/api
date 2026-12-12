@@ -602,6 +602,15 @@ export function ListSessions(): $CancellablePromise<(domain$0.UserSession | null
 }
 
 /**
+ * ListTrashedWorkspaces returns workspaces in Trash (deleted within the last 30 days)
+ */
+export function ListTrashedWorkspaces(): $CancellablePromise<(domain$0.Workspace | null)[]> {
+    return $Call.ByID(2042743498).then(($result: any) => {
+        return $$createType32($result);
+    });
+}
+
+/**
  * Login handles user authentication from frontend
  */
 export function Login(email: string, password: string): $CancellablePromise<domain$0.AuthResponse | null> {
@@ -752,6 +761,15 @@ export function ResendOTP(email: string): $CancellablePromise<void> {
  */
 export function ResetPassword(email: string, otp: string, newPassword: string, privateKeyPEM: string): $CancellablePromise<void> {
     return $Call.ByID(2838428561, email, otp, newPassword, privateKeyPEM);
+}
+
+/**
+ * RestoreWorkspace restores a trashed workspace back to active
+ */
+export function RestoreWorkspace(workspaceID: string): $CancellablePromise<domain$0.Workspace | null> {
+    return $Call.ByID(2625730218, workspaceID).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**

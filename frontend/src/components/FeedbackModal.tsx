@@ -15,11 +15,15 @@ interface FeedbackModalProps {
 
 type FeedbackView = 'list' | 'create' | 'detail';
 type StatusFilter = 'all' | 'pending' | 'done';
+const FEEDBACK_PAGE_LIMIT = 20;
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
   const { t } = useI18n();
   const [view, setView] = useState<FeedbackView>('list');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [feedbacks, setFeedbacks] = useState<domain.Feedback[]>([]);
   const [selectedFeedback, setSelectedFeedback] = useState<domain.Feedback | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,27 +38,29 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   const [replyText, setReplyText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const fetchFeedbacks = useCallback(async (filter: StatusFilter = statusFilter) => {
+  const fetchFeedbacks = useCallback(async (filter: StatusFilter = statusFilter, targetPage: number = page) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await ListMyFeedbacks(filter === 'all' ? '' : filter, 1, 50);
+      const res = await ListMyFeedbacks(filter === 'all' ? '' : filter, targetPage, FEEDBACK_PAGE_LIMIT);
       setFeedbacks((res?.feedbacks || []).filter((f): f is domain.Feedback => f !== null));
+      setTotal(res?.total ?? 0);
+      setTotalPages(Math.max(1, res?.total_pages ?? 1));
     } catch (err: any) {
       setError(err?.message || String(err) || 'Failed to load feedbacks');
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, page]);
 
   useEffect(() => {
     if (isOpen) {
       setView('list');
       setSelectedFeedback(null);
       setError(null);
-      fetchFeedbacks(statusFilter);
+      fetchFeedbacks(statusFilter, page);
     }
-  }, [isOpen, fetchFeedbacks, statusFilter]);
+  }, [isOpen, fetchFeedbacks, statusFilter, page]);
 
   useEffect(() => {
     if (view === 'detail' && selectedFeedback?.messages?.length) {
@@ -240,7 +246,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <button
                   key={tab}
                   type="button"
-                  onClick={() => setStatusFilter(tab)}
+                  onClick={() => {
+                    setPage(1);
+                    setStatusFilter(tab);
+                  }}
                   className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition-colors cursor-pointer ${
                     statusFilter === tab
                       ? 'bg-primary/15 text-primary border border-primary/30'
@@ -304,6 +313,32 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 ))
               )}
             </div>
+
+            {total > 0 && (
+              <div className="px-5 py-2.5 border-t border-outline-variant/40 flex items-center justify-between text-xs text-on-surface-variant">
+                <span>
+                  Page {page} of {totalPages} · {total} total
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1 || loading}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages || loading}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

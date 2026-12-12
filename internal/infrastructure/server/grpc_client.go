@@ -291,7 +291,6 @@ func (c *grpcClient) PullWorkspaces(ctx context.Context, accessToken, lastSync s
 			CurrentPeriodStart: curStart,
 			SubscriptionEndAt:  subEnd,
 			Status:             ws.Status,
-			IsDefault:          ws.IsDefault,
 			Role:               ws.Role,
 			DEKEncrypted:       ws.DekEncrypted,
 			InviteKey:          ws.InviteKey,
@@ -304,12 +303,10 @@ func (c *grpcClient) PullWorkspaces(ctx context.Context, accessToken, lastSync s
 }
 
 func (c *grpcClient) PostCreateWorkspace(ctx context.Context, accessToken, name, dekEncrypted string, seats int, isDefault ...bool) (*domain.Workspace, error) {
-	markDefault := len(isDefault) > 0 && isDefault[0]
 	res, err := c.workspaceClient.CreateWorkspace(c.authCtx(ctx, accessToken), &pb.CreateWorkspaceRequest{
 		Name:         name,
 		DekEncrypted: dekEncrypted,
 		Seats:        int32(seats),
-		IsDefault:    markDefault,
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
@@ -339,7 +336,6 @@ func (c *grpcClient) PostCreateWorkspace(ctx context.Context, accessToken, name,
 		CurrentPeriodStart: curStart,
 		SubscriptionEndAt:  subEnd,
 		Status:             ws.Status,
-		IsDefault:          ws.IsDefault,
 		Role:               ws.Role,
 		DEKEncrypted:       ws.DekEncrypted,
 		InviteKey:          ws.InviteKey,
@@ -362,6 +358,66 @@ func (c *grpcClient) DeleteWorkspace(ctx context.Context, accessToken, workspace
 		Password:    password,
 	})
 	return cleanGRPCError(err)
+}
+
+func (c *grpcClient) ListTrashedWorkspaces(ctx context.Context, accessToken string) ([]*domain.Workspace, error) {
+	res, err := c.workspaceClient.ListTrashedWorkspaces(c.authCtx(ctx, accessToken), &pb.ListTrashedWorkspacesRequest{})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	out := make([]*domain.Workspace, 0, len(res.GetWorkspaces()))
+	for _, ws := range res.GetWorkspaces() {
+		out = append(out, pbWorkspaceToDomainHelper(ws))
+	}
+	return out, nil
+}
+
+func (c *grpcClient) RestoreWorkspace(ctx context.Context, accessToken, workspaceID string) (*domain.Workspace, error) {
+	res, err := c.workspaceClient.RestoreWorkspace(c.authCtx(ctx, accessToken), &pb.RestoreWorkspaceRequest{
+		WorkspaceId: workspaceID,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return pbWorkspaceToDomainHelper(res.GetWorkspace()), nil
+}
+
+func pbWorkspaceToDomainHelper(ws *pb.Workspace) *domain.Workspace {
+	if ws == nil {
+		return nil
+	}
+	wsType := "free"
+	if ws.Type == pb.WorkspaceType_WORKSPACE_TYPE_PRO {
+		wsType = "pro"
+	}
+	var curStart, subEnd, deletedAt *string
+	if ws.CurrentPeriodStart != "" {
+		v := ws.CurrentPeriodStart
+		curStart = &v
+	}
+	if ws.SubscriptionEndAt != "" {
+		v := ws.SubscriptionEndAt
+		subEnd = &v
+	}
+	if ws.DeletedAt != "" {
+		v := ws.DeletedAt
+		deletedAt = &v
+	}
+	return &domain.Workspace{
+		ID:                 ws.Id,
+		Name:               ws.Name,
+		Type:               wsType,
+		Seats:              int(ws.Seats),
+		CurrentPeriodStart: curStart,
+		SubscriptionEndAt:  subEnd,
+		Status:             ws.Status,
+		Role:               ws.Role,
+		DEKEncrypted:       ws.DekEncrypted,
+		InviteKey:          ws.InviteKey,
+		DeletedAt:          deletedAt,
+		CreatedAt:          ws.CreatedAt,
+		UpdatedAt:          ws.UpdatedAt,
+	}
 }
 
 func (c *grpcClient) PostLeaveWorkspace(ctx context.Context, accessToken, workspaceID, password string) error {
