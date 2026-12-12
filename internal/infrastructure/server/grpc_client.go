@@ -1005,6 +1005,7 @@ func (c *grpcClient) ValidateVoucher(ctx context.Context, accessToken, planID, c
 		OriginalAmount: res.GetOriginalAmount(),
 		DiscountAmount: res.GetDiscountAmount(),
 		FinalAmount:    res.GetFinalAmount(),
+		TrialDays:      int(res.GetTrialDays()),
 	}, nil
 }
 

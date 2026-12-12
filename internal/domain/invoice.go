@@ -101,4 +101,5 @@ type VoucherValidation struct {
 	OriginalAmount float64 `json:"original_amount"`
 	DiscountAmount float64 `json:"discount_amount"`
 	FinalAmount    float64 `json:"final_amount"`
+	TrialDays      int     `json:"trial_days,omitempty"`
 }

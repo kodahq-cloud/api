@@ -2253,6 +2253,7 @@ export class VoucherValidation {
     "original_amount": number;
     "discount_amount": number;
     "final_amount": number;
+    "trial_days"?: number;
 
     /** Creates a new VoucherValidation instance. */
     constructor($$source: Partial<VoucherValidation> = {}) {

@@ -724,9 +724,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-emerald-400 font-mono">
                         {appliedVoucher.code} (
-                        {appliedVoucher.discount_type === 'percentage'
-                          ? `${appliedVoucher.discount_value}% OFF`
-                          : `Rp ${Number(appliedVoucher.discount_value || 0).toLocaleString('id-ID')} OFF`}
+                        {appliedVoucher.discount_type === 'free_trial'
+                          ? `Free Trial ${appliedVoucher.trial_days || 0} days`
+                          : appliedVoucher.discount_type === 'percentage'
+                            ? `${appliedVoucher.discount_value}% OFF`
+                            : `Rp ${Number(appliedVoucher.discount_value || 0).toLocaleString('id-ID')} OFF`}
                         )
                       </span>
                       <span className="font-mono font-semibold text-emerald-400">
