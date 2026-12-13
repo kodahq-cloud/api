@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/kodahq-cloud/api/internal/domain"
-	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
 )
 
 func (c *grpcClient) SetupEncryptionKeys(ctx context.Context, accessToken, publicKey, encryptedPrivateKey string) (*domain.User, error) {

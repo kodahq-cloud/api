@@ -10,7 +10,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/ports"
 
 	"google.golang.org/grpc"
-	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
+	pb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
 )
 
 type releaseGRPCClient struct {

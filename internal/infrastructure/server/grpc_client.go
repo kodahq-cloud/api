@@ -20,17 +20,18 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
+	platformpb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
 )
 
 type grpcClient struct {
 	conn            *grpc.ClientConn
-	authClient      pb.AuthServiceClient
+	authClient      platformpb.AuthServiceClient
 	workspaceClient pb.WorkspaceServiceClient
 	projectClient   pb.ProjectServiceClient
-	invoiceClient   pb.InvoiceServiceClient
+	invoiceClient   platformpb.InvoiceServiceClient
 	eventClient     pb.EventServiceClient
 	chatClient      pb.ChatServiceClient
-	feedbackClient  pb.FeedbackServiceClient
+	feedbackClient  platformpb.FeedbackServiceClient
 }
 
 // cleanGRPCError extracts the user-friendly description message from gRPC status errors
@@ -105,13 +106,13 @@ func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
 
 	return &grpcClient{
 		conn:            conn,
-		authClient:      pb.NewAuthServiceClient(conn),
+		authClient:      platformpb.NewAuthServiceClient(conn),
 		workspaceClient: pb.NewWorkspaceServiceClient(conn),
 		projectClient:   pb.NewProjectServiceClient(conn),
-		invoiceClient:   pb.NewInvoiceServiceClient(conn),
+		invoiceClient:   platformpb.NewInvoiceServiceClient(conn),
 		eventClient:     pb.NewEventServiceClient(conn),
 		chatClient:      pb.NewChatServiceClient(conn),
-		feedbackClient:  pb.NewFeedbackServiceClient(conn),
+		feedbackClient:  platformpb.NewFeedbackServiceClient(conn),
 	}, nil
 }
 
@@ -123,7 +124,7 @@ func (c *grpcClient) authCtx(ctx context.Context, accessToken string) context.Co
 	return metadata.NewOutgoingContext(ctx, md)
 }
 
-func pbUserToDomain(u *pb.User) domain.User {
+func pbUserToDomain(u *platformpb.User) domain.User {
 	if u == nil {
 		return domain.User{}
 	}
@@ -159,7 +160,7 @@ func pbUserToDomain(u *pb.User) domain.User {
 }
 
 func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
-	res, err := c.authClient.Login(ctx, &pb.LoginRequest{
+	res, err := c.authClient.Login(ctx, &platformpb.LoginRequest{
 		Email:      req.Email,
 		Password:   req.Password,
 		PublicKey:  req.PublicKey,
@@ -180,7 +181,7 @@ func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*d
 }
 
 func (c *grpcClient) PostRegister(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error) {
-	res, err := c.authClient.Register(ctx, &pb.RegisterRequest{
+	res, err := c.authClient.Register(ctx, &platformpb.RegisterRequest{
 		Name:                req.Name,
 		Email:               req.Email,
 		Password:            req.Password,
@@ -207,7 +208,7 @@ func (c *grpcClient) PostRegister(ctx context.Context, req domain.RegisterReques
 }
 
 func (c *grpcClient) PostVerifyOTP(ctx context.Context, email, otp string) error {
-	_, err := c.authClient.VerifyOTP(ctx, &pb.VerifyOTPRequest{
+	_, err := c.authClient.VerifyOTP(ctx, &platformpb.VerifyOTPRequest{
 		Email: email,
 		Otp:   otp,
 	})
@@ -215,21 +216,21 @@ func (c *grpcClient) PostVerifyOTP(ctx context.Context, email, otp string) error
 }
 
 func (c *grpcClient) PostResendOTP(ctx context.Context, email string) error {
-	_, err := c.authClient.ResendOTP(ctx, &pb.ResendOTPRequest{
+	_, err := c.authClient.ResendOTP(ctx, &platformpb.ResendOTPRequest{
 		Email: email,
 	})
 	return cleanGRPCError(err)
 }
 
 func (c *grpcClient) PostForgotPassword(ctx context.Context, email string) error {
-	_, err := c.authClient.ForgotPassword(ctx, &pb.ForgotPasswordRequest{
+	_, err := c.authClient.ForgotPassword(ctx, &platformpb.ForgotPasswordRequest{
 		Email: email,
 	})
 	return cleanGRPCError(err)
 }
 
 func (c *grpcClient) PostResetPassword(ctx context.Context, email, otp, newPassword, encryptedPrivateKey, publicKey string) error {
-	_, err := c.authClient.ResetPassword(ctx, &pb.ResetPasswordRequest{
+	_, err := c.authClient.ResetPassword(ctx, &platformpb.ResetPasswordRequest{
 		Email:               email,
 		Otp:                 otp,
 		NewPassword:         newPassword,
@@ -240,12 +241,12 @@ func (c *grpcClient) PostResetPassword(ctx context.Context, email, otp, newPassw
 }
 
 func (c *grpcClient) PostLogout(ctx context.Context, accessToken string) error {
-	_, err := c.authClient.Logout(c.authCtx(ctx, accessToken), &pb.LogoutRequest{})
+	_, err := c.authClient.Logout(c.authCtx(ctx, accessToken), &platformpb.LogoutRequest{})
 	return cleanGRPCError(err)
 }
 
 func (c *grpcClient) PostRefreshToken(ctx context.Context, refreshToken string) (*domain.AuthTokens, error) {
-	res, err := c.authClient.RefreshToken(ctx, &pb.RefreshTokenRequest{
+	res, err := c.authClient.RefreshToken(ctx, &platformpb.RefreshTokenRequest{
 		RefreshToken: refreshToken,
 	})
 	if err != nil {
@@ -831,7 +832,7 @@ func (c *grpcClient) RejectInvitation(ctx context.Context, accessToken, invitati
 }
 
 func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
-	res, err := c.invoiceClient.ListInvoices(c.authCtx(ctx, accessToken), &pb.ListInvoicesRequest{
+	res, err := c.invoiceClient.ListInvoices(c.authCtx(ctx, accessToken), &platformpb.ListInvoicesRequest{
 		WorkspaceId: workspaceID,
 		Page:        int32(page),
 		Limit:       int32(limit),
@@ -860,23 +861,23 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 
 		typeStr := "subscription"
 		switch inv.GetType() {
-		case pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION:
+		case platformpb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION:
 			typeStr = "subscription"
-		case pb.InvoiceType_INVOICE_TYPE_RENEWAL:
+		case platformpb.InvoiceType_INVOICE_TYPE_RENEWAL:
 			typeStr = "renewal"
-		case pb.InvoiceType_INVOICE_TYPE_ADDON:
+		case platformpb.InvoiceType_INVOICE_TYPE_ADDON:
 			typeStr = "addon"
 		}
 
 		statusStr := "pending"
 		switch inv.GetStatus() {
-		case pb.InvoiceStatus_INVOICE_STATUS_PENDING:
+		case platformpb.InvoiceStatus_INVOICE_STATUS_PENDING:
 			statusStr = "pending"
-		case pb.InvoiceStatus_INVOICE_STATUS_PAID:
+		case platformpb.InvoiceStatus_INVOICE_STATUS_PAID:
 			statusStr = "paid"
-		case pb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
+		case platformpb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
 			statusStr = "cancelled"
-		case pb.InvoiceStatus_INVOICE_STATUS_EXPIRED:
+		case platformpb.InvoiceStatus_INVOICE_STATUS_EXPIRED:
 			statusStr = "expired"
 		}
 
@@ -907,7 +908,7 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 }
 
 func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error) {
-	res, err := c.invoiceClient.GetPlans(c.authCtx(ctx, accessToken), &pb.GetPlansRequest{})
+	res, err := c.invoiceClient.GetPlans(c.authCtx(ctx, accessToken), &platformpb.GetPlansRequest{})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
@@ -934,15 +935,15 @@ func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domai
 }
 
 func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error) {
-	var pbType pb.InvoiceType
+	var pbType platformpb.InvoiceType
 	switch invType {
 	case "renewal":
-		pbType = pb.InvoiceType_INVOICE_TYPE_RENEWAL
+		pbType = platformpb.InvoiceType_INVOICE_TYPE_RENEWAL
 	default:
-		pbType = pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
+		pbType = platformpb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
 	}
 
-	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &pb.CreateInvoiceRequest{
+	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &platformpb.CreateInvoiceRequest{
 		PlanId:        planID,
 		Type:          pbType,
 		Seats:         1,
@@ -988,7 +989,7 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 }
 
 func (c *grpcClient) ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error) {
-	res, err := c.invoiceClient.ValidateVoucher(c.authCtx(ctx, accessToken), &pb.ValidateVoucherRequest{
+	res, err := c.invoiceClient.ValidateVoucher(c.authCtx(ctx, accessToken), &platformpb.ValidateVoucherRequest{
 		Code:   code,
 		PlanId: planID,
 	})
@@ -1011,19 +1012,19 @@ func (c *grpcClient) ValidateVoucher(ctx context.Context, accessToken, planID, c
 }
 
 func (c *grpcClient) CreateInvoice(ctx context.Context, accessToken, workspaceID string, invType string, seats int, price float64, paymentMethod string) (*domain.Invoice, error) {
-	var pbType pb.InvoiceType
+	var pbType platformpb.InvoiceType
 	switch invType {
 	case "subscription":
-		pbType = pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
+		pbType = platformpb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
 	case "renewal":
-		pbType = pb.InvoiceType_INVOICE_TYPE_RENEWAL
+		pbType = platformpb.InvoiceType_INVOICE_TYPE_RENEWAL
 	case "addon":
-		pbType = pb.InvoiceType_INVOICE_TYPE_ADDON
+		pbType = platformpb.InvoiceType_INVOICE_TYPE_ADDON
 	default:
-		pbType = pb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
+		pbType = platformpb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION
 	}
 
-	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &pb.CreateInvoiceRequest{
+	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &platformpb.CreateInvoiceRequest{
 		WorkspaceId:   workspaceID,
 		Type:          pbType,
 		Seats:         int32(seats),
@@ -1051,9 +1052,9 @@ func (c *grpcClient) CreateInvoice(ctx context.Context, accessToken, workspaceID
 
 	statusStr := "pending"
 	switch inv.GetStatus() {
-	case pb.InvoiceStatus_INVOICE_STATUS_PAID:
+	case platformpb.InvoiceStatus_INVOICE_STATUS_PAID:
 		statusStr = "paid"
-	case pb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
+	case platformpb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
 		statusStr = "cancelled"
 	}
 
@@ -1075,7 +1076,7 @@ func (c *grpcClient) CreateInvoice(ctx context.Context, accessToken, workspaceID
 }
 
 func (c *grpcClient) GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error) {
-	res, err := c.invoiceClient.GetPaymentMethods(c.authCtx(ctx, accessToken), &pb.GetPaymentMethodsRequest{
+	res, err := c.invoiceClient.GetPaymentMethods(c.authCtx(ctx, accessToken), &platformpb.GetPaymentMethodsRequest{
 		Amount: amount,
 	})
 	if err != nil {
@@ -1100,7 +1101,7 @@ func (c *grpcClient) GetPaymentMethods(ctx context.Context, accessToken string, 
 }
 
 func (c *grpcClient) CreatePaymentTransaction(ctx context.Context, accessToken, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error) {
-	res, err := c.invoiceClient.CreatePaymentTransaction(c.authCtx(ctx, accessToken), &pb.CreatePaymentTransactionRequest{
+	res, err := c.invoiceClient.CreatePaymentTransaction(c.authCtx(ctx, accessToken), &platformpb.CreatePaymentTransactionRequest{
 		InvoiceId:     invoiceID,
 		PaymentMethod: paymentMethod,
 	})
@@ -1119,7 +1120,7 @@ func (c *grpcClient) CreatePaymentTransaction(ctx context.Context, accessToken, 
 	}, nil
 }
 
-func pbInvoiceToDomain(inv *pb.Invoice) *domain.Invoice {
+func pbInvoiceToDomain(inv *platformpb.Invoice) *domain.Invoice {
 	if inv == nil {
 		return nil
 	}
@@ -1156,7 +1157,7 @@ func pbInvoiceToDomain(inv *pb.Invoice) *domain.Invoice {
 }
 
 func (c *grpcClient) CancelInvoice(ctx context.Context, accessToken, invoiceID string) (*domain.Invoice, error) {
-	res, err := c.invoiceClient.CancelInvoice(c.authCtx(ctx, accessToken), &pb.CancelInvoiceRequest{
+	res, err := c.invoiceClient.CancelInvoice(c.authCtx(ctx, accessToken), &platformpb.CancelInvoiceRequest{
 		InvoiceId: invoiceID,
 	})
 	if err != nil {
@@ -1166,7 +1167,7 @@ func (c *grpcClient) CancelInvoice(ctx context.Context, accessToken, invoiceID s
 }
 
 func (c *grpcClient) CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error) {
-	res, err := c.invoiceClient.CheckPaymentStatus(c.authCtx(ctx, accessToken), &pb.CheckPaymentStatusRequest{
+	res, err := c.invoiceClient.CheckPaymentStatus(c.authCtx(ctx, accessToken), &platformpb.CheckPaymentStatusRequest{
 		InvoiceId: invoiceID,
 	})
 	if err != nil {
@@ -1185,7 +1186,7 @@ func (c *grpcClient) CheckPaymentStatus(ctx context.Context, accessToken, invoic
 
 func (c *grpcClient) UpdateProfile(ctx context.Context, accessToken, name, timezone, language, theme string) (*domain.User, error) {
 	authContext := c.authCtx(ctx, accessToken)
-	res, err := c.authClient.UpdateProfile(authContext, &pb.UpdateProfileRequest{
+	res, err := c.authClient.UpdateProfile(authContext, &platformpb.UpdateProfileRequest{
 		Name:     name,
 		Timezone: timezone,
 		Language: language,
@@ -1201,7 +1202,7 @@ func (c *grpcClient) UpdateProfile(ctx context.Context, accessToken, name, timez
 
 func (c *grpcClient) RequestChangeEmail(ctx context.Context, accessToken, newEmail string) error {
 	authContext := c.authCtx(ctx, accessToken)
-	_, err := c.authClient.RequestChangeEmail(authContext, &pb.RequestChangeEmailRequest{
+	_, err := c.authClient.RequestChangeEmail(authContext, &platformpb.RequestChangeEmailRequest{
 		NewEmail: newEmail,
 	})
 	if err != nil {
@@ -1212,7 +1213,7 @@ func (c *grpcClient) RequestChangeEmail(ctx context.Context, accessToken, newEma
 
 func (c *grpcClient) VerifyChangeEmail(ctx context.Context, accessToken, newEmail, otp string) (*domain.User, error) {
 	authContext := c.authCtx(ctx, accessToken)
-	res, err := c.authClient.VerifyChangeEmail(authContext, &pb.VerifyChangeEmailRequest{
+	res, err := c.authClient.VerifyChangeEmail(authContext, &platformpb.VerifyChangeEmailRequest{
 		NewEmail: newEmail,
 		Otp:      otp,
 	})
@@ -1226,7 +1227,7 @@ func (c *grpcClient) VerifyChangeEmail(ctx context.Context, accessToken, newEmai
 
 func (c *grpcClient) ChangePassword(ctx context.Context, accessToken, oldPassword, newPassword string) error {
 	authContext := c.authCtx(ctx, accessToken)
-	_, err := c.authClient.ChangePassword(authContext, &pb.ChangePasswordRequest{
+	_, err := c.authClient.ChangePassword(authContext, &platformpb.ChangePasswordRequest{
 		OldPassword: oldPassword,
 		NewPassword: newPassword,
 	})
@@ -1238,7 +1239,7 @@ func (c *grpcClient) ChangePassword(ctx context.Context, accessToken, oldPasswor
 
 func (c *grpcClient) ListSessions(ctx context.Context, accessToken string) ([]*domain.UserSession, error) {
 	authContext := c.authCtx(ctx, accessToken)
-	res, err := c.authClient.ListSessions(authContext, &pb.ListSessionsRequest{})
+	res, err := c.authClient.ListSessions(authContext, &platformpb.ListSessionsRequest{})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
@@ -1260,7 +1261,7 @@ func (c *grpcClient) ListSessions(ctx context.Context, accessToken string) ([]*d
 
 func (c *grpcClient) RevokeSession(ctx context.Context, accessToken, sessionID string) error {
 	authContext := c.authCtx(ctx, accessToken)
-	_, err := c.authClient.RevokeSession(authContext, &pb.RevokeSessionRequest{
+	_, err := c.authClient.RevokeSession(authContext, &platformpb.RevokeSessionRequest{
 		SessionId: sessionID,
 	})
 	if err != nil {
@@ -1271,7 +1272,7 @@ func (c *grpcClient) RevokeSession(ctx context.Context, accessToken, sessionID s
 
 func (c *grpcClient) RevokeAllOtherSessions(ctx context.Context, accessToken string) error {
 	authContext := c.authCtx(ctx, accessToken)
-	_, err := c.authClient.RevokeAllOtherSessions(authContext, &pb.RevokeAllOtherSessionsRequest{})
+	_, err := c.authClient.RevokeAllOtherSessions(authContext, &platformpb.RevokeAllOtherSessionsRequest{})
 	if err != nil {
 		return cleanGRPCError(err)
 	}
@@ -1279,7 +1280,7 @@ func (c *grpcClient) RevokeAllOtherSessions(ctx context.Context, accessToken str
 }
 
 func (c *grpcClient) GetCurrentUser(ctx context.Context, accessToken string) (*domain.User, error) {
-	res, err := c.authClient.GetCurrentUser(c.authCtx(ctx, accessToken), &pb.GetCurrentUserRequest{})
+	res, err := c.authClient.GetCurrentUser(c.authCtx(ctx, accessToken), &platformpb.GetCurrentUserRequest{})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
@@ -1288,7 +1289,7 @@ func (c *grpcClient) GetCurrentUser(ctx context.Context, accessToken string) (*d
 }
 
 func (c *grpcClient) PostDowngradeToFree(ctx context.Context, accessToken string) (*domain.User, error) {
-	res, err := c.authClient.DowngradeToFree(c.authCtx(ctx, accessToken), &pb.DowngradeToFreeRequest{})
+	res, err := c.authClient.DowngradeToFree(c.authCtx(ctx, accessToken), &platformpb.DowngradeToFreeRequest{})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
@@ -2076,7 +2077,7 @@ func (c *grpcClient) PullProjectActivities(ctx context.Context, accessToken, pro
 	return result, res.GetNextCursor(), res.GetHasMore(), nil
 }
 
-func pbFeedbackToDomain(f *pb.Feedback) *domain.Feedback {
+func pbFeedbackToDomain(f *platformpb.Feedback) *domain.Feedback {
 	if f == nil {
 		return nil
 	}
@@ -2111,7 +2112,7 @@ func pbFeedbackToDomain(f *pb.Feedback) *domain.Feedback {
 }
 
 func (c *grpcClient) CreateFeedback(ctx context.Context, accessToken string, req domain.CreateFeedbackRequest) (*domain.Feedback, error) {
-	res, err := c.feedbackClient.CreateFeedback(c.authCtx(ctx, accessToken), &pb.CreateFeedbackRequest{
+	res, err := c.feedbackClient.CreateFeedback(c.authCtx(ctx, accessToken), &platformpb.CreateFeedbackRequest{
 		Subject:      req.Subject,
 		Message:      req.Message,
 		Os:           req.OS,
@@ -2127,7 +2128,7 @@ func (c *grpcClient) CreateFeedback(ctx context.Context, accessToken string, req
 }
 
 func (c *grpcClient) ListMyFeedbacks(ctx context.Context, accessToken, status string, page, limit int) (*domain.FeedbackListResponse, error) {
-	res, err := c.feedbackClient.ListMyFeedbacks(c.authCtx(ctx, accessToken), &pb.ListMyFeedbacksRequest{
+	res, err := c.feedbackClient.ListMyFeedbacks(c.authCtx(ctx, accessToken), &platformpb.ListMyFeedbacksRequest{
 		Status: status,
 		Page:   int32(page),
 		Limit:  int32(limit),
@@ -2149,7 +2150,7 @@ func (c *grpcClient) ListMyFeedbacks(ctx context.Context, accessToken, status st
 }
 
 func (c *grpcClient) GetFeedbackDetail(ctx context.Context, accessToken, feedbackID string) (*domain.Feedback, error) {
-	res, err := c.feedbackClient.GetFeedbackDetail(c.authCtx(ctx, accessToken), &pb.GetFeedbackDetailRequest{
+	res, err := c.feedbackClient.GetFeedbackDetail(c.authCtx(ctx, accessToken), &platformpb.GetFeedbackDetailRequest{
 		FeedbackId: feedbackID,
 	})
 	if err != nil {
@@ -2159,7 +2160,7 @@ func (c *grpcClient) GetFeedbackDetail(ctx context.Context, accessToken, feedbac
 }
 
 func (c *grpcClient) ReplyFeedback(ctx context.Context, accessToken, feedbackID, message string) (*domain.Feedback, error) {
-	res, err := c.feedbackClient.ReplyFeedback(c.authCtx(ctx, accessToken), &pb.ReplyFeedbackRequest{
+	res, err := c.feedbackClient.ReplyFeedback(c.authCtx(ctx, accessToken), &platformpb.ReplyFeedbackRequest{
 		FeedbackId: feedbackID,
 		Message:    message,
 	})
