@@ -38,6 +38,10 @@ export function AcceptInvitation(invitationID: string): $CancellablePromise<doma
     });
 }
 
+export function ApproveDeviceRequest(requestID: string, tempPublicKey: string): $CancellablePromise<void> {
+    return $Call.ByID(1150655517, requestID, tempPublicKey);
+}
+
 /**
  * BatchImportCollection batch saves folders and requests locally in 1 transaction and syncs to server asynchronously
  */
@@ -388,6 +392,10 @@ export function GetFolders(projectID: string): $CancellablePromise<(domain$0.Fol
     });
 }
 
+export function GetKeyStatus(): $CancellablePromise<string> {
+    return $Call.ByID(4036289752);
+}
+
 /**
  * GetLocalKeyPair checks and retrieves public and private key from local OS Keychain
  */
@@ -547,12 +555,18 @@ export function LeaveWorkspace(workspaceID: string, password: string): $Cancella
     return $Call.ByID(3773039669, workspaceID, password);
 }
 
+export function LinkOAuthIdentity(provider: string): $CancellablePromise<domain$0.OAuthIdentity | null> {
+    return $Call.ByID(217051666, provider).then(($result: any) => {
+        return $$createType64($result);
+    });
+}
+
 /**
  * ListClientCertificates returns mTLS client certificates without exposing secret key/passphrase material.
  */
 export function ListClientCertificates(): $CancellablePromise<tlsconfig$0.ClientCertificateView[]> {
     return $Call.ByID(604411130).then(($result: any) => {
-        return $$createType64($result);
+        return $$createType66($result);
     });
 }
 
@@ -561,7 +575,7 @@ export function ListClientCertificates(): $CancellablePromise<tlsconfig$0.Client
  */
 export function ListInvitations(): $CancellablePromise<(domain$0.WorkspaceInvitation | null)[]> {
     return $Call.ByID(2998010931).then(($result: any) => {
-        return $$createType67($result);
+        return $$createType69($result);
     });
 }
 
@@ -570,7 +584,13 @@ export function ListInvitations(): $CancellablePromise<(domain$0.WorkspaceInvita
  */
 export function ListInvoices(workspaceID: string, page: number, limit: number, statuses: string[], search: string): $CancellablePromise<domain$0.InvoiceListResponse | null> {
     return $Call.ByID(2670362861, workspaceID, page, limit, statuses, search).then(($result: any) => {
-        return $$createType69($result);
+        return $$createType71($result);
+    });
+}
+
+export function ListLinkedIdentities(): $CancellablePromise<domain$0.LinkedIdentitiesResult | null> {
+    return $Call.ByID(1977701926).then(($result: any) => {
+        return $$createType73($result);
     });
 }
 
@@ -579,7 +599,7 @@ export function ListInvoices(workspaceID: string, page: number, limit: number, s
  */
 export function ListMonitors(projectID: string): $CancellablePromise<(monitor$0.Monitor | null)[]> {
     return $Call.ByID(3944178922, projectID).then(($result: any) => {
-        return $$createType72($result);
+        return $$createType76($result);
     });
 }
 
@@ -588,7 +608,13 @@ export function ListMonitors(projectID: string): $CancellablePromise<(monitor$0.
  */
 export function ListMyFeedbacks(status: string, page: number, limit: number): $CancellablePromise<domain$0.FeedbackListResponse | null> {
     return $Call.ByID(1197507909, status, page, limit).then(($result: any) => {
-        return $$createType74($result);
+        return $$createType78($result);
+    });
+}
+
+export function ListPendingDeviceApprovals(): $CancellablePromise<(domain$0.DeviceApprovalInfo | null)[]> {
+    return $Call.ByID(2649515086).then(($result: any) => {
+        return $$createType81($result);
     });
 }
 
@@ -597,7 +623,7 @@ export function ListMyFeedbacks(status: string, page: number, limit: number): $C
  */
 export function ListSessions(): $CancellablePromise<(domain$0.UserSession | null)[]> {
     return $Call.ByID(827108744).then(($result: any) => {
-        return $$createType77($result);
+        return $$createType84($result);
     });
 }
 
@@ -615,7 +641,7 @@ export function ListTrashedWorkspaces(): $CancellablePromise<(domain$0.Workspace
  */
 export function Login(email: string, password: string): $CancellablePromise<domain$0.AuthResponse | null> {
     return $Call.ByID(1387155178, email, password).then(($result: any) => {
-        return $$createType79($result);
+        return $$createType86($result);
     });
 }
 
@@ -624,7 +650,7 @@ export function Login(email: string, password: string): $CancellablePromise<doma
  */
 export function LoginGuest(): $CancellablePromise<domain$0.AuthResponse | null> {
     return $Call.ByID(2242181854).then(($result: any) => {
-        return $$createType79($result);
+        return $$createType86($result);
     });
 }
 
@@ -640,7 +666,13 @@ export function Logout(): $CancellablePromise<void> {
  */
 export function LookupUserByEmail(email: string): $CancellablePromise<domain$0.UserLookupResponse | null> {
     return $Call.ByID(2758760255, email).then(($result: any) => {
-        return $$createType81($result);
+        return $$createType88($result);
+    });
+}
+
+export function OAuthLogin(provider: string): $CancellablePromise<domain$0.AuthResponse | null> {
+    return $Call.ByID(740662609, provider).then(($result: any) => {
+        return $$createType86($result);
     });
 }
 
@@ -649,7 +681,13 @@ export function LookupUserByEmail(email: string): $CancellablePromise<domain$0.U
  */
 export function ParseGrpcProto(protoContent: string): $CancellablePromise<domain$0.GrpcReflectResponse | null> {
     return $Call.ByID(1093261494, protoContent).then(($result: any) => {
-        return $$createType83($result);
+        return $$createType90($result);
+    });
+}
+
+export function PollDeviceApproval(requestID: string): $CancellablePromise<domain$0.DeviceApprovalInfo | null> {
+    return $Call.ByID(2398529305, requestID).then(($result: any) => {
+        return $$createType80($result);
     });
 }
 
@@ -683,7 +721,7 @@ export function PullWorkspaces(): $CancellablePromise<(domain$0.Workspace | null
  */
 export function ReflectGrpcServices(req: domain$0.GrpcReflectRequest): $CancellablePromise<domain$0.GrpcReflectResponse | null> {
     return $Call.ByID(2447362350, req).then(($result: any) => {
-        return $$createType83($result);
+        return $$createType90($result);
     });
 }
 
@@ -708,8 +746,12 @@ export function RefreshToken(): $CancellablePromise<void> {
  */
 export function Register(name: string, email: string, password: string): $CancellablePromise<domain$0.AuthResponse | null> {
     return $Call.ByID(147219160, name, email, password).then(($result: any) => {
-        return $$createType79($result);
+        return $$createType86($result);
     });
+}
+
+export function RejectDeviceApproval(requestID: string): $CancellablePromise<void> {
+    return $Call.ByID(2755893843, requestID);
 }
 
 /**
@@ -756,6 +798,10 @@ export function ResendOTP(email: string): $CancellablePromise<void> {
     return $Call.ByID(1369369463, email);
 }
 
+export function ResetEncryptionKeys(): $CancellablePromise<string> {
+    return $Call.ByID(2466600705);
+}
+
 /**
  * ResetPassword handles resetting password with OTP from frontend
  */
@@ -793,6 +839,10 @@ export function RevokeSession(sessionID: string): $CancellablePromise<void> {
     return $Call.ByID(935430149, sessionID);
 }
 
+export function RotateRecoveryCode(): $CancellablePromise<string> {
+    return $Call.ByID(662471132);
+}
+
 /**
  * RunMonitorNow immediately executes a scheduled monitor.
  */
@@ -808,7 +858,7 @@ export function RunMonitorNow(monitorID: string): $CancellablePromise<monitor$0.
  */
 export function RunOAuth2Flow(req: domain$0.OAuthFlowRequest): $CancellablePromise<domain$0.OAuthFlowResponse | null> {
     return $Call.ByID(1061066457, req).then(($result: any) => {
-        return $$createType85($result);
+        return $$createType92($result);
     });
 }
 
@@ -817,7 +867,7 @@ export function RunOAuth2Flow(req: domain$0.OAuthFlowRequest): $CancellablePromi
  */
 export function SaveClientCertificate(input: tlsconfig$0.ClientCertificateInput): $CancellablePromise<tlsconfig$0.ClientCertificateView | null> {
     return $Call.ByID(2004144430, input).then(($result: any) => {
-        return $$createType86($result);
+        return $$createType93($result);
     });
 }
 
@@ -844,7 +894,7 @@ export function SaveFolder(projectID: string, folder: domain$0.Folder | null): $
  */
 export function SaveMonitor(mon: monitor$0.Monitor): $CancellablePromise<monitor$0.Monitor | null> {
     return $Call.ByID(4038026310, mon).then(($result: any) => {
-        return $$createType71($result);
+        return $$createType75($result);
     });
 }
 
@@ -905,12 +955,16 @@ export function SendWebSocketMessage(connectionID: string, message: string, isBi
     return $Call.ByID(1418960557, connectionID, message, isBinary);
 }
 
+export function SetPassword(newPassword: string): $CancellablePromise<void> {
+    return $Call.ByID(3394441114, newPassword);
+}
+
 /**
  * SetProjectMembers updates member assignments and roles for a specific project
  */
 export function SetProjectMembers(workspaceID: string, projectID: string, assignments: domain$0.ProjectMemberAssignment[]): $CancellablePromise<(domain$0.ProjectMemberDetail | null)[]> {
     return $Call.ByID(2377675915, workspaceID, projectID, assignments).then(($result: any) => {
-        return $$createType89($result);
+        return $$createType96($result);
     });
 }
 
@@ -919,8 +973,12 @@ export function SetProjectMembers(workspaceID: string, projectID: string, assign
  */
 export function SetUserProjectAccess(workspaceID: string, targetUserID: string, assignments: domain$0.ProjectAccessAssignment[]): $CancellablePromise<(domain$0.MemberProjectAccess | null)[]> {
     return $Call.ByID(3158563699, workspaceID, targetUserID, assignments).then(($result: any) => {
-        return $$createType92($result);
+        return $$createType99($result);
     });
+}
+
+export function SetupEncryptionKeys(): $CancellablePromise<string> {
+    return $Call.ByID(515131563);
 }
 
 /**
@@ -928,6 +986,12 @@ export function SetUserProjectAccess(workspaceID: string, targetUserID: string, 
  */
 export function StartChatStream(projectID: string): $CancellablePromise<void> {
     return $Call.ByID(4190751825, projectID);
+}
+
+export function StartDeviceApproval(): $CancellablePromise<domain$0.DeviceApprovalInfo | null> {
+    return $Call.ByID(3828853822).then(($result: any) => {
+        return $$createType80($result);
+    });
 }
 
 /**
@@ -970,6 +1034,14 @@ export function ToggleClientCertificate(id: string): $CancellablePromise<void> {
  */
 export function TriggerSync(): $CancellablePromise<void> {
     return $Call.ByID(861905404);
+}
+
+export function UnlinkOAuthIdentity(provider: string): $CancellablePromise<void> {
+    return $Call.ByID(2705183527, provider);
+}
+
+export function UnlockWithRecoveryCode(recoveryCode: string): $CancellablePromise<void> {
+    return $Call.ByID(2445390127, recoveryCode);
 }
 
 /**
@@ -1016,7 +1088,7 @@ export function UpgradeWorkspace(workspaceID: string, seats: number): $Cancellab
  */
 export function ValidateVoucher(planID: string, code: string): $CancellablePromise<domain$0.VoucherValidation | null> {
     return $Call.ByID(2371725891, planID, code).then(($result: any) => {
-        return $$createType94($result);
+        return $$createType101($result);
     });
 }
 
@@ -1034,6 +1106,14 @@ export function VerifyChangeEmail(newEmail: string, otp: string): $CancellablePr
  */
 export function VerifyOTP(email: string, otp: string): $CancellablePromise<void> {
     return $Call.ByID(2050417253, email, otp);
+}
+
+export function ViewRecoveryCode(password: string): $CancellablePromise<string> {
+    return $Call.ByID(101109110, password);
+}
+
+export function ViewRecoveryCodeViaOAuth(provider: string): $CancellablePromise<string> {
+    return $Call.ByID(3671869117, provider);
 }
 
 // Private type creation functions
@@ -1100,35 +1180,42 @@ const $$createType59 = domain$0.TeamMember.createFrom;
 const $$createType60 = $Create.Nullable($$createType59);
 const $$createType61 = domain$0.GrpcInvokeResponse.createFrom;
 const $$createType62 = $Create.Nullable($$createType61);
-const $$createType63 = tlsconfig$0.ClientCertificateView.createFrom;
-const $$createType64 = $Create.Array($$createType63);
-const $$createType65 = domain$0.WorkspaceInvitation.createFrom;
-const $$createType66 = $Create.Nullable($$createType65);
-const $$createType67 = $Create.Array($$createType66);
-const $$createType68 = domain$0.InvoiceListResponse.createFrom;
-const $$createType69 = $Create.Nullable($$createType68);
-const $$createType70 = monitor$0.Monitor.createFrom;
+const $$createType63 = domain$0.OAuthIdentity.createFrom;
+const $$createType64 = $Create.Nullable($$createType63);
+const $$createType65 = tlsconfig$0.ClientCertificateView.createFrom;
+const $$createType66 = $Create.Array($$createType65);
+const $$createType67 = domain$0.WorkspaceInvitation.createFrom;
+const $$createType68 = $Create.Nullable($$createType67);
+const $$createType69 = $Create.Array($$createType68);
+const $$createType70 = domain$0.InvoiceListResponse.createFrom;
 const $$createType71 = $Create.Nullable($$createType70);
-const $$createType72 = $Create.Array($$createType71);
-const $$createType73 = domain$0.FeedbackListResponse.createFrom;
-const $$createType74 = $Create.Nullable($$createType73);
-const $$createType75 = domain$0.UserSession.createFrom;
-const $$createType76 = $Create.Nullable($$createType75);
-const $$createType77 = $Create.Array($$createType76);
-const $$createType78 = domain$0.AuthResponse.createFrom;
-const $$createType79 = $Create.Nullable($$createType78);
-const $$createType80 = domain$0.UserLookupResponse.createFrom;
-const $$createType81 = $Create.Nullable($$createType80);
-const $$createType82 = domain$0.GrpcReflectResponse.createFrom;
+const $$createType72 = domain$0.LinkedIdentitiesResult.createFrom;
+const $$createType73 = $Create.Nullable($$createType72);
+const $$createType74 = monitor$0.Monitor.createFrom;
+const $$createType75 = $Create.Nullable($$createType74);
+const $$createType76 = $Create.Array($$createType75);
+const $$createType77 = domain$0.FeedbackListResponse.createFrom;
+const $$createType78 = $Create.Nullable($$createType77);
+const $$createType79 = domain$0.DeviceApprovalInfo.createFrom;
+const $$createType80 = $Create.Nullable($$createType79);
+const $$createType81 = $Create.Array($$createType80);
+const $$createType82 = domain$0.UserSession.createFrom;
 const $$createType83 = $Create.Nullable($$createType82);
-const $$createType84 = domain$0.OAuthFlowResponse.createFrom;
-const $$createType85 = $Create.Nullable($$createType84);
-const $$createType86 = $Create.Nullable($$createType63);
-const $$createType87 = domain$0.ProjectMemberDetail.createFrom;
+const $$createType84 = $Create.Array($$createType83);
+const $$createType85 = domain$0.AuthResponse.createFrom;
+const $$createType86 = $Create.Nullable($$createType85);
+const $$createType87 = domain$0.UserLookupResponse.createFrom;
 const $$createType88 = $Create.Nullable($$createType87);
-const $$createType89 = $Create.Array($$createType88);
-const $$createType90 = domain$0.MemberProjectAccess.createFrom;
-const $$createType91 = $Create.Nullable($$createType90);
-const $$createType92 = $Create.Array($$createType91);
-const $$createType93 = domain$0.VoucherValidation.createFrom;
-const $$createType94 = $Create.Nullable($$createType93);
+const $$createType89 = domain$0.GrpcReflectResponse.createFrom;
+const $$createType90 = $Create.Nullable($$createType89);
+const $$createType91 = domain$0.OAuthFlowResponse.createFrom;
+const $$createType92 = $Create.Nullable($$createType91);
+const $$createType93 = $Create.Nullable($$createType65);
+const $$createType94 = domain$0.ProjectMemberDetail.createFrom;
+const $$createType95 = $Create.Nullable($$createType94);
+const $$createType96 = $Create.Array($$createType95);
+const $$createType97 = domain$0.MemberProjectAccess.createFrom;
+const $$createType98 = $Create.Nullable($$createType97);
+const $$createType99 = $Create.Array($$createType98);
+const $$createType100 = domain$0.VoucherValidation.createFrom;
+const $$createType101 = $Create.Nullable($$createType100);

@@ -474,6 +474,83 @@ func (h *AuthHandler) ReplyFeedback(ctx context.Context, feedbackID, message str
 	return h.auth.ReplyFeedback(ctx, feedbackID, message)
 }
 
+// SetOAuthRunner injects the OAuth browser flow runner into the underlying auth service.
+func (h *AuthHandler) SetOAuthRunner(fn func(authURL, clientID, scope string) (code, verifier, redirectURI string, err error)) {
+	if setter, ok := h.auth.(interface {
+		SetOAuthRunner(func(authURL, clientID, scope string) (string, string, string, error))
+	}); ok {
+		setter.SetOAuthRunner(fn)
+	}
+}
+
+func (h *AuthHandler) GetKeyStatus() string {
+	return h.auth.GetKeyStatus()
+}
+
+func (h *AuthHandler) UnlockWithRecoveryCode(ctx context.Context, recoveryCode string) error {
+	return h.auth.UnlockWithRecoveryCode(ctx, recoveryCode)
+}
+
+func (h *AuthHandler) SetupEncryptionKeys(ctx context.Context) (string, error) {
+	return h.auth.SetupEncryptionKeys(ctx)
+}
+
+func (h *AuthHandler) ViewRecoveryCode(ctx context.Context, password string) (string, error) {
+	return h.auth.ViewRecoveryCode(ctx, password)
+}
+
+func (h *AuthHandler) ViewRecoveryCodeViaOAuth(ctx context.Context, provider string) (string, error) {
+	return h.auth.ViewRecoveryCodeViaOAuth(ctx, provider)
+}
+
+func (h *AuthHandler) RotateRecoveryCode(ctx context.Context) (string, error) {
+	return h.auth.RotateRecoveryCode(ctx)
+}
+
+func (h *AuthHandler) ResetEncryptionKeys(ctx context.Context) (string, error) {
+	return h.auth.ResetEncryptionKeys(ctx)
+}
+
+func (h *AuthHandler) SetPassword(ctx context.Context, newPassword string) error {
+	return h.auth.SetPassword(ctx, newPassword)
+}
+
+func (h *AuthHandler) OAuthLogin(ctx context.Context, provider string) (*domain.AuthResponse, error) {
+	return h.auth.OAuthLogin(ctx, provider)
+}
+
+func (h *AuthHandler) ListLinkedIdentities(ctx context.Context) (*domain.LinkedIdentitiesResult, error) {
+	return h.auth.ListLinkedIdentities(ctx)
+}
+
+func (h *AuthHandler) LinkOAuthIdentity(ctx context.Context, provider string) (*domain.OAuthIdentity, error) {
+	return h.auth.LinkOAuthIdentity(ctx, provider)
+}
+
+func (h *AuthHandler) UnlinkOAuthIdentity(ctx context.Context, provider string) error {
+	return h.auth.UnlinkOAuthIdentity(ctx, provider)
+}
+
+func (h *AuthHandler) StartDeviceApproval(ctx context.Context) (*domain.DeviceApprovalInfo, error) {
+	return h.auth.StartDeviceApproval(ctx)
+}
+
+func (h *AuthHandler) PollDeviceApproval(ctx context.Context, requestID string) (*domain.DeviceApprovalInfo, error) {
+	return h.auth.PollDeviceApproval(ctx, requestID)
+}
+
+func (h *AuthHandler) ListPendingDeviceApprovals(ctx context.Context) ([]*domain.DeviceApprovalInfo, error) {
+	return h.auth.ListPendingDeviceApprovals(ctx)
+}
+
+func (h *AuthHandler) ApproveDeviceRequest(ctx context.Context, requestID, tempPublicKey string) error {
+	return h.auth.ApproveDeviceRequest(ctx, requestID, tempPublicKey)
+}
+
+func (h *AuthHandler) RejectDeviceApproval(ctx context.Context, requestID string) error {
+	return h.auth.RejectDeviceApproval(ctx, requestID)
+}
+
 
 
 

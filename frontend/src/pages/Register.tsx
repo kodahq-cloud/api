@@ -1,27 +1,29 @@
 import React, { useState } from 'react';
 import {
   Register as apiRegister,
-  GetLocalKeyPair as apiGetLocalKeyPair,
+  OAuthLogin as apiOAuthLogin,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
-import { PrivateKeyModal } from '../components/PrivateKeyModal';
+import { RecoveryCodeModal } from '../components/RecoveryCodeModal';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
 
 interface RegisterProps {
   onSuccess?: () => void;
+  onOAuthSuccess?: (user: any) => void;
   onNavigateLogin: () => void;
 }
 
-export const Register: React.FC<RegisterProps> = ({ onSuccess, onNavigateLogin }) => {
+export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, onNavigateLogin }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [privateKeyText, setPrivateKeyText] = useState('');
-  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [showRecoveryModal, setShowRecoveryModal] = useState(false);
   const [showOTPModal, setShowOTPModal] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -39,26 +41,35 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onNavigateLogin }
     setError(null);
 
     try {
-      await apiRegister(name, email, password);
+      const resp = await apiRegister(name, email, password);
 
-      // Retrieve generated private key from OS Keychain to show to user
-      try {
-        const keyMap = await apiGetLocalKeyPair(email);
-        if (keyMap?.private_key) {
-          setPrivateKeyText(keyMap.private_key);
-          setShowKeyModal(true);
-          return;
-        }
-      } catch (keyErr) {
-        console.warn('Could not fetch local private key for modal display', keyErr);
+      if (resp?.recovery_code) {
+        setRecoveryCode(resp.recovery_code);
+        setShowRecoveryModal(true);
+        return;
       }
 
-      // Fallback if key not found: show OTP modal directly
+      // Fallback if recovery code was not returned: show OTP modal directly
       setShowOTPModal(true);
     } catch (err: any) {
       setError(getErrorMessage(err, 'Registration failed. Please try again.'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOAuthRegister = async (provider: 'google' | 'github') => {
+    setOauthLoading(provider);
+    setError(null);
+    try {
+      const resp = await apiOAuthLogin(provider);
+      if (resp?.user && onOAuthSuccess) {
+        onOAuthSuccess(resp.user);
+      }
+    } catch (err: any) {
+      setError(getErrorMessage(err, `Failed to continue with ${provider}.`));
+    } finally {
+      setOauthLoading(null);
     }
   };
 
@@ -171,6 +182,41 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onNavigateLogin }
           </button>
         </form>
 
+        <div className="relative my-3 flex items-center justify-center">
+          <div className="border-t border-outline-variant/60 w-full"></div>
+          <span className="bg-surface-container-low px-2 text-[11px] text-on-surface-variant uppercase tracking-wider font-medium">
+            or
+          </span>
+          <div className="border-t border-outline-variant/60 w-full"></div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            disabled={loading || oauthLoading !== null}
+            onClick={() => handleOAuthRegister('google')}
+            className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {oauthLoading === 'google' ? (
+              <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+            ) : (
+              <span className="font-semibold">Google</span>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={loading || oauthLoading !== null}
+            onClick={() => handleOAuthRegister('github')}
+            className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {oauthLoading === 'github' ? (
+              <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+            ) : (
+              <span className="font-semibold">GitHub</span>
+            )}
+          </button>
+        </div>
+
         <div className="mt-[24px] text-center font-body-sm text-body-sm">
           <span className="text-on-surface-variant">Already have an account?</span>
           <button
@@ -182,13 +228,14 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onNavigateLogin }
         </div>
       </div>
 
-      {/* Private Key Backup Modal */}
-      <PrivateKeyModal
-        isOpen={showKeyModal}
+      {/* Recovery Code Backup Modal */}
+      <RecoveryCodeModal
+        isOpen={showRecoveryModal}
         email={email}
-        privateKey={privateKeyText}
+        recoveryCode={recoveryCode}
+        continueLabel="Continue to Email Verification"
         onContinue={() => {
-          setShowKeyModal(false);
+          setShowRecoveryModal(false);
           setShowOTPModal(true);
         }}
       />

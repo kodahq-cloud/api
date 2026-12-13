@@ -83,6 +83,15 @@ func NewApp(cfg *config.Config, authHandler *wails.AuthHandler, updateHandler *w
 		}
 		return nil
 	})
+	if a.AuthHandler != nil {
+		a.AuthHandler.SetOAuthRunner(func(authURL, clientID, scope string) (string, string, string, error) {
+			res, err := a.oauthManager.RunAuthCodeFlow(authURL, clientID, scope)
+			if err != nil {
+				return "", "", "", err
+			}
+			return res.Code, res.CodeVerifier, res.RedirectURI, nil
+		})
+	}
 	return a
 }
 
@@ -1181,4 +1190,72 @@ func (a *App) DeleteClientCertificate(id string) error {
 		return nil
 	}
 	return a.certStore.Delete(id)
+}
+
+func (a *App) GetKeyStatus() string {
+	return a.AuthHandler.GetKeyStatus()
+}
+
+func (a *App) UnlockWithRecoveryCode(recoveryCode string) error {
+	return a.AuthHandler.UnlockWithRecoveryCode(a.ctx, recoveryCode)
+}
+
+func (a *App) SetupEncryptionKeys() (string, error) {
+	return a.AuthHandler.SetupEncryptionKeys(a.ctx)
+}
+
+func (a *App) ViewRecoveryCode(password string) (string, error) {
+	return a.AuthHandler.ViewRecoveryCode(a.ctx, password)
+}
+
+func (a *App) ViewRecoveryCodeViaOAuth(provider string) (string, error) {
+	return a.AuthHandler.ViewRecoveryCodeViaOAuth(a.ctx, provider)
+}
+
+func (a *App) RotateRecoveryCode() (string, error) {
+	return a.AuthHandler.RotateRecoveryCode(a.ctx)
+}
+
+func (a *App) ResetEncryptionKeys() (string, error) {
+	return a.AuthHandler.ResetEncryptionKeys(a.ctx)
+}
+
+func (a *App) SetPassword(newPassword string) error {
+	return a.AuthHandler.SetPassword(a.ctx, newPassword)
+}
+
+func (a *App) OAuthLogin(provider string) (*domain.AuthResponse, error) {
+	return a.AuthHandler.OAuthLogin(a.ctx, provider)
+}
+
+func (a *App) ListLinkedIdentities() (*domain.LinkedIdentitiesResult, error) {
+	return a.AuthHandler.ListLinkedIdentities(a.ctx)
+}
+
+func (a *App) LinkOAuthIdentity(provider string) (*domain.OAuthIdentity, error) {
+	return a.AuthHandler.LinkOAuthIdentity(a.ctx, provider)
+}
+
+func (a *App) UnlinkOAuthIdentity(provider string) error {
+	return a.AuthHandler.UnlinkOAuthIdentity(a.ctx, provider)
+}
+
+func (a *App) StartDeviceApproval() (*domain.DeviceApprovalInfo, error) {
+	return a.AuthHandler.StartDeviceApproval(a.ctx)
+}
+
+func (a *App) PollDeviceApproval(requestID string) (*domain.DeviceApprovalInfo, error) {
+	return a.AuthHandler.PollDeviceApproval(a.ctx, requestID)
+}
+
+func (a *App) ListPendingDeviceApprovals() ([]*domain.DeviceApprovalInfo, error) {
+	return a.AuthHandler.ListPendingDeviceApprovals(a.ctx)
+}
+
+func (a *App) ApproveDeviceRequest(requestID, tempPublicKey string) error {
+	return a.AuthHandler.ApproveDeviceRequest(a.ctx, requestID, tempPublicKey)
+}
+
+func (a *App) RejectDeviceApproval(requestID string) error {
+	return a.AuthHandler.RejectDeviceApproval(a.ctx, requestID)
 }

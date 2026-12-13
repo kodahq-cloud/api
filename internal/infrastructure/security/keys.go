@@ -10,6 +10,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -32,6 +33,12 @@ type KeyManager interface {
 	GetAllPrivateKeys() ([]string, error)
 	EncryptPrivateKey(privateKeyPEM, password string) (string, error)
 	DecryptPrivateKey(encryptedPrivateKey, password string) (string, error)
+	GenerateRecoveryCode() (string, error)
+	EncryptPrivateKeyWithRecoveryCode(privateKeyPEM, recoveryCode string) (string, error)
+	DecryptPrivateKeyWithRecoveryCode(encryptedPrivateKey, recoveryCode string) (string, error)
+	SaveRecoveryCode(userEmail, recoveryCode string) error
+	GetRecoveryCode(userEmail string) (string, error)
+	DeleteRecoveryCode(userEmail string) error
 }
 
 type keyManager struct {
@@ -552,4 +559,277 @@ func GenerateRandomKey(size int) ([]byte, error) {
 		return nil, fmt.Errorf("failed to generate random key: %w", err)
 	}
 	return bytes, nil
+}
+
+const (
+	recoveryCodePrefix    = "KODA"
+	recoveryCodeAlphabet  = "0123456789ABCDEFGHJKMNPQRSTVWXYZ" // Crockford Base32 (no I, L, O, U)
+	privateKeyV3Prefix    = "v3:"
+	recoveryRawBytesCount = 16 // 128-bit entropy
+)
+
+func encodeCrockford5Bit(val byte) byte {
+	return recoveryCodeAlphabet[val&0x1F]
+}
+
+func decodeCrockfordChar(ch byte) (byte, bool) {
+	switch ch {
+	case 'O', 'o':
+		ch = '0'
+	case 'I', 'i', 'L', 'l':
+		ch = '1'
+	}
+	if ch >= 'a' && ch <= 'z' {
+		ch = ch - 'a' + 'A'
+	}
+	idx := strings.IndexByte(recoveryCodeAlphabet, ch)
+	if idx < 0 {
+		return 0, false
+	}
+	return byte(idx), true
+}
+
+// GenerateRecoveryCode generates a 128-bit CSPRNG recovery code encoded in Crockford Base32 with a 10-bit SHA-256 checksum.
+// Format: KODA-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX (28 Base32 chars after KODA-).
+func GenerateRecoveryCode() (string, error) {
+	raw, err := GenerateRandomKey(recoveryRawBytesCount)
+	if err != nil {
+		return "", err
+	}
+
+	// Encode 16 bytes (128 bits) into 26 5-bit Base32 chars (130 bits, 2 trailing zero bits)
+	chars := make([]byte, 0, 28)
+	var buffer uint32
+	var bitsLeft uint
+	for _, b := range raw {
+		buffer = (buffer << 8) | uint32(b)
+		bitsLeft += 8
+		for bitsLeft >= 5 {
+			bitsLeft -= 5
+			chars = append(chars, encodeCrockford5Bit(byte((buffer>>bitsLeft)&0x1F)))
+		}
+	}
+	if bitsLeft > 0 {
+		chars = append(chars, encodeCrockford5Bit(byte((buffer<<(5-bitsLeft))&0x1F)))
+	}
+
+	// Append 2-char (10-bit) checksum from SHA-256(raw)
+	sum := sha256.Sum256(raw)
+	c1 := (sum[0] >> 3) & 0x1F
+	c2 := ((sum[0] & 0x07) << 2) | ((sum[1] >> 6) & 0x03)
+	chars = append(chars, encodeCrockford5Bit(c1), encodeCrockford5Bit(c2))
+
+	// Format as KODA-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX
+	groups := make([]string, 0, 8)
+	groups = append(groups, recoveryCodePrefix)
+	for i := 0; i < len(chars); i += 4 {
+		groups = append(groups, string(chars[i:i+4]))
+	}
+	return strings.Join(groups, "-"), nil
+}
+
+// NormalizeRecoveryCode validates the Crockford Base32 format and 10-bit checksum, returning the canonical normalized string.
+func NormalizeRecoveryCode(code string) (string, error) {
+	cleaned := strings.ToUpper(strings.TrimSpace(code))
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+	cleaned = strings.ReplaceAll(cleaned, " ", "")
+	cleaned = strings.TrimPrefix(cleaned, recoveryCodePrefix)
+
+	if len(cleaned) != 28 {
+		return "", errors.New("invalid recovery code length")
+	}
+
+	vals := make([]byte, 28)
+	for i := 0; i < 28; i++ {
+		v, ok := decodeCrockfordChar(cleaned[i])
+		if !ok {
+			return "", fmt.Errorf("invalid character in recovery code at position %d", i+1)
+		}
+		vals[i] = v
+	}
+
+	// Reconstruct 16 raw bytes from first 26 5-bit symbols
+	raw := make([]byte, 0, recoveryRawBytesCount)
+	var buffer uint32
+	var bitsLeft uint
+	for i := 0; i < 26; i++ {
+		buffer = (buffer << 5) | uint32(vals[i])
+		bitsLeft += 5
+		if bitsLeft >= 8 {
+			bitsLeft -= 8
+			raw = append(raw, byte((buffer>>bitsLeft)&0xFF))
+		}
+	}
+	if len(raw) != recoveryRawBytesCount {
+		return "", errors.New("invalid recovery code encoding")
+	}
+
+	// Verify 10-bit checksum
+	sum := sha256.Sum256(raw)
+	expectedC1 := (sum[0] >> 3) & 0x1F
+	expectedC2 := ((sum[0] & 0x07) << 2) | ((sum[1] >> 6) & 0x03)
+	if vals[26] != expectedC1 || vals[27] != expectedC2 {
+		return "", errors.New("recovery code checksum mismatch (please check for typos)")
+	}
+
+	canonical := make([]byte, 28)
+	for i, v := range vals {
+		canonical[i] = encodeCrockford5Bit(v)
+	}
+	return string(canonical), nil
+}
+
+func (k *keyManager) GenerateRecoveryCode() (string, error) {
+	return GenerateRecoveryCode()
+}
+
+func (k *keyManager) EncryptPrivateKeyWithRecoveryCode(privateKeyPEM, recoveryCode string) (string, error) {
+	normalized, err := NormalizeRecoveryCode(recoveryCode)
+	if err != nil {
+		return "", err
+	}
+	enc, err := k.EncryptPrivateKey(privateKeyPEM, normalized)
+	if err != nil {
+		return "", err
+	}
+	return privateKeyV3Prefix + strings.TrimPrefix(enc, privateKeyV2Prefix), nil
+}
+
+func (k *keyManager) DecryptPrivateKeyWithRecoveryCode(encryptedPrivateKey, recoveryCode string) (string, error) {
+	if !strings.HasPrefix(encryptedPrivateKey, privateKeyV3Prefix) {
+		return "", errors.New("unsupported encrypted private key format (expected v3)")
+	}
+	normalized, err := NormalizeRecoveryCode(recoveryCode)
+	if err != nil {
+		return "", err
+	}
+	v2Payload := privateKeyV2Prefix + strings.TrimPrefix(encryptedPrivateKey, privateKeyV3Prefix)
+	return k.DecryptPrivateKey(v2Payload, normalized)
+}
+
+func recoveryCodeKeyringKey(userEmail string) string {
+	return "recovery_code:" + strings.ToLower(strings.TrimSpace(userEmail))
+}
+
+func getRecoveryCodeFilePath(userEmail string) (string, error) {
+	dir, err := getKeyDir()
+	if err != nil {
+		return "", err
+	}
+	h := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(userEmail))))
+	emailHex := hex.EncodeToString(h[:16])
+	return filepath.Join(dir, emailHex+"_rc.enc"), nil
+}
+
+func (k *keyManager) SaveRecoveryCode(userEmail, recoveryCode string) error {
+	if strings.TrimSpace(userEmail) == "" || strings.TrimSpace(recoveryCode) == "" {
+		return errors.New("email and recovery code are required")
+	}
+	if err := keyring.Set(k.serviceName, recoveryCodeKeyringKey(userEmail), recoveryCode); err != nil {
+		log.Warn().Err(err).Msg("Failed to save recovery code to OS keyring, using encrypted file fallback")
+	}
+	path, err := getRecoveryCodeFilePath(userEmail)
+	if err != nil {
+		return err
+	}
+	sealed, err := sealFallbackPrivateKey(recoveryCode)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(sealed), 0600)
+}
+
+func (k *keyManager) GetRecoveryCode(userEmail string) (string, error) {
+	if strings.TrimSpace(userEmail) == "" {
+		return "", errors.New("email is required")
+	}
+	if val, err := keyring.Get(k.serviceName, recoveryCodeKeyringKey(userEmail)); err == nil && strings.TrimSpace(val) != "" {
+		return strings.TrimSpace(val), nil
+	}
+	path, err := getRecoveryCodeFilePath(userEmail)
+	if err != nil {
+		return "", err
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	sealingKey, err := loadOrCreateLocalKeystoreKey()
+	if err != nil {
+		return "", err
+	}
+	return DecryptAES(strings.TrimSpace(string(raw)), sealingKey)
+}
+
+func (k *keyManager) DeleteRecoveryCode(userEmail string) error {
+	_ = keyring.Delete(k.serviceName, recoveryCodeKeyringKey(userEmail))
+	if path, err := getRecoveryCodeFilePath(userEmail); err == nil {
+		_ = os.Remove(path)
+	}
+	return nil
+}
+
+type hybridPayload struct {
+	K string `json:"k"` // RSA-OAEP encrypted AES-256 key (base64)
+	D string `json:"d"` // AES-256-GCM encrypted payload
+}
+
+// EncryptHybridPayload encrypts arbitrary-length plaintext for a recipient RSA public key using AES-256-GCM + RSA-OAEP.
+func EncryptHybridPayload(plaintext []byte, recipientPubKeyPEM string) (string, error) {
+	aesKey, err := GenerateRandomKey(32)
+	if err != nil {
+		return "", err
+	}
+	block, err := aes.NewCipher(aesKey)
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", err
+	}
+	sealed := gcm.Seal(nonce, nonce, plaintext, nil)
+
+	encKey, err := EncryptWithPublicKey(aesKey, recipientPubKeyPEM)
+	if err != nil {
+		return "", err
+	}
+	p := hybridPayload{
+		K: encKey,
+		D: base64.StdEncoding.EncodeToString(sealed),
+	}
+	rawJSON, err := json.Marshal(p)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(rawJSON), nil
+}
+
+// DecryptHybridPayload decrypts a payload produced by EncryptHybridPayload using the recipient RSA private key.
+func DecryptHybridPayload(payloadB64 string, recipientPrivKeyPEM string) ([]byte, error) {
+	rawJSON, err := base64.StdEncoding.DecodeString(strings.TrimSpace(payloadB64))
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode hybrid payload: %w", err)
+	}
+	var p hybridPayload
+	if err := json.Unmarshal(rawJSON, &p); err != nil {
+		return nil, fmt.Errorf("invalid hybrid payload structure: %w", err)
+	}
+	aesKey, err := DecryptWithPrivateKey(p.K, recipientPrivKeyPEM)
+	if err != nil {
+		return nil, err
+	}
+	encData, err := base64.StdEncoding.DecodeString(p.D)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode encrypted data: %w", err)
+	}
+	plainStr, err := decryptGCMWithKey(encData, aesKey)
+	if err != nil {
+		return nil, err
+	}
+	return []byte(plainStr), nil
 }

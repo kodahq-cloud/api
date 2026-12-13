@@ -180,24 +180,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
       return;
     }
 
-    // If new device, validate private key input
-    if (hasLocalKey === false) {
-      const trimmedKey = privateKeyInput.trim();
-      if (!trimmedKey) {
-        setError('Please enter or upload your RSA Private Key (koda_api_key.txt).');
-        return;
-      }
-      if (!trimmedKey.includes('-----BEGIN') || !trimmedKey.includes('PRIVATE KEY')) {
-        setError('Invalid Private Key format. Ensure it contains a valid PEM RSA Private Key block.');
-        return;
-      }
-    }
-
     setLoading(true);
     setError(null);
     try {
       const otp = digits.join('');
-      await apiResetPassword(email, otp, newPassword, privateKeyInput.trim());
+      await apiResetPassword(email, otp, newPassword, '');
       setSuccessMsg('Password has been successfully updated! Redirecting to login...');
       setTimeout(() => {
         onSuccess();
@@ -370,100 +357,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                   3
                 </span>
                 <legend className="font-label-xs text-label-xs text-on-surface uppercase tracking-wider font-semibold">
-                  New Password & Key Verification
+                  Set New Password
                 </legend>
               </div>
 
-              {/* Local Keychain Status vs New Device Key Prompt */}
-              {hasLocalKey === true ? (
-                <div className="p-2.5 bg-primary/10 border border-primary/30 rounded-lg text-primary text-body-xs flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-primary">verified_user</span>
-                  <span>Local RSA key detected in OS Keychain and will be automatically re-encrypted.</span>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3 p-3.5 bg-surface-container-lowest border border-outline-variant rounded-lg">
-                  {/* Advisory Alert */}
-                  <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-300 text-body-xs flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 font-semibold text-amber-200">
-                      <span className="material-symbols-outlined text-[16px] text-amber-400">info</span>
-                      <span>Private Key Not Found on This Device</span>
-                    </div>
-                    <p className="text-body-xs text-amber-300/90 leading-relaxed">
-                      • You can <strong>reset your password on your previous device</strong> without manual key entry.<br />
-                      • If you do not have access to your previous device, you <strong>must provide the Private Key</strong> saved during registration (<span className="font-mono text-amber-100 font-semibold">koda_api_key.txt</span>).
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-on-surface">
-                    <span className="material-symbols-outlined text-[18px] text-primary">vpn_key</span>
-                    <span className="text-label-xs font-semibold uppercase tracking-wider">
-                      Input Private Key (Required)
-                    </span>
-                  </div>
-
-                  {/* Dual Mode Switcher: Paste vs Upload */}
-                  <div className="flex bg-surface-container border border-outline-variant/60 rounded-lg p-0.5 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setKeyInputMode('paste')}
-                      className={`flex-1 py-1 px-2 rounded text-label-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-                        keyInputMode === 'paste'
-                          ? 'bg-primary text-on-primary shadow-sm'
-                          : 'text-on-surface-variant hover:text-on-surface'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px]">edit_note</span>
-                      <span>Paste Key Text</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setKeyInputMode('upload')}
-                      className={`flex-1 py-1 px-2 rounded text-label-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-                        keyInputMode === 'upload'
-                          ? 'bg-primary text-on-primary shadow-sm'
-                          : 'text-on-surface-variant hover:text-on-surface'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[14px]">upload_file</span>
-                      <span>Upload koda_api_key.txt</span>
-                    </button>
-                  </div>
-
-                  {keyInputMode === 'paste' ? (
-                    <textarea
-                      rows={4}
-                      value={privateKeyInput}
-                      onChange={(e) => setPrivateKeyInput(e.target.value)}
-                      placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;...&#10;-----END RSA PRIVATE KEY-----"
-                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2.5 font-mono text-[11px] text-on-surface focus:outline-none focus:border-primary transition-colors resize-none placeholder:text-on-surface-variant/40"
-                    />
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".txt,.pem,.key"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="w-full h-16 border border-dashed border-outline-variant hover:border-primary bg-surface-container-low hover:bg-surface-container rounded-lg flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[20px] text-primary">upload</span>
-                        <span className="text-label-xs">
-                          {uploadedFileName ? (
-                            <span className="text-primary font-mono">{uploadedFileName} (Selected)</span>
-                          ) : (
-                            'Click to select koda_api_key.txt file'
-                          )}
-                        </span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className="p-2.5 bg-primary/10 border border-primary/30 rounded-lg text-primary text-body-xs flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-primary">verified_user</span>
+                <span>Your encryption key is protected by your Recovery Code and will remain intact.</span>
+              </div>
 
               {/* Password Fields */}
               <div className="relative">

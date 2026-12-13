@@ -7,9 +7,11 @@ import (
 
 	"github.com/kodahq-cloud/api/internal/adapters/wails"
 	"github.com/kodahq-cloud/api/internal/domain"
+	"github.com/kodahq-cloud/api/internal/ports"
 )
 
 type mockAuthService struct {
+	ports.Auth
 	loginFunc               func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error)
 	registerFunc            func(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error)
 	verifyOTPFunc           func(ctx context.Context, email, otp string) error

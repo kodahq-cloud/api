@@ -3,10 +3,21 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Workspace } from './pages/Workspace';
-import { Logout, RefreshToken, CheckForUpdate } from '../bindings/github.com/kodahq-cloud/api/app';
+import {
+  Logout,
+  RefreshToken,
+  CheckForUpdate,
+  GetKeyStatus,
+  SetupEncryptionKeys,
+  ListPendingDeviceApprovals,
+  ApproveDeviceRequest,
+  RejectDeviceApproval,
+} from '../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { UpdateModal } from './components/UpdateModal';
 import { PlanSelectionModal } from './components/PlanSelectionModal';
+import { UnlockDeviceModal } from './components/UnlockDeviceModal';
+import { RecoveryCodeModal } from './components/RecoveryCodeModal';
 import { isUserProActive } from './contexts/WorkspaceAccess';
 import { useI18n, Language } from './utils/i18n';
 import { applyTheme, ThemeMode } from './utils/theme';
@@ -40,6 +51,37 @@ export const App: React.FC = () => {
   const [availableUpdate, setAvailableUpdate] = useState<domain.UpdateInfo | null>(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [showPlanOnboarding, setShowPlanOnboarding] = useState(false);
+  const [keyStatus, setKeyStatus] = useState<'unlocked' | 'needs_unlock' | 'needs_setup'>('unlocked');
+  const [setupRecoveryCode, setSetupRecoveryCode] = useState<string | null>(null);
+  const [pendingApproval, setPendingApproval] = useState<domain.DeviceApprovalInfo | null>(null);
+  const [approvalBusy, setApprovalBusy] = useState(false);
+
+  const syncKeyStatus = async (user?: domain.User | null) => {
+    if (!user || user.is_guest) {
+      setKeyStatus('unlocked');
+      return;
+    }
+    try {
+      if (typeof GetKeyStatus === 'function') {
+        const status = await GetKeyStatus();
+        if (status === 'needs_setup') {
+          setKeyStatus('needs_setup');
+          if (typeof SetupEncryptionKeys === 'function') {
+            const code = await SetupEncryptionKeys();
+            setSetupRecoveryCode(code);
+          }
+          return;
+        }
+        if (status === 'needs_unlock') {
+          setKeyStatus('needs_unlock');
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to check key status:', e);
+    }
+    setKeyStatus('unlocked');
+  };
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -72,6 +114,7 @@ export const App: React.FC = () => {
             applyTheme(user.theme as ThemeMode);
           }
           setShowPlanOnboarding(shouldPromptPlanSelection(user));
+          await syncKeyStatus(user);
           setCurrentView('workspace');
         }
       } catch (e) {
@@ -82,6 +125,34 @@ export const App: React.FC = () => {
     };
     checkSession();
   }, [setLanguage]);
+
+  // Poll for incoming device approval requests when this device is unlocked
+  useEffect(() => {
+    if (
+      currentView !== 'workspace' ||
+      keyStatus !== 'unlocked' ||
+      !currentUser ||
+      currentUser.is_guest ||
+      typeof ListPendingDeviceApprovals !== 'function'
+    ) {
+      return;
+    }
+    const checkApprovals = async () => {
+      try {
+        const list = await ListPendingDeviceApprovals();
+        if (list && list.length > 0) {
+          setPendingApproval(list[0]);
+        } else {
+          setPendingApproval(null);
+        }
+      } catch {
+        // ignore polling errors
+      }
+    };
+    checkApprovals();
+    const timer = setInterval(checkApprovals, 8000);
+    return () => clearInterval(timer);
+  }, [currentView, keyStatus, currentUser]);
 
   // Listen for global auth expired/invalid token events
   useEffect(() => {
@@ -147,6 +218,7 @@ export const App: React.FC = () => {
               applyTheme(user.theme as ThemeMode);
             }
             setShowPlanOnboarding(shouldPromptPlanSelection(user));
+            syncKeyStatus(user);
             setCurrentView('workspace');
           }}
           onNavigateRegister={() => {
@@ -163,6 +235,16 @@ export const App: React.FC = () => {
       {currentView === 'register' && (
         <Register
           onSuccess={() => setCurrentView('login')}
+          onOAuthSuccess={(user) => {
+            setAuthExpiredNotice(null);
+            useUserStore.getState().setUser(user);
+            if (user?.language) {
+              setLanguage(user.language as Language);
+            }
+            setShowPlanOnboarding(shouldPromptPlanSelection(user));
+            syncKeyStatus(user);
+            setCurrentView('workspace');
+          }}
           onNavigateLogin={() => setCurrentView('login')}
         />
       )}
@@ -193,7 +275,7 @@ export const App: React.FC = () => {
       />
 
       <PlanSelectionModal
-        isOpen={showPlanOnboarding && currentView === 'workspace'}
+        isOpen={showPlanOnboarding && currentView === 'workspace' && keyStatus === 'unlocked'}
         includeFree={true}
         isOnboarding={true}
         onSelectFree={() => {
@@ -210,6 +292,83 @@ export const App: React.FC = () => {
           setShowPlanOnboarding(false);
         }}
       />
+
+      {setupRecoveryCode && currentUser && (
+        <RecoveryCodeModal
+          isOpen={true}
+          email={currentUser.email}
+          recoveryCode={setupRecoveryCode}
+          continueLabel="Enter Workspace"
+          onContinue={() => {
+            setSetupRecoveryCode(null);
+            setKeyStatus('unlocked');
+          }}
+        />
+      )}
+
+      {currentView === 'workspace' && keyStatus === 'needs_unlock' && currentUser && (
+        <UnlockDeviceModal
+          isOpen={true}
+          email={currentUser.email}
+          onUnlocked={() => setKeyStatus('unlocked')}
+          onLogout={async () => {
+            await useUserStore.getState().logout();
+            setKeyStatus('unlocked');
+            setCurrentView('login');
+          }}
+        />
+      )}
+
+      {pendingApproval && currentView === 'workspace' && keyStatus === 'unlocked' && (
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full bg-surface-container-low border border-primary/40 rounded-xl p-4 shadow-2xl flex flex-col gap-3">
+          <div className="flex items-start gap-2.5">
+            <span className="material-symbols-outlined text-primary text-[22px]">devices</span>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-semibold text-on-surface">New Device Login Request</h4>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                <span className="font-medium text-on-surface">{pendingApproval.device_name}</span> wants to unlock your encryption key.
+              </p>
+              <div className="mt-2 inline-block px-2.5 py-1 bg-surface border border-outline-variant rounded font-mono text-sm font-bold text-primary tracking-widest">
+                {pendingApproval.verification_code}
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={approvalBusy}
+              onClick={async () => {
+                setApprovalBusy(true);
+                try {
+                  await RejectDeviceApproval(pendingApproval.id);
+                  setPendingApproval(null);
+                } finally {
+                  setApprovalBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded bg-surface border border-outline-variant text-xs text-on-surface hover:bg-surface-container-high cursor-pointer"
+            >
+              Reject
+            </button>
+            <button
+              type="button"
+              disabled={approvalBusy}
+              onClick={async () => {
+                setApprovalBusy(true);
+                try {
+                  await ApproveDeviceRequest(pendingApproval.id, pendingApproval.temp_public_key);
+                  setPendingApproval(null);
+                } finally {
+                  setApprovalBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded bg-primary text-on-primary text-xs font-semibold hover:bg-primary-fixed cursor-pointer"
+            >
+              {approvalBusy ? 'Approving...' : 'Approve'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

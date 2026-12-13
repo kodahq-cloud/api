@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { Login as apiLogin, LoginGuest as apiLoginGuest } from '../../bindings/github.com/kodahq-cloud/api/app';
+import {
+  Login as apiLogin,
+  LoginGuest as apiLoginGuest,
+  OAuthLogin as apiOAuthLogin,
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
@@ -24,6 +28,7 @@ export const Login: React.FC<LoginProps> = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
   const [guestLoading, setGuestLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError || null);
   const [showOTPModal, setShowOTPModal] = useState(false);
@@ -86,6 +91,21 @@ export const Login: React.FC<LoginProps> = ({
       setError(getErrorMessage(err, 'Failed to log in as guest.'));
     } finally {
       setGuestLoading(false);
+    }
+  };
+
+  const handleOAuthLogin = async (provider: 'google' | 'github') => {
+    setOauthLoading(provider);
+    setError(null);
+    try {
+      const resp = await apiOAuthLogin(provider);
+      if (resp?.user) {
+        onSuccess(resp.user);
+      }
+    } catch (err: any) {
+      setError(getErrorMessage(err, `Failed to sign in with ${provider}.`));
+    } finally {
+      setOauthLoading(null);
     }
   };
 
@@ -213,6 +233,34 @@ export const Login: React.FC<LoginProps> = ({
               {t('auth.or', 'or')}
             </span>
             <div className="border-t border-outline-variant/60 w-full"></div>
+          </div>
+
+          {/* OAuth Login Buttons */}
+          <div className="grid grid-cols-2 gap-2.5 mb-3">
+            <button
+              type="button"
+              disabled={loading || guestLoading || oauthLoading !== null}
+              onClick={() => handleOAuthLogin('google')}
+              className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {oauthLoading === 'google' ? (
+                <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+              ) : (
+                <span className="font-semibold">Google</span>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={loading || guestLoading || oauthLoading !== null}
+              onClick={() => handleOAuthLogin('github')}
+              className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {oauthLoading === 'github' ? (
+                <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+              ) : (
+                <span className="font-semibold">GitHub</span>
+              )}
+            </button>
           </div>
 
           {/* Continue as Guest Button */}

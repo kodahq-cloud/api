@@ -88,6 +88,19 @@ type AuthClient interface {
 	ListMyFeedbacks(ctx context.Context, accessToken, status string, page, limit int) (*domain.FeedbackListResponse, error)
 	GetFeedbackDetail(ctx context.Context, accessToken, feedbackID string) (*domain.Feedback, error)
 	ReplyFeedback(ctx context.Context, accessToken, feedbackID, message string) (*domain.Feedback, error)
+	SetupEncryptionKeys(ctx context.Context, accessToken, publicKey, encryptedPrivateKey string) (*domain.User, error)
+	VerifyPassword(ctx context.Context, accessToken, password string) (bool, error)
+	SetPassword(ctx context.Context, accessToken, newPassword string) error
+	GetOAuthConfig(ctx context.Context, provider string) (*domain.OAuthProviderConfig, error)
+	OAuthLogin(ctx context.Context, provider, code, codeVerifier, redirectURI, deviceName string) (*domain.AuthResponse, error)
+	ListLinkedIdentities(ctx context.Context, accessToken string) (*domain.LinkedIdentitiesResult, error)
+	LinkOAuthIdentity(ctx context.Context, accessToken, provider, code, codeVerifier, redirectURI string) (*domain.OAuthIdentity, error)
+	UnlinkOAuthIdentity(ctx context.Context, accessToken, provider string) error
+	CreateDeviceApproval(ctx context.Context, accessToken, tempPublicKey, deviceName string) (*domain.DeviceApprovalInfo, error)
+	ListPendingDeviceApprovals(ctx context.Context, accessToken string) ([]*domain.DeviceApprovalInfo, error)
+	ApproveDevice(ctx context.Context, accessToken, requestID, encryptedPayload string) error
+	RejectDeviceApproval(ctx context.Context, accessToken, requestID string) error
+	GetDeviceApprovalStatus(ctx context.Context, accessToken, requestID string) (*domain.DeviceApprovalInfo, error)
 	Ping(ctx context.Context) bool
 }
 
@@ -187,6 +200,23 @@ type Auth interface {
 	ListMyFeedbacks(ctx context.Context, status string, page, limit int) (*domain.FeedbackListResponse, error)
 	GetFeedbackDetail(ctx context.Context, feedbackID string) (*domain.Feedback, error)
 	ReplyFeedback(ctx context.Context, feedbackID, message string) (*domain.Feedback, error)
+	GetKeyStatus() string
+	UnlockWithRecoveryCode(ctx context.Context, recoveryCode string) error
+	SetupEncryptionKeys(ctx context.Context) (string, error)
+	ViewRecoveryCode(ctx context.Context, password string) (string, error)
+	ViewRecoveryCodeViaOAuth(ctx context.Context, provider string) (string, error)
+	RotateRecoveryCode(ctx context.Context) (string, error)
+	ResetEncryptionKeys(ctx context.Context) (string, error)
+	SetPassword(ctx context.Context, newPassword string) error
+	OAuthLogin(ctx context.Context, provider string) (*domain.AuthResponse, error)
+	ListLinkedIdentities(ctx context.Context) (*domain.LinkedIdentitiesResult, error)
+	LinkOAuthIdentity(ctx context.Context, provider string) (*domain.OAuthIdentity, error)
+	UnlinkOAuthIdentity(ctx context.Context, provider string) error
+	StartDeviceApproval(ctx context.Context) (*domain.DeviceApprovalInfo, error)
+	PollDeviceApproval(ctx context.Context, requestID string) (*domain.DeviceApprovalInfo, error)
+	ListPendingDeviceApprovals(ctx context.Context) ([]*domain.DeviceApprovalInfo, error)
+	ApproveDeviceRequest(ctx context.Context, requestID, tempPublicKey string) error
+	RejectDeviceApproval(ctx context.Context, requestID string) error
 }
 
 

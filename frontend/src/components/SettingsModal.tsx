@@ -17,6 +17,7 @@ import logoImg from '../assets/images/logo.png';
 import { APP_VERSION } from '../constants/headers';
 import { useUserStore } from '../stores/userStore';
 import { CertificatesSettingsTab } from './CertificatesSettingsTab';
+import { AccountSecurityPanel } from './AccountSecurityPanel';
 
 export type SettingsTabType = 'appearance' | 'certificates' | 'sessions' | 'users' | 'about';
 
@@ -1342,6 +1343,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   </form>
                 </div>
+
+                <AccountSecurityPanel user={propUser} onUserUpdated={onUserUpdated} />
               </div>
             )}
 

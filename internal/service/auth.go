@@ -50,6 +50,9 @@ type auth struct {
 	dekCache        map[string]string
 	dekMu           sync.RWMutex
 	activity        activityState
+	oauthRunner     func(authURL, clientID, scope string) (code, verifier, redirectURI string, err error)
+	pendingPrivKey  string
+	approvalMu      sync.Mutex
 }
 
 // NewAuth creates a new Auth instance wrapping HTTP AuthClient, KeyManager, WorkspaceRepository, ProjectRepository, UserRepository, SyncPendingRepository, SyncLatestRepository, and SessionStore
@@ -284,41 +287,18 @@ func (s *auth) Login(ctx context.Context, req domain.LoginRequest) (*domain.Auth
 		return nil, err
 	}
 
-	// Always attempt to decrypt and verify the server's EncryptedPrivateKey using login password
-	if resp.User.EncryptedPrivateKey != "" {
-		decryptedPrivKey, errDec := s.keyManager.DecryptPrivateKey(resp.User.EncryptedPrivateKey, req.Password)
-		if errDec == nil && decryptedPrivKey != "" {
-			serverPubKey := resp.User.PublicKey
-			if serverPubKey == "" {
-				serverPubKey, _ = s.keyManager.ExtractPublicKeyFromPrivateKey(decryptedPrivKey)
-			}
-
-			// Check if local Keychain key is missing or mismatched with decrypted server private key
-			isMatch := localPrivKey != "" &&
-				strings.TrimSpace(localPrivKey) == strings.TrimSpace(decryptedPrivKey)
-
-			if !isMatch {
-				pubToSave := serverPubKey
-				if pubToSave == "" {
-					pubToSave, _ = s.keyManager.ExtractPublicKeyFromPrivateKey(decryptedPrivKey)
-				}
-				if saveErr := s.keyManager.SaveKeyPair(req.Email, pubToSave, decryptedPrivKey); saveErr != nil {
-					log.Warn().Err(saveErr).Str("email", req.Email).Msg("Failed to update synced RSA KeyPair into OS Keychain")
-				} else {
-					log.Info().Str("email", req.Email).Msg("RSA KeyPair successfully decrypted with login password and synced into local OS Keychain")
-					localPubKey = pubToSave
-					localPrivKey = decryptedPrivKey
-				}
-			}
-
-			if serverPubKey != "" {
-				resp.User.PublicKey = serverPubKey
-			}
+	// Check local OS Keychain vs server PublicKey (Recovery Code E2EE)
+	if resp.User.PublicKey == "" {
+		resp.KeyStatus = "needs_setup"
+	} else if localPrivKey != "" {
+		extractedPub, errPub := s.keyManager.ExtractPublicKeyFromPrivateKey(localPrivKey)
+		if errPub == nil && strings.TrimSpace(extractedPub) == strings.TrimSpace(resp.User.PublicKey) {
+			resp.KeyStatus = "unlocked"
 		} else {
-			log.Warn().Err(errDec).Str("email", req.Email).Msg("Failed to auto-decrypt server private key with password")
+			resp.KeyStatus = "needs_unlock"
 		}
-	} else if localPrivKey != "" && resp.User.PublicKey == "" {
-		_ = s.keyManager.SaveKeyPair(req.Email, localPubKey, localPrivKey)
+	} else {
+		resp.KeyStatus = "needs_unlock"
 	}
 
 	s.mu.Lock()
@@ -374,9 +354,14 @@ func (s *auth) Register(ctx context.Context, req domain.RegisterRequest) (*domai
 		return nil, errors.New("failed to generate RSA encryption key pair")
 	}
 
-	encryptedPrivKey, err := s.keyManager.EncryptPrivateKey(privPEM, req.Password)
+	recoveryCode, err := s.keyManager.GenerateRecoveryCode()
 	if err != nil {
-		return nil, errors.New("failed to encrypt private key with user password")
+		return nil, errors.New("failed to generate recovery code")
+	}
+
+	encryptedPrivKey, err := s.keyManager.EncryptPrivateKeyWithRecoveryCode(privPEM, recoveryCode)
+	if err != nil {
+		return nil, errors.New("failed to encrypt private key with recovery code")
 	}
 
 	req.PublicKey = pubPEM
@@ -390,9 +375,13 @@ func (s *auth) Register(ctx context.Context, req domain.RegisterRequest) (*domai
 	if err := s.keyManager.SaveKeyPair(req.Email, pubPEM, privPEM); err != nil {
 		log.Warn().Err(err).Msg("Failed to save generated keys to OS Keychain")
 	}
+	if err := s.keyManager.SaveRecoveryCode(req.Email, recoveryCode); err != nil {
+		log.Warn().Err(err).Msg("Failed to save recovery code to OS Keychain")
+	}
 
 	resp.User.PublicKey = pubPEM
-	resp.User.EncryptedPrivateKey = privPEM // Return raw private key to frontend for backup/download
+	resp.KeyStatus = "unlocked"
+	resp.RecoveryCode = recoveryCode
 	return resp, nil
 }
 
@@ -425,39 +414,12 @@ func (s *auth) ResetPassword(ctx context.Context, email, otp, newPassword, priva
 	email = strings.TrimSpace(email)
 	otp = strings.TrimSpace(otp)
 	newPassword = strings.TrimSpace(newPassword)
-	privateKeyPEM = strings.TrimSpace(privateKeyPEM)
 
 	if email == "" || otp == "" || newPassword == "" {
 		return errors.New("email, otp, and new password are required")
 	}
 
-	targetPrivKey := privateKeyPEM
-	targetPubKey := ""
-
-	if targetPrivKey == "" {
-		pub, priv, err := s.keyManager.GetKeyPair(email)
-		if err == nil && priv != "" {
-			targetPrivKey = priv
-			targetPubKey = pub
-		}
-	}
-
-	var encryptedPrivateKey string
-	if targetPrivKey != "" {
-		var err error
-		encryptedPrivateKey, err = s.keyManager.EncryptPrivateKey(targetPrivKey, newPassword)
-		if err != nil {
-			log.Warn().Err(err).Msg("Failed to re-encrypt private key with new password")
-		}
-
-		if targetPubKey == "" {
-			targetPubKey, _ = s.keyManager.ExtractPublicKeyFromPrivateKey(targetPrivKey)
-		}
-
-		_ = s.keyManager.SaveKeyPair(email, targetPubKey, targetPrivKey)
-	}
-
-	return s.client.PostResetPassword(ctx, email, otp, newPassword, encryptedPrivateKey, targetPubKey)
+	return s.client.PostResetPassword(ctx, email, otp, newPassword, "", "")
 }
 
 func (s *auth) GetLocalKeyPair(ctx context.Context, email string) (string, string, error) {

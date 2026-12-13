@@ -16,6 +16,17 @@ export class AuthResponse {
     "user": User;
     "tokens": AuthTokens;
 
+    /**
+     * "unlocked", "needs_unlock", "needs_setup"
+     */
+    "key_status"?: string;
+
+    /**
+     * Populated once on register / initial key setup
+     */
+    "recovery_code"?: string;
+    "is_new_user"?: boolean;
+
     /** Creates a new AuthResponse instance. */
     constructor($$source: Partial<AuthResponse> = {}) {
         if (!("user" in $$source)) {
@@ -239,6 +250,55 @@ export class CreateWorkspaceWithBillingResult {
             $$parsedSource["payment"] = $$createField2_0($$parsedSource["payment"]);
         }
         return new CreateWorkspaceWithBillingResult($$parsedSource as Partial<CreateWorkspaceWithBillingResult>);
+    }
+}
+
+/**
+ * DeviceApprovalInfo describes a device-to-device key transfer request.
+ */
+export class DeviceApprovalInfo {
+    "id": string;
+    "device_name": string;
+    "temp_public_key": string;
+    "verification_code": string;
+    "status": string;
+    "encrypted_payload"?: string;
+    "created_at": string;
+    "expires_at": string;
+
+    /** Creates a new DeviceApprovalInfo instance. */
+    constructor($$source: Partial<DeviceApprovalInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("device_name" in $$source)) {
+            this["device_name"] = "";
+        }
+        if (!("temp_public_key" in $$source)) {
+            this["temp_public_key"] = "";
+        }
+        if (!("verification_code" in $$source)) {
+            this["verification_code"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+        if (!("expires_at" in $$source)) {
+            this["expires_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DeviceApprovalInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DeviceApprovalInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DeviceApprovalInfo($$parsedSource as Partial<DeviceApprovalInfo>);
     }
 }
 
@@ -1078,6 +1138,38 @@ export class InvoiceListResponse {
 }
 
 /**
+ * LinkedIdentitiesResult holds linked OAuth providers and whether password is set.
+ */
+export class LinkedIdentitiesResult {
+    "identities": OAuthIdentity[];
+    "has_password": boolean;
+
+    /** Creates a new LinkedIdentitiesResult instance. */
+    constructor($$source: Partial<LinkedIdentitiesResult> = {}) {
+        if (!("identities" in $$source)) {
+            this["identities"] = [];
+        }
+        if (!("has_password" in $$source)) {
+            this["has_password"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LinkedIdentitiesResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LinkedIdentitiesResult {
+        const $$createField0_0 = $$createType41;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("identities" in $$parsedSource) {
+            $$parsedSource["identities"] = $$createField0_0($$parsedSource["identities"]);
+        }
+        return new LinkedIdentitiesResult($$parsedSource as Partial<LinkedIdentitiesResult>);
+    }
+}
+
+/**
  * MemberProjectAccess represents project access configuration for a team member
  */
 export class MemberProjectAccess {
@@ -1193,6 +1285,42 @@ export class OAuthFlowResponse {
 }
 
 /**
+ * OAuthIdentity represents a linked external OAuth identity.
+ */
+export class OAuthIdentity {
+    "provider": string;
+    "provider_email": string;
+    "provider_username": string;
+    "created_at": string;
+
+    /** Creates a new OAuthIdentity instance. */
+    constructor($$source: Partial<OAuthIdentity> = {}) {
+        if (!("provider" in $$source)) {
+            this["provider"] = "";
+        }
+        if (!("provider_email" in $$source)) {
+            this["provider_email"] = "";
+        }
+        if (!("provider_username" in $$source)) {
+            this["provider_username"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OAuthIdentity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OAuthIdentity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OAuthIdentity($$parsedSource as Partial<OAuthIdentity>);
+    }
+}
+
+/**
  * PaymentFeeItem represents a payment method channel returned by Duitku
  */
 export class PaymentFeeItem {
@@ -1255,7 +1383,7 @@ export class PaymentMethodResponse {
      * Creates a new PaymentMethodResponse instance from a string or object.
      */
     static createFrom($$source: any = {}): PaymentMethodResponse {
-        const $$createField2_0 = $$createType42;
+        const $$createField2_0 = $$createType44;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("payment_fee" in $$parsedSource) {
             $$parsedSource["payment_fee"] = $$createField2_0($$parsedSource["payment_fee"]);
@@ -1419,7 +1547,7 @@ export class PlanPricing {
      * Creates a new PlanPricing instance from a string or object.
      */
     static createFrom($$source: any = {}): PlanPricing {
-        const $$createField11_0 = $$createType43;
+        const $$createField11_0 = $$createType45;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("features" in $$parsedSource) {
             $$parsedSource["features"] = $$createField11_0($$parsedSource["features"]);
@@ -1572,7 +1700,7 @@ export class ProjectActivityPage {
      * Creates a new ProjectActivityPage instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectActivityPage {
-        const $$createField0_0 = $$createType46;
+        const $$createField0_0 = $$createType48;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -1692,7 +1820,7 @@ export class ProjectMembersResult {
      * Creates a new ProjectMembersResult instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectMembersResult {
-        const $$createField3_0 = $$createType49;
+        const $$createField3_0 = $$createType51;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("members" in $$parsedSource) {
             $$parsedSource["members"] = $$createField3_0($$parsedSource["members"]);
@@ -1925,7 +2053,7 @@ export class TeamMember {
      * Creates a new TeamMember instance from a string or object.
      */
     static createFrom($$source: any = {}): TeamMember {
-        const $$createField6_0 = $$createType43;
+        const $$createField6_0 = $$createType45;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("projects" in $$parsedSource) {
             $$parsedSource["projects"] = $$createField6_0($$parsedSource["projects"]);
@@ -2078,6 +2206,7 @@ export class User {
     "current_period_start"?: string | null;
     "subscription_end_at"?: string | null;
     "created_at"?: string;
+    "has_password"?: boolean;
 
     /** Creates a new User instance. */
     constructor($$source: Partial<User> = {}) {
@@ -2182,7 +2311,7 @@ export class UserProjectAccessResult {
      * Creates a new UserProjectAccessResult instance from a string or object.
      */
     static createFrom($$source: any = {}): UserProjectAccessResult {
-        const $$createField3_0 = $$createType52;
+        const $$createField3_0 = $$createType54;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("projects" in $$parsedSource) {
             $$parsedSource["projects"] = $$createField3_0($$parsedSource["projects"]);
@@ -2426,7 +2555,7 @@ export class WorkspaceTeamsResponse {
      * Creates a new WorkspaceTeamsResponse instance from a string or object.
      */
     static createFrom($$source: any = {}): WorkspaceTeamsResponse {
-        const $$createField8_0 = $$createType55;
+        const $$createField8_0 = $$createType57;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("members" in $$parsedSource) {
             $$parsedSource["members"] = $$createField8_0($$parsedSource["members"]);
@@ -2467,7 +2596,7 @@ export class WsConnectRequest {
      */
     static createFrom($$source: any = {}): WsConnectRequest {
         const $$createField3_0 = $$createType22;
-        const $$createField4_0 = $$createType43;
+        const $$createField4_0 = $$createType45;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("headers" in $$parsedSource) {
             $$parsedSource["headers"] = $$createField3_0($$parsedSource["headers"]);
@@ -2520,19 +2649,21 @@ const $$createType36 = $Create.Nullable($$createType35);
 const $$createType37 = HttpAuthConfig.createFrom;
 const $$createType38 = $Create.Nullable($$createType37);
 const $$createType39 = $Create.Array($$createType11);
-const $$createType40 = PaymentFeeItem.createFrom;
-const $$createType41 = $Create.Nullable($$createType40);
-const $$createType42 = $Create.Array($$createType41);
-const $$createType43 = $Create.Array($Create.Any);
-const $$createType44 = ProjectActivity.createFrom;
-const $$createType45 = $Create.Nullable($$createType44);
-const $$createType46 = $Create.Array($$createType45);
-const $$createType47 = ProjectMemberDetail.createFrom;
-const $$createType48 = $Create.Nullable($$createType47);
-const $$createType49 = $Create.Array($$createType48);
-const $$createType50 = MemberProjectAccess.createFrom;
-const $$createType51 = $Create.Nullable($$createType50);
-const $$createType52 = $Create.Array($$createType51);
-const $$createType53 = TeamMember.createFrom;
-const $$createType54 = $Create.Nullable($$createType53);
-const $$createType55 = $Create.Array($$createType54);
+const $$createType40 = OAuthIdentity.createFrom;
+const $$createType41 = $Create.Array($$createType40);
+const $$createType42 = PaymentFeeItem.createFrom;
+const $$createType43 = $Create.Nullable($$createType42);
+const $$createType44 = $Create.Array($$createType43);
+const $$createType45 = $Create.Array($Create.Any);
+const $$createType46 = ProjectActivity.createFrom;
+const $$createType47 = $Create.Nullable($$createType46);
+const $$createType48 = $Create.Array($$createType47);
+const $$createType49 = ProjectMemberDetail.createFrom;
+const $$createType50 = $Create.Nullable($$createType49);
+const $$createType51 = $Create.Array($$createType50);
+const $$createType52 = MemberProjectAccess.createFrom;
+const $$createType53 = $Create.Nullable($$createType52);
+const $$createType54 = $Create.Array($$createType53);
+const $$createType55 = TeamMember.createFrom;
+const $$createType56 = $Create.Nullable($$createType55);
+const $$createType57 = $Create.Array($$createType56);

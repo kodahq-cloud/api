@@ -13,12 +13,14 @@ import (
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/infrastructure/security"
+	"github.com/kodahq-cloud/api/internal/ports"
 	"github.com/kodahq-cloud/api/internal/service"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 )
 
 
 type mockAuthClient struct {
+	ports.AuthClient
 	loginFunc          func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error)
 	registerFunc       func(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error)
 	logoutFunc          func(ctx context.Context, accessToken string) error
@@ -612,7 +614,9 @@ var testMockRSAPubKey, testMockRSAPrivKey = func() (string, string) {
 	return pub, priv
 }()
 
-type mockKeyManager struct{}
+type mockKeyManager struct {
+	security.KeyManager
+}
 
 func (m *mockKeyManager) GenerateRSAKeyPair() (string, string, error) {
 	return "mock-pub-key", "mock-priv-key", nil
@@ -637,6 +641,18 @@ func (m *mockKeyManager) EncryptPrivateKey(privKey, pass string) (string, error)
 func (m *mockKeyManager) DecryptPrivateKey(encPrivKey, pass string) (string, error) {
 	return "decrypted-key", nil
 }
+func (m *mockKeyManager) GenerateRecoveryCode() (string, error) {
+	return "KODA-0000-0000-0000-0000-0000-0000-0000", nil
+}
+func (m *mockKeyManager) EncryptPrivateKeyWithRecoveryCode(privKey, code string) (string, error) {
+	return "v3:encrypted-" + privKey, nil
+}
+func (m *mockKeyManager) DecryptPrivateKeyWithRecoveryCode(encPrivKey, code string) (string, error) {
+	return "decrypted-key", nil
+}
+func (m *mockKeyManager) SaveRecoveryCode(email, code string) error   { return nil }
+func (m *mockKeyManager) GetRecoveryCode(email string) (string, error) { return "KODA-0000-0000-0000-0000-0000-0000-0000", nil }
+func (m *mockKeyManager) DeleteRecoveryCode(email string) error       { return nil }
 
 type mockSessionStore struct {
 	user         *domain.User
@@ -669,8 +685,8 @@ func (m *mockSessionStore) ClearSession() error {
 func TestAuth_Login_Success(t *testing.T) {
 	mockClient := &mockAuthClient{
 		loginFunc: func(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
-			if req.PublicKey != "mock-pub-key" {
-				t.Errorf("expected public key 'mock-pub-key', got '%s'", req.PublicKey)
+			if req.PublicKey != testMockRSAPubKey {
+				t.Errorf("expected public key %q, got %q", testMockRSAPubKey, req.PublicKey)
 			}
 			return &domain.AuthResponse{
 				User: domain.User{
@@ -802,12 +818,9 @@ func TestAuth_Login_KeychainSyncMismatchedKey(t *testing.T) {
 		t.Errorf("expected user ID 'usr-sync-1', got '%s'", resp.User.ID)
 	}
 
-	// Verify that the mismatched Keychain key was overwritten with the decrypted server key
-	if km.savedPrivKey != "decrypted-key" {
-		t.Errorf("expected savedPrivKey to be 'decrypted-key', got '%s'", km.savedPrivKey)
-	}
-	if km.savedEmail != "sync@example.com" {
-		t.Errorf("expected savedEmail to be 'sync@example.com', got '%s'", km.savedEmail)
+	// With Recovery Code E2EE, mismatched local keychain requires explicit unlock via recovery code or device approval
+	if resp.KeyStatus != "needs_unlock" {
+		t.Errorf("expected KeyStatus 'needs_unlock', got '%s'", resp.KeyStatus)
 	}
 }
 
@@ -815,7 +828,7 @@ func TestAuth_Register_Success(t *testing.T) {
 	mockClient := &mockAuthClient{
 		registerFunc: func(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error) {
 			if req.PublicKey != "mock-pub-key" {
-				t.Errorf("expected public key 'mock-pub-key', got '%s'", req.PublicKey)
+				t.Errorf("expected public key 'mock-pub-key', got %q", req.PublicKey)
 			}
 			return &domain.AuthResponse{
 				User: domain.User{
@@ -1674,11 +1687,11 @@ func TestAuth_ResetPassword_WithExplicitPrivateKey(t *testing.T) {
 		t.Fatalf("expected ResetPassword to succeed: %v", err)
 	}
 
-	if client.savedEncryptedKey != "encrypted------BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----" {
-		t.Errorf("unexpected encrypted key: %s", client.savedEncryptedKey)
+	if client.savedEncryptedKey != "" {
+		t.Errorf("expected encrypted key not to be overwritten on password reset, got: %s", client.savedEncryptedKey)
 	}
-	if client.savedPubKey != "mock-pub-key" {
-		t.Errorf("unexpected pub key: %s", client.savedPubKey)
+	if client.savedPubKey != "" {
+		t.Errorf("expected pub key not to be overwritten on password reset, got: %s", client.savedPubKey)
 	}
 	resetCalled = true
 	if !resetCalled {

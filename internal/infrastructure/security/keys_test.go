@@ -288,3 +288,75 @@ func TestKeyManager_V2FormatAndLegacyDecryptAndNoDiskLeak(t *testing.T) {
 		t.Fatalf("expected no plaintext private key file on disk when keyring succeeds, stat err=%v", err)
 	}
 }
+
+func TestRecoveryCode_GenerateNormalizeEncryptDecrypt(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	km := security.NewKeyManager()
+	_, privKey, err := km.GenerateRSAKeyPair()
+	if err != nil {
+		t.Fatalf("GenerateRSAKeyPair failed: %v", err)
+	}
+
+	code, err := km.GenerateRecoveryCode()
+	if err != nil {
+		t.Fatalf("GenerateRecoveryCode failed: %v", err)
+	}
+	if !strings.HasPrefix(code, "KODA-") {
+		t.Fatalf("expected KODA- prefix, got %s", code)
+	}
+
+	// Normalization should handle lowercase and missing hyphens
+	noHyphens := strings.ToLower(strings.ReplaceAll(code, "-", ""))
+	norm1, err := security.NormalizeRecoveryCode(code)
+	if err != nil {
+		t.Fatalf("NormalizeRecoveryCode failed: %v", err)
+	}
+	norm2, err := security.NormalizeRecoveryCode(noHyphens)
+	if err != nil {
+		t.Fatalf("NormalizeRecoveryCode(lowercase) failed: %v", err)
+	}
+	if norm1 != norm2 {
+		t.Fatalf("expected identical normalized codes, got %s vs %s", norm1, norm2)
+	}
+
+	// Typo should fail checksum
+	tampered := code[:len(code)-1] + "Z"
+	if tampered == code {
+		tampered = code[:len(code)-1] + "A"
+	}
+	if _, err := security.NormalizeRecoveryCode(tampered); err == nil {
+		t.Fatalf("expected checksum mismatch for tampered recovery code")
+	}
+
+	enc, err := km.EncryptPrivateKeyWithRecoveryCode(privKey, code)
+	if err != nil {
+		t.Fatalf("EncryptPrivateKeyWithRecoveryCode failed: %v", err)
+	}
+	if !strings.HasPrefix(enc, "v3:") {
+		t.Fatalf("expected v3: prefix, got %s", enc)
+	}
+
+	dec, err := km.DecryptPrivateKeyWithRecoveryCode(enc, noHyphens)
+	if err != nil || dec != privKey {
+		t.Fatalf("DecryptPrivateKeyWithRecoveryCode failed: err=%v", err)
+	}
+}
+
+func TestHybridPayload_EncryptDecrypt(t *testing.T) {
+	pub, priv, err := security.GenerateRSAKeyPair()
+	if err != nil {
+		t.Fatalf("GenerateRSAKeyPair failed: %v", err)
+	}
+	secret := []byte(`{"private_key":"-----BEGIN RSA PRIVATE KEY-----\nLONG...\n-----END RSA PRIVATE KEY-----","recovery_code":"KODA-1234"}`)
+	enc, err := security.EncryptHybridPayload(secret, pub)
+	if err != nil {
+		t.Fatalf("EncryptHybridPayload failed: %v", err)
+	}
+	dec, err := security.DecryptHybridPayload(enc, priv)
+	if err != nil {
+		t.Fatalf("DecryptHybridPayload failed: %v", err)
+	}
+	if string(dec) != string(secret) {
+		t.Fatalf("payload mismatch: got %q", string(dec))
+	}
+}

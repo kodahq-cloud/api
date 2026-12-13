@@ -339,3 +339,128 @@ fetch('/callback/fragment', {
 		RedirectURI:  redirectURI,
 	}, nil
 }
+
+// AuthCodeResult holds the authorization code, PKCE verifier, and redirect URI captured from the OAuth callback.
+type AuthCodeResult struct {
+	Code         string
+	CodeVerifier string
+	RedirectURI  string
+}
+
+// RunAuthCodeFlow opens the system browser for OAuth PKCE authorization and returns the authorization code without exchanging it.
+func (m *Manager) RunAuthCodeFlow(authURL, clientID, scope string) (*AuthCodeResult, error) {
+	if strings.TrimSpace(authURL) == "" || strings.TrimSpace(clientID) == "" {
+		return nil, errors.New("auth_url and client_id are required")
+	}
+
+	m.Cancel()
+
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, fmt.Errorf("failed to bind local OAuth callback listener: %w", err)
+	}
+	redirectURI := fmt.Sprintf("http://%s/callback", lis.Addr().String())
+
+	state, err := generateRandomToken(16)
+	if err != nil {
+		_ = lis.Close()
+		return nil, err
+	}
+	verifier, err := generateRandomToken(32)
+	if err != nil {
+		_ = lis.Close()
+		return nil, err
+	}
+	challenge := pkceS256(verifier)
+
+	parsedAuth, err := url.Parse(strings.TrimSpace(authURL))
+	if err != nil {
+		_ = lis.Close()
+		return nil, fmt.Errorf("invalid auth_url: %w", err)
+	}
+	q := parsedAuth.Query()
+	q.Set("response_type", "code")
+	q.Set("client_id", clientID)
+	q.Set("redirect_uri", redirectURI)
+	q.Set("state", state)
+	q.Set("code_challenge", challenge)
+	q.Set("code_challenge_method", "S256")
+	if strings.TrimSpace(scope) != "" {
+		q.Set("scope", scope)
+	}
+	parsedAuth.RawQuery = q.Encode()
+
+	type cbRes struct {
+		code string
+		err  error
+	}
+	resCh := make(chan cbRes, 1)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
+		rq := r.URL.Query()
+		if errMsg := rq.Get("error"); errMsg != "" {
+			desc := rq.Get("error_description")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			fmt.Fprintf(w, "<html><body><h3>Authorization failed: %s</h3><p>%s</p></body></html>", html.EscapeString(errMsg), html.EscapeString(desc))
+			select {
+			case resCh <- cbRes{err: fmt.Errorf("oauth error: %s %s", errMsg, desc)}:
+			default:
+			}
+			return
+		}
+		code := rq.Get("code")
+		if code == "" || rq.Get("state") != state {
+			http.Error(w, "Invalid OAuth callback", http.StatusBadRequest)
+			select {
+			case resCh <- cbRes{err: errors.New("invalid OAuth callback or state mismatch")}:
+			default:
+			}
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, "<html><body><h3>Login successful!</h3><p>You can close this tab and return to Koda API.</p></body></html>")
+		select {
+		case resCh <- cbRes{code: code}:
+		default:
+		}
+	})
+
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(lis) }()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	m.mu.Lock()
+	m.cancel = cancel
+	m.mu.Unlock()
+
+	defer func() {
+		cancel()
+		shutCtx, shutCancel := context.WithTimeout(context.Background(), time.Second)
+		defer shutCancel()
+		_ = srv.Shutdown(shutCtx)
+		m.mu.Lock()
+		m.cancel = nil
+		m.mu.Unlock()
+	}()
+
+	if m.openURL != nil {
+		if err := m.openURL(parsedAuth.String()); err != nil {
+			return nil, fmt.Errorf("failed to open browser: %w", err)
+		}
+	}
+
+	select {
+	case res := <-resCh:
+		if res.err != nil {
+			return nil, res.err
+		}
+		return &AuthCodeResult{
+			Code:         res.code,
+			CodeVerifier: verifier,
+			RedirectURI:  redirectURI,
+		}, nil
+	case <-ctx.Done():
+		return nil, errors.New("OAuth login timed out or was cancelled")
+	}
+}

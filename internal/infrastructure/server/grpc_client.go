@@ -153,6 +153,7 @@ func pbUserToDomain(u *pb.User) domain.User {
 		Plan:                plan,
 		CurrentPeriodStart:  curStart,
 		SubscriptionEndAt:   subEnd,
+		HasPassword:         u.GetHasPassword(),
 		CreatedAt:           u.GetCreatedAt(),
 	}
 }
