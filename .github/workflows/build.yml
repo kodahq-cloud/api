@@ -394,7 +394,7 @@ jobs:
           print(json.dumps(payload))
           PY
 
-          curl -fsS -X POST "${API_BASE_URL%/}/releases/publish" \
+          curl -fsS -X POST "${API_BASE_URL%/}/v1/platform/releases/publish" \
             -H "Content-Type: application/json" \
             -H "X-Release-Secret: ${RELEASE_PUBLISH_SECRET}" \
             --data-binary @release_payload.json
