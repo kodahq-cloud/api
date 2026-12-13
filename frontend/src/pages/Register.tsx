@@ -5,6 +5,7 @@ import {
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
 import { RecoveryCodeModal } from '../components/RecoveryCodeModal';
+import { GoogleLogo, GitHubLogo } from '../components/icons/OAuthIcons';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
 
@@ -200,7 +201,10 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             {oauthLoading === 'google' ? (
               <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
             ) : (
-              <span className="font-semibold">Google</span>
+              <>
+                <GoogleLogo className="w-4 h-4" />
+                <span className="font-semibold">Google</span>
+              </>
             )}
           </button>
           <button
@@ -212,7 +216,10 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             {oauthLoading === 'github' ? (
               <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
             ) : (
-              <span className="font-semibold">GitHub</span>
+              <>
+                <GitHubLogo className="w-4 h-4" />
+                <span className="font-semibold">GitHub</span>
+              </>
             )}
           </button>
         </div>

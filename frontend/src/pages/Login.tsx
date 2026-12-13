@@ -5,6 +5,7 @@ import {
   OAuthLogin as apiOAuthLogin,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
+import { GoogleLogo, GitHubLogo } from '../components/icons/OAuthIcons';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
 import { useI18n } from '../utils/i18n';
@@ -246,7 +247,10 @@ export const Login: React.FC<LoginProps> = ({
               {oauthLoading === 'google' ? (
                 <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
               ) : (
-                <span className="font-semibold">Google</span>
+                <>
+                  <GoogleLogo className="w-4 h-4" />
+                  <span className="font-semibold">Google</span>
+                </>
               )}
             </button>
             <button
@@ -258,7 +262,10 @@ export const Login: React.FC<LoginProps> = ({
               {oauthLoading === 'github' ? (
                 <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
               ) : (
-                <span className="font-semibold">GitHub</span>
+                <>
+                  <GitHubLogo className="w-4 h-4" />
+                  <span className="font-semibold">GitHub</span>
+                </>
               )}
             </button>
           </div>
