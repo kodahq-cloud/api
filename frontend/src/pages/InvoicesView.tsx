@@ -8,6 +8,7 @@ import {
   DowngradeToFree,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { PlanSelectionModal } from '../components/PlanSelectionModal';
+import { QrCodeImage } from '../components/QrCodeImage';
 import { isUserExpired, isUserProActive } from '../contexts/WorkspaceAccess';
 import { BrowserOpenURL } from '../lib/wails';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
@@ -937,15 +938,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             <span className="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">
                               {t('workspace.scanQRIS', 'Pindai QRIS untuk Membayar')}
                             </span>
-                            <div className="w-44 h-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md">
-                              <img
-                                src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                                  paymentTransaction.qr_string
-                                )}`}
-                                alt="QRIS Code"
-                                className="w-full h-full object-contain"
-                              />
-                            </div>
+                            <QrCodeImage
+                              qrString={paymentTransaction.qr_string}
+                              loadingText={t('workspace.loadingQRIS', 'Memuat QR Code...')}
+                              errorText={t('workspace.errorQRIS', 'Gagal memuat QR Code')}
+                            />
                           </div>
                         )}
 
@@ -1031,6 +1028,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         isOnboarding={false}
         isRenewal={userProActive || userProExpired}
         onClose={() => setShowSubscribeModal(false)}
+        onInvoicesChanged={() => {
+          void fetchInvoices();
+        }}
         onPaymentCompleted={async (updated) => {
           setShowSubscribeModal(false);
           await fetchInvoices();

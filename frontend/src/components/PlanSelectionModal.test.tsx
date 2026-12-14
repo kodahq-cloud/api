@@ -132,4 +132,83 @@ describe('PlanSelectionModal voucher flow', () => {
 
     expect(await screen.findByText('Voucher has expired')).toBeInTheDocument();
   });
+
+  it('calls onInvoicesChanged immediately when invoice is created and when cancelled', async () => {
+    const onInvoicesChanged = vi.fn();
+
+    vi.mocked(appBindings.CreateSubscriptionInvoice).mockResolvedValue({
+      id: 'inv-new',
+      status: 'pending',
+      total_amount: 30000,
+    } as any);
+
+    vi.mocked(appBindings.CreatePaymentTransaction).mockResolvedValue({
+      reference: 'REF-NEW',
+      payment_url: 'https://pay.example.com',
+      va_number: '',
+      qr_string: 'QR123',
+      amount: '30000',
+      status_code: '00',
+      status_message: 'SUCCESS',
+    } as any);
+
+    vi.mocked(appBindings.CancelInvoice).mockResolvedValue(undefined as any);
+
+    renderModal({ onInvoicesChanged });
+
+    await screen.findByRole('button', { name: /qris/i });
+    const payBtn = screen.getByRole('button', { name: /continue to payment/i });
+    fireEvent.click(payBtn);
+
+    await waitFor(() => {
+      expect(onInvoicesChanged).toHaveBeenCalledTimes(1);
+    });
+
+    const cancelBtn = await screen.findByRole('button', { name: /cancel invoice/i });
+    fireEvent.click(cancelBtn);
+
+    await waitFor(() => {
+      expect(appBindings.CancelInvoice).toHaveBeenCalledWith('inv-new');
+      expect(onInvoicesChanged).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('shows loading state while fetching payment details and while QR code image loads', async () => {
+    let resolveTx: (value: any) => void;
+    const pendingTx = new Promise((resolve) => {
+      resolveTx = resolve;
+    });
+
+    vi.mocked(appBindings.CreateSubscriptionInvoice).mockResolvedValue({
+      id: 'inv-slow',
+      status: 'pending',
+      total_amount: 30000,
+    } as any);
+    vi.mocked(appBindings.CreatePaymentTransaction).mockReturnValue(pendingTx as any);
+
+    renderModal();
+
+    await screen.findByRole('button', { name: /qris/i });
+    fireEvent.click(screen.getByRole('button', { name: /continue to payment/i }));
+
+    expect(await screen.findByText('Memuat rincian pembayaran...')).toBeInTheDocument();
+
+    resolveTx!({
+      reference: 'REF-SLOW',
+      payment_url: '',
+      va_number: '',
+      qr_string: 'QR_SLOW_TEST',
+      amount: '30000',
+      status_code: '00',
+      status_message: 'SUCCESS',
+    });
+
+    expect(await screen.findByText('Memuat QR Code...')).toBeInTheDocument();
+    const qrImg = screen.getByAltText('QRIS Code');
+    fireEvent.load(qrImg);
+
+    await waitFor(() => {
+      expect(screen.queryByText('Memuat QR Code...')).not.toBeInTheDocument();
+    });
+  });
 });

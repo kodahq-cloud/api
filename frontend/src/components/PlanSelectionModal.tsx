@@ -11,6 +11,7 @@ import {
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { BrowserOpenURL } from '../lib/wails';
+import { QrCodeImage } from './QrCodeImage';
 import { useI18n } from '../utils/i18n';
 import { safeWindowOpen } from '../utils/safeOpenUrl';
 
@@ -21,6 +22,7 @@ export interface PlanSelectionModalProps {
   isRenewal?: boolean;
   onClose?: () => void;
   onSelectFree?: () => void;
+  onInvoicesChanged?: () => void;
   onPaymentCompleted?: (updatedUser?: domain.User | null) => void;
 }
 
@@ -65,6 +67,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   isRenewal = false,
   onClose,
   onSelectFree,
+  onInvoicesChanged,
   onPaymentCompleted,
 }) => {
   const { t } = useI18n();
@@ -288,6 +291,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
         return;
       }
 
+      onInvoicesChanged?.();
+
       const tx = await CreatePaymentTransaction(inv.id, selectedPaymentMethod);
       if (!tx) throw new Error('Failed to create payment transaction');
 
@@ -350,6 +355,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       await CancelInvoice(paymentStep.invoice.id);
       setPaymentStep(null);
       setError(null);
+      onInvoicesChanged?.();
     } catch (err: any) {
       setPaymentFeedback({
         type: 'error',
@@ -472,15 +478,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 <span className="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">
                   {t('workspace.scanQRIS', 'Scan QRIS to Pay')}
                 </span>
-                <div className="w-44 h-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                      paymentStep.tx.qr_string
-                    )}`}
-                    alt="QRIS Code"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
+                <QrCodeImage
+                  qrString={paymentStep.tx.qr_string}
+                  loadingText={t('workspace.loadingQRIS', 'Memuat QR Code...')}
+                  errorText={t('workspace.errorQRIS', 'Gagal memuat QR Code')}
+                />
               </div>
             )}
 
@@ -524,7 +526,24 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+          <div className="relative p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+            {isSubmitting && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="absolute inset-0 z-10 bg-surface-container/85 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 p-6 text-center"
+              >
+                <span className="material-symbols-outlined text-[32px] text-primary animate-spin">
+                  progress_activity
+                </span>
+                <p className="text-xs font-semibold text-on-surface">
+                  {t('workspace.loadingPaymentDetails', 'Memuat rincian pembayaran...')}
+                </p>
+                <p className="text-[11px] text-on-surface-variant">
+                  {t('workspace.preparingPaymentHint', 'Sedang menyiapkan QR Code / informasi Virtual Account')}
+                </p>
+              </div>
+            )}
             {error && (
               <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium">
                 {error}
