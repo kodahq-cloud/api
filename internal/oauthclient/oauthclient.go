@@ -59,6 +59,34 @@ func (m *Manager) Cancel() {
 	}
 }
 
+// successCallbackHTML renders a styled HTML page for OAuth callback completion.
+func successCallbackHTML(title, message string) string {
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%s - Koda API</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0b1120; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .card { max-width: 420px; width: 90%%; background: #111827; border: 1px solid #1e293b; border-radius: 16px; padding: 32px 28px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+  .badge { width: 52px; height: 52px; margin: 0 auto 18px; border-radius: 9999px; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #34d399; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; }
+  h1 { margin: 0 0 10px; font-size: 20px; font-weight: 700; color: #f8fafc; }
+  p { margin: 0; font-size: 14px; line-height: 1.6; color: #94a3b8; }
+  .hint { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25); color: #93c5fd; font-size: 13px; font-weight: 500; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">&#10003;</div>
+    <h1>%s</h1>
+    <p>%s</p>
+    <div class="hint">Silakan tutup tab ini dan langsung buka aplikasi Koda API.</div>
+  </div>
+</body>
+</html>`, html.EscapeString(title), html.EscapeString(title), html.EscapeString(message))
+}
+
 // RunFlow starts a local HTTP callback server, opens the authorization URL, and exchanges the code for a token.
 func (m *Manager) RunFlow(req domain.OAuthFlowRequest) (*domain.OAuthFlowResponse, error) {
 	if strings.TrimSpace(req.AuthURL) == "" {
@@ -161,7 +189,7 @@ fetch('/callback/fragment', {
     expires_in: parseInt(p.get('expires_in') || '0', 10) || 0,
     state: p.get('state') || ''
   })
-}).then(() => { document.body.innerHTML = '<h3>Authorization successful!</h3><p>You can close this tab and return to Koda API.</p>'; });
+}).then(() => { document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1120;color:#e2e8f0;font-family:sans-serif"><div style="max-width:420px;background:#111827;border:1px solid #1e293b;border-radius:16px;padding:32px 28px;text-align:center"><h3 style="margin:0 0 10px;color:#f8fafc">Authorization successful!</h3><p style="margin:0;color:#94a3b8;font-size:14px">You can close this tab and open the Koda API app directly.</p></div></div>'; });
 </script></body></html>`)
 			return
 		}
@@ -180,7 +208,7 @@ fetch('/callback/fragment', {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, "<html><body><h3>Authorization successful!</h3><p>You can close this tab and return to Koda API.</p></body></html>")
+		fmt.Fprint(w, successCallbackHTML("Authorization successful!", "Your authorization is complete. You can close this tab and open the Koda API app."))
 		select {
 		case resCh <- callbackResult{code: code}:
 		default:
@@ -419,7 +447,7 @@ func (m *Manager) RunAuthCodeFlow(authURL, clientID, scope string) (*AuthCodeRes
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, "<html><body><h3>Login successful!</h3><p>You can close this tab and return to Koda API.</p></body></html>")
+		fmt.Fprint(w, successCallbackHTML("Login successful!", "Your account has been authenticated. You can close this tab and open the Koda API app directly."))
 		select {
 		case resCh <- cbRes{code: code}:
 		default:

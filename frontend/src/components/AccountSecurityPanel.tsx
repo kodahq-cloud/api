@@ -11,6 +11,7 @@ import {
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { getErrorMessage } from '../utils/error';
 import { RecoveryCodeModal } from './RecoveryCodeModal';
+import { GoogleLogo, GitHubLogo } from './icons/OAuthIcons';
 
 interface AccountSecurityPanelProps {
   user?: domain.User | null;
@@ -227,10 +228,15 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
 
           {/* Google row */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest border border-outline-variant">
-            <div>
-              <div className="text-xs font-semibold text-on-surface">Google</div>
-              <div className="text-[11px] text-on-surface-variant">
-                {googleIdentity ? googleIdentity.provider_email || 'Connected' : 'Not connected'}
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant/60 shrink-0">
+                <GoogleLogo className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-on-surface">Google</div>
+                <div className="text-[11px] text-on-surface-variant">
+                  {googleIdentity ? googleIdentity.provider_email || 'Connected' : 'Not connected'}
+                </div>
               </div>
             </div>
             {googleIdentity ? (
@@ -256,12 +262,17 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
 
           {/* GitHub row */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest border border-outline-variant">
-            <div>
-              <div className="text-xs font-semibold text-on-surface">GitHub</div>
-              <div className="text-[11px] text-on-surface-variant">
-                {githubIdentity
-                  ? githubIdentity.provider_username || githubIdentity.provider_email || 'Connected'
-                  : 'Not connected'}
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant/60 shrink-0 text-on-surface">
+                <GitHubLogo className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-on-surface">GitHub</div>
+                <div className="text-[11px] text-on-surface-variant">
+                  {githubIdentity
+                    ? githubIdentity.provider_username || githubIdentity.provider_email || 'Connected'
+                    : 'Not connected'}
+                </div>
               </div>
             </div>
             {githubIdentity ? (
@@ -359,9 +370,10 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
                       type="button"
                       disabled={rcBusy}
                       onClick={() => handleViewWithOAuth('google')}
-                      className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
                     >
-                      Verify with Google
+                      <GoogleLogo className="w-3.5 h-3.5" />
+                      <span>Verify with Google</span>
                     </button>
                   )}
                   {githubIdentity && (
@@ -369,9 +381,10 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
                       type="button"
                       disabled={rcBusy}
                       onClick={() => handleViewWithOAuth('github')}
-                      className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
                     >
-                      Verify with GitHub
+                      <GitHubLogo className="w-3.5 h-3.5" />
+                      <span>Verify with GitHub</span>
                     </button>
                   )}
                   <button
