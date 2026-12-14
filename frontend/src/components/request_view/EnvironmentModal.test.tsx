@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { EnvironmentModal } from './EnvironmentModal';
 import { WorkspaceAccessProvider } from '../../contexts/WorkspaceAccess';
-import { SaveEnvironment } from '../../../bindings/github.com/kodahq-cloud/api/app';
+import { SaveEnvironment, DeleteEnvironment } from '../../../bindings/github.com/kodahq-cloud/api/app';
 
 vi.mock('../../../bindings/github.com/kodahq-cloud/api/app', () => ({
   SaveEnvironment: vi.fn().mockResolvedValue({}),
@@ -59,5 +59,79 @@ describe('EnvironmentModal read-only', () => {
     fireEvent.click(screen.getByRole('button', { name: /Done/i }));
     expect(onClose).toHaveBeenCalled();
     expect(SaveEnvironment).not.toHaveBeenCalled();
+  });
+});
+
+describe('EnvironmentModal context menu', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('opens context menu on right-click and duplicates environment', () => {
+    let currentEnvs = [...envs];
+    const setEnvironments = vi.fn((updater) => {
+      currentEnvs = typeof updater === 'function' ? updater(currentEnvs) : updater;
+    });
+    const setSelectedEnvId = vi.fn();
+
+    render(
+      <WorkspaceAccessProvider readOnly={false}>
+        <EnvironmentModal
+          isOpen
+          onClose={vi.fn()}
+          environments={envs as any}
+          setEnvironments={setEnvironments}
+          selectedEnvId="env-1"
+          setSelectedEnvId={setSelectedEnvId}
+          selectedProject={{ id: 'proj-1', workspace_id: 'ws-1', name: 'P', status: 'active' } as any}
+        />
+      </WorkspaceAccessProvider>
+    );
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Production/i }));
+    expect(screen.getByRole('button', { name: /Duplicate/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Delete/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Duplicate/i }));
+
+    expect(currentEnvs).toHaveLength(2);
+    expect(currentEnvs[1].name).toBe('Production (Copy)');
+    expect(currentEnvs[1].id).not.toBe('env-1');
+    expect(currentEnvs[1].variables).toHaveLength(1);
+    expect(currentEnvs[1].variables[0].key).toBe('base_url');
+    expect(currentEnvs[1].variables[0].id).not.toBe('v-1');
+    expect(setSelectedEnvId).toHaveBeenCalledWith(currentEnvs[1].id);
+  });
+
+  it('deletes environment from context menu', () => {
+    const setEnvironments = vi.fn();
+    const setSelectedEnvId = vi.fn();
+
+    render(
+      <WorkspaceAccessProvider readOnly={false}>
+        <EnvironmentModal
+          isOpen
+          onClose={vi.fn()}
+          environments={envs as any}
+          setEnvironments={setEnvironments}
+          selectedEnvId="env-1"
+          setSelectedEnvId={setSelectedEnvId}
+          selectedProject={{ id: 'proj-1', workspace_id: 'ws-1', name: 'P', status: 'active' } as any}
+        />
+      </WorkspaceAccessProvider>
+    );
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Production/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Delete/i }));
+
+    expect(setEnvironments).toHaveBeenCalledWith([]);
+    expect(setSelectedEnvId).toHaveBeenCalledWith(null);
+    expect(DeleteEnvironment).toHaveBeenCalledWith('proj-1', 'env-1');
+  });
+
+  it('does not open context menu when read-only', () => {
+    renderModal(true);
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Production/i }));
+    expect(screen.queryByRole('button', { name: /Duplicate/i })).not.toBeInTheDocument();
   });
 });

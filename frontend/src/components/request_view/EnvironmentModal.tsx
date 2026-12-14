@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Environment, EnvironmentVariable } from '../../types/request';
 import { LocalProject } from '../../types/workspace';
 import { generateUUID } from '../../utils/uuid';
@@ -30,11 +30,61 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
   onErrorToast,
 }) => {
   const [isSavingEnv, setIsSavingEnv] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ envId: string; x: number; y: number } | null>(null);
   const { readOnly } = useWorkspaceAccess();
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const handleClose = () => setContextMenu(null);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setContextMenu(null);
+    };
+    window.addEventListener('click', handleClose);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('click', handleClose);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [contextMenu]);
 
   if (!isOpen) return null;
 
   const activeEnv = environments.find((e) => e.id === selectedEnvId) || environments[0] || null;
+
+  const handleDuplicateEnvironment = (envId: string) => {
+    const source = environments.find((e) => e.id === envId);
+    if (!source) return;
+    const newId = generateUUID();
+    const duplicated: Environment = {
+      ...source,
+      id: newId,
+      name: `${source.name} (Copy)`,
+      variables: source.variables.map((v) => ({ ...v, id: generateUUID() })),
+    };
+    setEnvironments((prev) => {
+      const idx = prev.findIndex((e) => e.id === envId);
+      if (idx === -1) return [...prev, duplicated];
+      const next = [...prev];
+      next.splice(idx + 1, 0, duplicated);
+      return next;
+    });
+    setSelectedEnvId(newId);
+  };
+
+  const handleDeleteEnvironment = async (envId: string) => {
+    const remaining = environments.filter((e) => e.id !== envId);
+    setEnvironments(remaining);
+    if (selectedEnvId === envId || !remaining.some((e) => e.id === selectedEnvId)) {
+      setSelectedEnvId(remaining[0]?.id ?? null);
+    }
+    if (selectedProject?.id) {
+      try {
+        await DeleteEnvironment(selectedProject.id, envId);
+      } catch (err) {
+        console.warn('Failed to delete environment on server:', err);
+      }
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
@@ -100,6 +150,12 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                     key={env.id}
                     type="button"
                     onClick={() => setSelectedEnvId(env.id)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (readOnly) return;
+                      setContextMenu({ envId: env.id, x: e.clientX, y: e.clientY });
+                    }}
                     className={`w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-all cursor-pointer text-left ${
                       selectedEnvId === env.id
                         ? 'bg-primary text-on-primary shadow-2xs'
@@ -189,18 +245,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                       <div className="shrink-0 pt-4">
                         <button
                           type="button"
-                          onClick={async () => {
-                            const remaining = environments.filter((e) => e.id !== activeEnv.id);
-                            setEnvironments(remaining);
-                            setSelectedEnvId(remaining[0].id);
-                            if (selectedProject?.id) {
-                              try {
-                                await DeleteEnvironment(selectedProject.id, activeEnv.id);
-                              } catch (err) {
-                                console.warn('Failed to delete environment on server:', err);
-                              }
-                            }
-                          }}
+                          onClick={() => handleDeleteEnvironment(activeEnv.id)}
                           title="Delete this environment"
                           className="p-1.5 text-on-surface-variant hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
                         >
@@ -378,6 +423,43 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Environment Item Context Menu */}
+      {contextMenu && (
+        <div
+          style={{
+            position: 'fixed',
+            left: `${contextMenu.x}px`,
+            top: `${contextMenu.y}px`,
+            zIndex: 9999,
+          }}
+          className="bg-surface border border-outline-variant rounded-xl shadow-xl py-1 w-44 text-xs animate-scale-up"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              handleDuplicateEnvironment(contextMenu.envId);
+              setContextMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[15px] text-on-surface-variant">content_copy</span>
+            <span>Duplicate</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleDeleteEnvironment(contextMenu.envId);
+              setContextMenu(null);
+            }}
+            className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center gap-2 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[15px] text-error">delete</span>
+            <span>Delete</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };
