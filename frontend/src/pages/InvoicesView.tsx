@@ -113,6 +113,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  const syncCurrentUser = useCallback(async () => {
+    if (typeof RefreshCurrentUser !== 'function') return;
+    try {
+      const updated = await RefreshCurrentUser();
+      if (updated && onUserUpdated) {
+        onUserUpdated(updated);
+      }
+    } catch (err) {
+      console.warn('Failed to refresh current user:', err);
+    }
+  }, [onUserUpdated]);
+
   // Fetch invoices online directly from server
   const fetchInvoices = useCallback(async () => {
     setIsLoading(true);
@@ -133,9 +145,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
       );
 
       if (res) {
-        setInvoices(res.invoices || []);
+        const list: InvoiceItem[] = res.invoices || [];
+        setInvoices(list);
         setTotal(res.total || 0);
         setTotalPages(res.total_pages || (res.total ? Math.ceil(res.total / limit) : 1));
+        if (!userProActive && list.some((inv) => (inv.status || '').toLowerCase() === 'paid')) {
+          void syncCurrentUser();
+        }
       } else {
         setInvoices([]);
         setTotal(0);
@@ -150,7 +166,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [currentWorkspace?.id, page, limit, selectedStatuses, debouncedSearch]);
+  }, [currentWorkspace?.id, page, limit, selectedStatuses, debouncedSearch, userProActive, syncCurrentUser]);
 
   useEffect(() => {
     fetchInvoices();
@@ -210,7 +226,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
       if (res && res.is_paid) {
         setModalMessage({ type: 'success', text: t('workspace.paymentSuccess', 'Pembayaran Berhasil & Ruang Kerja Aktif!') });
         setSelectedInvoice((prev) => (prev ? { ...prev, status: 'paid' } : null));
-        fetchInvoices();
+        void fetchInvoices();
+        await syncCurrentUser();
       } else {
         setModalMessage({ type: 'error', text: 'Pembayaran belum terkonfirmasi dari payment gateway.' });
       }
@@ -377,7 +394,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         </div>
 
         <button
-          onClick={fetchInvoices}
+          onClick={() => {
+            void fetchInvoices();
+            void syncCurrentUser();
+          }}
           disabled={isLoading}
           className="shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium disabled:opacity-50 cursor-pointer"
           title="Refresh invoices"

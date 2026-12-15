@@ -2,10 +2,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { InvoicesView } from './InvoicesView';
-import { ListInvoices } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { ListInvoices, RefreshCurrentUser } from '../../bindings/github.com/kodahq-cloud/api/app';
 
 vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   ListInvoices: vi.fn(),
+  RefreshCurrentUser: vi.fn().mockResolvedValue(null),
   GetPaymentMethods: vi.fn().mockResolvedValue({
     payment_fee: [{ payment_method: 'BC', payment_name: 'BCA VA', total_fee: '1000' }],
   }),
@@ -276,5 +277,31 @@ describe('InvoicesView Component', () => {
 
     const { BrowserOpenURL } = await import('../lib/wails');
     expect(BrowserOpenURL).toHaveBeenCalledWith('https://sandbox.duitku.com/payment-test');
+  });
+
+  it('refreshes user subscription status when paid invoice is loaded for a free user', async () => {
+    const onUserUpdated = vi.fn();
+    const upgradedUser = { id: 'u-1', email: 'user@example.com', plan: 'pro', subscription_end_at: '2027-01-16T00:00:00Z' };
+    (RefreshCurrentUser as any).mockResolvedValueOnce(upgradedUser);
+    (ListInvoices as any).mockResolvedValueOnce({
+      invoices: [sampleInvoices[0]],
+      total: 1,
+      page: 1,
+      limit: 10,
+      total_pages: 1,
+    });
+
+    render(
+      <InvoicesView
+        currentWorkspace={mockWorkspace}
+        user={{ id: 'u-1', email: 'user@example.com', plan: 'free' }}
+        onUserUpdated={onUserUpdated}
+      />
+    );
+
+    await waitFor(() => {
+      expect(RefreshCurrentUser).toHaveBeenCalled();
+      expect(onUserUpdated).toHaveBeenCalledWith(upgradedUser);
+    });
   });
 });
