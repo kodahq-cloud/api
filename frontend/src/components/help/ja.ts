@@ -38,7 +38,7 @@ export const ja: HelpLocaleFactory = (mod) => ({
     'qs-guest': {
       title: 'ゲストモードとサインイン済みアカウント',
       summary:
-        'アカウントなしでも、ゲストモードですぐに Koda API を使えます。コレクション、リクエスト、環境、履歴はすべてローカルの SQLite に保存されます。',
+        'アカウントなしでも、ゲストモードですぐに Koda API を使えます。コレクション、リクエスト、環境、履歴はすべてお使いのデバイスにローカル保存されます。',
       bullets: [
         'ゲストモードは完全にオフラインで動作し、REST、GraphQL、gRPC、WebSocket、環境、Cookies、インポート/エクスポートに対応しています。',
         'アカウントでサインインすると、クラウド同期、チームワークスペース、プロジェクトチャット、メンバー招待が使えます。',
@@ -156,7 +156,7 @@ export const ja: HelpLocaleFactory = (mod) => ({
         'await でレスポンスを受け取るか、Postman と同様にコールバック関数 (err, res) を渡します。',
         'レスポンスには code、status、statusText、headers、responseTime、responseSize、json()、text() があります。',
         '制限：1 スクリプトあたり sendRequest は 20 回まで、実行時間はリクエストを含めて 30 秒までです。',
-        'スクリプトは分離されたサンドボックス（QuickJS）で実行され、アプリ、ファイル、localStorage、fetch、DOM にはアクセスできません。制限：1 スクリプトあたり 30 秒、メモリ 32 MB。',
+        'スクリプトは分離されたサンドボックスで実行され、アプリ、ファイル、localStorage、fetch、DOM にはアクセスできません。制限：1 スクリプトあたり 30 秒、メモリ 32 MB。',
       ],
     },
     'script-utils': {

@@ -36,7 +36,7 @@ export const zh: HelpLocaleFactory = (mod) => ({
     },
     'qs-guest': {
       title: '访客模式与登录账号',
-      summary: '无需账号即可在访客模式下立即使用 Koda API。所有集合、请求、环境和历史记录都保存在本地 SQLite 中。',
+      summary: '无需账号即可在访客模式下立即使用 Koda API。所有集合、请求、环境和历史记录都保存在本地设备中。',
       bullets: [
         '访客模式可完全离线使用，支持 REST、GraphQL、gRPC、WebSocket、环境、Cookies 以及导入/导出。',
         '登录账号后可使用云同步、团队工作区、项目聊天和成员邀请。',
@@ -149,7 +149,7 @@ export const zh: HelpLocaleFactory = (mod) => ({
         '使用 await 获取响应，或像 Postman 一样传入回调函数 (err, res)。',
         '响应包含 code、status、statusText、headers、responseTime、responseSize、json() 和 text()。',
         '限制：每个脚本最多调用 20 次 sendRequest，每个脚本（含其请求）最长 30 秒。',
-        '脚本在隔离的沙箱（QuickJS）中运行，无法访问应用、文件、localStorage、fetch 或 DOM。限制：每个脚本最长 30 秒，内存 32 MB。',
+        '脚本在隔离的沙箱中运行，无法访问应用、文件、localStorage、fetch 或 DOM。限制：每个脚本最长 30 秒，内存 32 MB。',
       ],
     },
     'script-utils': {

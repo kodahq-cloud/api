@@ -38,7 +38,7 @@ export const id: HelpLocaleFactory = (mod) => ({
     'qs-guest': {
       title: 'Guest Mode vs Akun Login',
       summary:
-        'Koda API bisa langsung dipakai dalam Guest Mode tanpa akun. Semua collection, request, environment, dan history disimpan secara lokal di SQLite.',
+        'Koda API bisa langsung dipakai dalam Guest Mode tanpa akun. Semua collection, request, environment, dan history disimpan secara lokal di perangkat Anda.',
       bullets: [
         'Guest Mode berjalan sepenuhnya offline dan mendukung REST, GraphQL, gRPC, WebSocket, Environment, Cookies, dan Import/Export.',
         'Login dengan akun untuk mengaktifkan Cloud Sync, Team Workspace, Project Chat, dan undangan anggota.',
@@ -159,7 +159,7 @@ export const id: HelpLocaleFactory = (mod) => ({
         'Gunakan await untuk mendapatkan response, atau berikan fungsi callback (err, res) seperti di Postman.',
         'Response berisi code, status, statusText, headers, responseTime, responseSize, json(), dan text().',
         'Batas: 20 panggilan sendRequest per script, dan 30 detik per script termasuk request-nya.',
-        'Script berjalan di sandbox terisolasi (QuickJS). Script tidak bisa mengakses aplikasi, file, localStorage, fetch, atau DOM. Batas: 30 detik dan memori 32 MB per script.',
+        'Script berjalan di sandbox terisolasi. Script tidak bisa mengakses aplikasi, file, localStorage, fetch, atau DOM. Batas: 30 detik dan memori 32 MB per script.',
       ],
     },
     'script-utils': {

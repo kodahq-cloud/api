@@ -38,7 +38,7 @@ export const en: HelpLocaleFactory = (mod) => ({
     'qs-guest': {
       title: 'Guest Mode vs Signed-In Account',
       summary:
-        'You can use Koda API immediately in Guest Mode without an account. All collections, requests, environments, and history are stored locally in SQLite.',
+        'You can use Koda API immediately in Guest Mode without an account. All collections, requests, environments, and history are stored locally on your device.',
       bullets: [
         'Guest Mode works fully offline with support for REST, GraphQL, gRPC, WebSocket, Environments, Cookies, and Import/Export.',
         'Sign in with an account to enable Cloud Sync, Team Workspaces, Project Chat, and Member Invitations.',
@@ -159,7 +159,7 @@ export const en: HelpLocaleFactory = (mod) => ({
         'Use await to get the response, or pass a callback function (err, res) like Postman.',
         'The response has code, status, statusText, headers, responseTime, responseSize, json(), and text().',
         'Limits: 20 sendRequest calls per script, and 30 seconds per script including its requests.',
-        'Scripts run in an isolated sandbox (QuickJS). They cannot access the app, files, localStorage, fetch, or the DOM. Limits: 30 seconds and 32 MB of memory per script.',
+        'Scripts run in an isolated sandbox. They cannot access the app, files, localStorage, fetch, or the DOM. Limits: 30 seconds and 32 MB of memory per script.',
       ],
     },
     'script-utils': {
