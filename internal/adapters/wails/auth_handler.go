@@ -330,7 +330,7 @@ func (h *AuthHandler) ListInvoices(ctx context.Context, workspaceID string, page
 }
 
 // GetPlans fetches available subscription plans and seat pricing online from server
-func (h *AuthHandler) GetPlans(ctx context.Context) ([]*domain.PlanPricing, error) {
+func (h *AuthHandler) GetPlans(ctx context.Context) ([]*domain.Plan, error) {
 	return h.auth.GetPlans(ctx)
 }
 

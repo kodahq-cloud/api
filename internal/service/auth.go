@@ -4659,12 +4659,12 @@ func (s *auth) ListInvoices(ctx context.Context, workspaceID string, page, limit
 	})
 }
 
-func (s *auth) GetPlans(ctx context.Context) ([]*domain.PlanPricing, error) {
+func (s *auth) GetPlans(ctx context.Context) ([]*domain.Plan, error) {
 	if s.isGuest() {
-		return []*domain.PlanPricing{}, nil
+		return []*domain.Plan{}, nil
 	}
 
-	return withAuthRetryVal(s, ctx, func(tok string) ([]*domain.PlanPricing, error) {
+	return withAuthRetryVal(s, ctx, func(tok string) ([]*domain.Plan, error) {
 		return s.client.GetPlans(ctx, tok)
 	})
 }

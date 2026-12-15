@@ -275,35 +275,49 @@ func (m *mockAuthClient) ListInvoices(ctx context.Context, accessToken, workspac
 	}, nil
 }
 
-func (m *mockAuthClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error) {
-	return []*domain.PlanPricing{
+func (m *mockAuthClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.Plan, error) {
+	return []*domain.Plan{
 		{
-			ID:                     "plan_free",
-			Name:                   "Free",
-			Type:                   "free",
-			OriginalPricePerSeat:   0.0,
-			DiscountedPricePerSeat: 0.0,
-			DiscountPercentage:     0.0,
-			MinSeats:               1,
-			MaxSeats:               2,
-			IncludedSeats:          2,
-			Currency:               "USD",
-			BillingPeriod:          "monthly",
-			Features:               []string{"Free feature"},
+			ID:            "plan_free",
+			Name:          "Free",
+			Type:          "free",
+			MinSeats:      1,
+			MaxSeats:      2,
+			IncludedSeats: 2,
+			Features:      []string{"Free feature"},
+			Pricings: []domain.PlanPricing{
+				{
+					ID:                     "plan_free_monthly",
+					PlanID:                 "plan_free",
+					BillingPeriod:          "monthly",
+					DurationDays:           30,
+					OriginalPricePerSeat:   0.0,
+					DiscountedPricePerSeat: 0.0,
+					DiscountPercentage:     0.0,
+					Currency:               "USD",
+				},
+			},
 		},
 		{
-			ID:                     "plan_pro",
-			Name:                   "Pro",
-			Type:                   "pro",
-			OriginalPricePerSeat:   15.0,
-			DiscountedPricePerSeat: 12.0,
-			DiscountPercentage:     20.0,
-			MinSeats:               1,
-			MaxSeats:               100,
-			IncludedSeats:          1,
-			Currency:               "USD",
-			BillingPeriod:          "monthly",
-			Features:               []string{"Pro feature"},
+			ID:            "plan_pro",
+			Name:          "Pro",
+			Type:          "pro",
+			MinSeats:      1,
+			MaxSeats:      100,
+			IncludedSeats: 1,
+			Features:      []string{"Pro feature"},
+			Pricings: []domain.PlanPricing{
+				{
+					ID:                     "plan_pro_monthly",
+					PlanID:                 "plan_pro",
+					BillingPeriod:          "monthly",
+					DurationDays:           30,
+					OriginalPricePerSeat:   15.0,
+					DiscountedPricePerSeat: 12.0,
+					DiscountPercentage:     20.0,
+					Currency:               "USD",
+				},
+			},
 		},
 	}, nil
 }
@@ -2446,8 +2460,8 @@ func TestAuth_GetPlans(t *testing.T) {
 		t.Fatalf("expected 2 plans, got %d", len(plans))
 	}
 
-	if plans[1].OriginalPricePerSeat != 15.0 || plans[1].DiscountedPricePerSeat != 12.0 {
-		t.Errorf("expected original 15.0 and discounted 12.0, got %f and %f", plans[1].OriginalPricePerSeat, plans[1].DiscountedPricePerSeat)
+	if len(plans[1].Pricings) == 0 || plans[1].Pricings[0].OriginalPricePerSeat != 15.0 || plans[1].Pricings[0].DiscountedPricePerSeat != 12.0 {
+		t.Errorf("expected original 15.0 and discounted 12.0, got %+v", plans[1].Pricings)
 	}
 }
 

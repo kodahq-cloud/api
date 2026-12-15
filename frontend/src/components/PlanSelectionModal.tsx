@@ -41,7 +41,21 @@ function isVaMethod(pm: domain.PaymentFeeItem): boolean {
   return VA_CODES.has(code) || name.includes('virtual account') || /\bva\b/.test(name);
 }
 
-function getPlanDescription(plan: domain.PlanPricing, t: (key: string, fallback: string) => string): string {
+interface PlanOption {
+  id: string;
+  plan_id: string;
+  name: string;
+  type: string;
+  billing_period: string;
+  duration_days: number;
+  original_price_per_seat: number;
+  discounted_price_per_seat: number;
+  discount_percentage: number;
+  currency: string;
+  features: string[];
+}
+
+function getPlanDescription(plan: PlanOption, t: (key: string, fallback: string) => string): string {
   if (plan.type === 'free') {
     return t(
       'subscription.planFreeDesc',
@@ -71,8 +85,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   onPaymentCompleted,
 }) => {
   const { t } = useI18n();
-  const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
-  const [selectedPlanId, setSelectedPlanId] = useState<string>(includeFree ? 'plan_free' : 'plan_pro');
+  const [plans, setPlans] = useState<PlanOption[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(includeFree ? 'plan_free_monthly' : 'plan_pro_monthly');
   const [paymentMethods, setPaymentMethods] = useState<domain.PaymentFeeItem[]>([]);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('');
   const [isLoadingPlans, setIsLoadingPlans] = useState<boolean>(false);
@@ -116,10 +130,25 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
       setIsLoadingPlans(true);
       try {
         const fetched = await GetPlans();
-        const valid = (fetched || []).filter((p): p is domain.PlanPricing => Boolean(p));
+        const valid = (fetched || []).filter((p): p is domain.Plan => Boolean(p));
+        const flattened: PlanOption[] = valid.flatMap((p) =>
+          (p.pricings || []).map((pr) => ({
+            id: pr.id,
+            plan_id: p.id,
+            name: p.name,
+            type: p.type,
+            billing_period: pr.billing_period,
+            duration_days: pr.duration_days,
+            original_price_per_seat: pr.original_price_per_seat,
+            discounted_price_per_seat: pr.discounted_price_per_seat,
+            discount_percentage: pr.discount_percentage,
+            currency: pr.currency,
+            features: p.features || [],
+          }))
+        );
         const filtered = includeFree
-          ? valid.filter((p) => p.type === 'free' || p.type === 'pro')
-          : valid.filter((p) => p.type === 'pro');
+          ? flattened.filter((p) => p.type === 'free' || p.type === 'pro')
+          : flattened.filter((p) => p.type === 'pro');
 
         if (!cancelled) {
           setPlans(filtered);

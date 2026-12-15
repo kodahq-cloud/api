@@ -28,17 +28,24 @@ describe('PlanSelectionModal voucher flow', () => {
     vi.mocked(appBindings.GetPlans).mockResolvedValue([
       {
         id: 'plan_pro',
-        name: 'Pro (Bulanan)',
+        name: 'Pro',
         type: 'pro',
-        original_price_per_seat: 60000,
-        discounted_price_per_seat: 30000,
-        discount_percentage: 50,
         min_seats: 0,
         max_seats: 0,
         included_seats: 0,
-        currency: 'IDR',
-        billing_period: 'monthly',
         features: ['Cloud Sync'],
+        pricings: [
+          {
+            id: 'plan_pro_monthly',
+            plan_id: 'plan_pro',
+            billing_period: 'monthly',
+            duration_days: 30,
+            original_price_per_seat: 60000,
+            discounted_price_per_seat: 30000,
+            discount_percentage: 50,
+            currency: 'IDR',
+          },
+        ],
       } as any,
     ]);
     vi.mocked(appBindings.GetPaymentMethods).mockResolvedValue({
@@ -96,7 +103,7 @@ describe('PlanSelectionModal voucher flow', () => {
     fireEvent.click(applyBtn);
 
     await waitFor(() => {
-      expect(appBindings.ValidateVoucher).toHaveBeenCalledWith('plan_pro', 'HEMAT20');
+      expect(appBindings.ValidateVoucher).toHaveBeenCalledWith('plan_pro_monthly', 'HEMAT20');
     });
 
     expect(await screen.findByText(/Diskon 20% spesial/i)).toBeInTheDocument();
@@ -107,7 +114,7 @@ describe('PlanSelectionModal voucher flow', () => {
 
     await waitFor(() => {
       expect(appBindings.CreateSubscriptionInvoice).toHaveBeenCalledWith(
-        'plan_pro',
+        'plan_pro_monthly',
         'subscription',
         'NQ',
         'HEMAT20'

@@ -258,21 +258,28 @@ func (m *mockAuthService) ListInvoices(ctx context.Context, workspaceID string, 
 	}, nil
 }
 
-func (m *mockAuthService) GetPlans(ctx context.Context) ([]*domain.PlanPricing, error) {
-	return []*domain.PlanPricing{
+func (m *mockAuthService) GetPlans(ctx context.Context) ([]*domain.Plan, error) {
+	return []*domain.Plan{
 		{
-			ID:                     "plan_pro",
-			Name:                   "Pro",
-			Type:                   "pro",
-			OriginalPricePerSeat:   15.0,
-			DiscountedPricePerSeat: 12.0,
-			DiscountPercentage:     20.0,
-			MinSeats:               1,
-			MaxSeats:               100,
-			IncludedSeats:          1,
-			Currency:               "USD",
-			BillingPeriod:          "monthly",
-			Features:               []string{"Pro feature"},
+			ID:            "plan_pro",
+			Name:          "Pro",
+			Type:          "pro",
+			MinSeats:      1,
+			MaxSeats:      100,
+			IncludedSeats: 1,
+			Features:      []string{"Pro feature"},
+			Pricings: []domain.PlanPricing{
+				{
+					ID:                     "plan_pro_monthly",
+					PlanID:                 "plan_pro",
+					BillingPeriod:          "monthly",
+					DurationDays:           30,
+					OriginalPricePerSeat:   15.0,
+					DiscountedPricePerSeat: 12.0,
+					DiscountPercentage:     20.0,
+					Currency:               "USD",
+				},
+			},
 		},
 	}, nil
 }
@@ -772,7 +779,7 @@ func TestAuthHandler_AllMethods(t *testing.T) {
 	if err != nil || len(plans) == 0 {
 		t.Errorf("GetPlans failed: %v", err)
 	}
-	if plans[0].DiscountedPricePerSeat >= plans[0].OriginalPricePerSeat {
+	if len(plans[0].Pricings) == 0 || plans[0].Pricings[0].DiscountedPricePerSeat >= plans[0].Pricings[0].OriginalPricePerSeat {
 		t.Errorf("expected discounted price < original price")
 	}
 

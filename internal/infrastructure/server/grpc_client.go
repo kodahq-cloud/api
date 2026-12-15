@@ -884,6 +884,9 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 		invoices = append(invoices, &domain.Invoice{
 			ID:            inv.GetId(),
 			WorkspaceID:   inv.GetWorkspaceId(),
+			PlanID:        inv.GetPlanId(),
+			PlanPricingID: inv.GetPlanPricingId(),
+			BillingPeriod: inv.GetBillingPeriod(),
 			Type:          typeStr,
 			Seats:         int(inv.GetSeats()),
 			Price:         inv.GetPrice(),
@@ -907,27 +910,36 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 	}, nil
 }
 
-func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error) {
+func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.Plan, error) {
 	res, err := c.invoiceClient.GetPlans(c.authCtx(ctx, accessToken), &platformpb.GetPlansRequest{})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
 
-	var plans []*domain.PlanPricing
+	var plans []*domain.Plan
 	for _, p := range res.GetPlans() {
-		plans = append(plans, &domain.PlanPricing{
-			ID:                     p.GetId(),
-			Name:                   p.GetName(),
-			Type:                   p.GetType(),
-			OriginalPricePerSeat:   p.GetOriginalPricePerSeat(),
-			DiscountedPricePerSeat: p.GetDiscountedPricePerSeat(),
-			DiscountPercentage:     p.GetDiscountPercentage(),
-			MinSeats:               int(p.GetMinSeats()),
-			MaxSeats:               int(p.GetMaxSeats()),
-			IncludedSeats:          int(p.GetIncludedSeats()),
-			Currency:               p.GetCurrency(),
-			BillingPeriod:          p.GetBillingPeriod(),
-			Features:               p.GetFeatures(),
+		pricings := make([]domain.PlanPricing, 0, len(p.GetPricings()))
+		for _, pr := range p.GetPricings() {
+			pricings = append(pricings, domain.PlanPricing{
+				ID:                     pr.GetId(),
+				PlanID:                 pr.GetPlanId(),
+				BillingPeriod:          pr.GetBillingPeriod(),
+				DurationDays:           int(pr.GetDurationDays()),
+				OriginalPricePerSeat:   pr.GetOriginalPricePerSeat(),
+				DiscountedPricePerSeat: pr.GetDiscountedPricePerSeat(),
+				DiscountPercentage:     pr.GetDiscountPercentage(),
+				Currency:               pr.GetCurrency(),
+			})
+		}
+		plans = append(plans, &domain.Plan{
+			ID:            p.GetId(),
+			Name:          p.GetName(),
+			Type:          p.GetType(),
+			MinSeats:      int(p.GetMinSeats()),
+			MaxSeats:      int(p.GetMaxSeats()),
+			IncludedSeats: int(p.GetIncludedSeats()),
+			Features:      p.GetFeatures(),
+			Pricings:      pricings,
 		})
 	}
 
@@ -945,6 +957,7 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 
 	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &platformpb.CreateInvoiceRequest{
 		PlanId:        planID,
+		PlanPricingId: planID,
 		Type:          pbType,
 		Seats:         1,
 		PaymentMethod: paymentMethod,
@@ -972,6 +985,8 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 		UserID:         inv.GetUserId(),
 		WorkspaceID:    inv.GetWorkspaceId(),
 		PlanID:         inv.GetPlanId(),
+		PlanPricingID:  inv.GetPlanPricingId(),
+		BillingPeriod:  inv.GetBillingPeriod(),
 		Type:           invType,
 		Seats:          int(inv.GetSeats()),
 		Price:          inv.GetPrice(),
@@ -990,8 +1005,9 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 
 func (c *grpcClient) ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error) {
 	res, err := c.invoiceClient.ValidateVoucher(c.authCtx(ctx, accessToken), &platformpb.ValidateVoucherRequest{
-		Code:   code,
-		PlanId: planID,
+		Code:          code,
+		PlanId:        planID,
+		PlanPricingId: planID,
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)

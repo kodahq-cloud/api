@@ -375,7 +375,7 @@ func (a *App) ListInvoices(workspaceID string, page, limit int, statuses []strin
 }
 
 // GetPlans fetches available subscription plans and seat pricing online from server
-func (a *App) GetPlans() ([]*domain.PlanPricing, error) {
+func (a *App) GetPlans() ([]*domain.Plan, error) {
 	return a.AuthHandler.GetPlans(a.ctx)
 }
 

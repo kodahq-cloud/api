@@ -3,12 +3,16 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as authscheme$0 from "../authscheme/models.js";
 
 /**
  * AuthResponse is returned upon successful authentication
  */
-export interface AuthResponse {
+export class AuthResponse {
     "user": User;
     "tokens": AuthTokens;
 
@@ -22,18 +26,63 @@ export interface AuthResponse {
      */
     "recovery_code"?: string;
     "is_new_user"?: boolean;
+
+    /** Creates a new AuthResponse instance. */
+    constructor($$source: Partial<AuthResponse> = {}) {
+        if (!("user" in $$source)) {
+            this["user"] = (new User());
+        }
+        if (!("tokens" in $$source)) {
+            this["tokens"] = (new AuthTokens());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AuthResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AuthResponse {
+        const $$createField0_0 = $$createType0;
+        const $$createField1_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("user" in $$parsedSource) {
+            $$parsedSource["user"] = $$createField0_0($$parsedSource["user"]);
+        }
+        if ("tokens" in $$parsedSource) {
+            $$parsedSource["tokens"] = $$createField1_0($$parsedSource["tokens"]);
+        }
+        return new AuthResponse($$parsedSource as Partial<AuthResponse>);
+    }
 }
 
 /**
  * AuthTokens holds session tokens
  */
-export interface AuthTokens {
+export class AuthTokens {
     "access_token": string;
     "refresh_token"?: string;
     "expires_in"?: number;
+
+    /** Creates a new AuthTokens instance. */
+    constructor($$source: Partial<AuthTokens> = {}) {
+        if (!("access_token" in $$source)) {
+            this["access_token"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AuthTokens instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AuthTokens {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AuthTokens($$parsedSource as Partial<AuthTokens>);
+    }
 }
 
-export interface ChatMention {
+export class ChatMention {
     "id": string;
 
     /**
@@ -43,9 +92,38 @@ export interface ChatMention {
     "target_id": string;
     "target_name": string;
     "display": string;
+
+    /** Creates a new ChatMention instance. */
+    constructor($$source: Partial<ChatMention> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("target_id" in $$source)) {
+            this["target_id"] = "";
+        }
+        if (!("target_name" in $$source)) {
+            this["target_name"] = "";
+        }
+        if (!("display" in $$source)) {
+            this["display"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ChatMention instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ChatMention {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ChatMention($$parsedSource as Partial<ChatMention>);
+    }
 }
 
-export interface ChatMessage {
+export class ChatMessage {
     "id": string;
     "project_id": string;
     "sender_id": string;
@@ -55,29 +133,130 @@ export interface ChatMessage {
      * Plaintext content (decrypted by desktop layer)
      */
     "content": string;
-    "mentions": (ChatMention | null)[] | null;
+    "mentions": (ChatMention | null)[];
     "created_at": string;
+
+    /** Creates a new ChatMessage instance. */
+    constructor($$source: Partial<ChatMessage> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("sender_id" in $$source)) {
+            this["sender_id"] = "";
+        }
+        if (!("sender_name" in $$source)) {
+            this["sender_name"] = "";
+        }
+        if (!("content" in $$source)) {
+            this["content"] = "";
+        }
+        if (!("mentions" in $$source)) {
+            this["mentions"] = [];
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ChatMessage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ChatMessage {
+        const $$createField5_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("mentions" in $$parsedSource) {
+            $$parsedSource["mentions"] = $$createField5_0($$parsedSource["mentions"]);
+        }
+        return new ChatMessage($$parsedSource as Partial<ChatMessage>);
+    }
 }
 
-export interface ChatMessagesPage {
-    "messages": (ChatMessage | null)[] | null;
+export class ChatMessagesPage {
+    "messages": (ChatMessage | null)[];
     "next_cursor": string;
     "has_more": boolean;
+
+    /** Creates a new ChatMessagesPage instance. */
+    constructor($$source: Partial<ChatMessagesPage> = {}) {
+        if (!("messages" in $$source)) {
+            this["messages"] = [];
+        }
+        if (!("next_cursor" in $$source)) {
+            this["next_cursor"] = "";
+        }
+        if (!("has_more" in $$source)) {
+            this["has_more"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ChatMessagesPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ChatMessagesPage {
+        const $$createField0_0 = $$createType7;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("messages" in $$parsedSource) {
+            $$parsedSource["messages"] = $$createField0_0($$parsedSource["messages"]);
+        }
+        return new ChatMessagesPage($$parsedSource as Partial<ChatMessagesPage>);
+    }
 }
 
 /**
  * CreateWorkspaceWithBillingResult represents the combined result of creating a workspace, generating invoice, and initiating payment
  */
-export interface CreateWorkspaceWithBillingResult {
+export class CreateWorkspaceWithBillingResult {
     "workspace": Workspace | null;
     "invoice": Invoice | null;
     "payment": PaymentTransactionResponse | null;
+
+    /** Creates a new CreateWorkspaceWithBillingResult instance. */
+    constructor($$source: Partial<CreateWorkspaceWithBillingResult> = {}) {
+        if (!("workspace" in $$source)) {
+            this["workspace"] = null;
+        }
+        if (!("invoice" in $$source)) {
+            this["invoice"] = null;
+        }
+        if (!("payment" in $$source)) {
+            this["payment"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CreateWorkspaceWithBillingResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CreateWorkspaceWithBillingResult {
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType11;
+        const $$createField2_0 = $$createType13;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("workspace" in $$parsedSource) {
+            $$parsedSource["workspace"] = $$createField0_0($$parsedSource["workspace"]);
+        }
+        if ("invoice" in $$parsedSource) {
+            $$parsedSource["invoice"] = $$createField1_0($$parsedSource["invoice"]);
+        }
+        if ("payment" in $$parsedSource) {
+            $$parsedSource["payment"] = $$createField2_0($$parsedSource["payment"]);
+        }
+        return new CreateWorkspaceWithBillingResult($$parsedSource as Partial<CreateWorkspaceWithBillingResult>);
+    }
 }
 
 /**
  * DeviceApprovalInfo describes a device-to-device key transfer request.
  */
-export interface DeviceApprovalInfo {
+export class DeviceApprovalInfo {
     "id": string;
     "device_name": string;
     "temp_public_key": string;
@@ -86,25 +265,93 @@ export interface DeviceApprovalInfo {
     "encrypted_payload"?: string;
     "created_at": string;
     "expires_at": string;
+
+    /** Creates a new DeviceApprovalInfo instance. */
+    constructor($$source: Partial<DeviceApprovalInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("device_name" in $$source)) {
+            this["device_name"] = "";
+        }
+        if (!("temp_public_key" in $$source)) {
+            this["temp_public_key"] = "";
+        }
+        if (!("verification_code" in $$source)) {
+            this["verification_code"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+        if (!("expires_at" in $$source)) {
+            this["expires_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DeviceApprovalInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DeviceApprovalInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DeviceApprovalInfo($$parsedSource as Partial<DeviceApprovalInfo>);
+    }
 }
 
 /**
  * Environment represents an API testing environment
  */
-export interface Environment {
+export class Environment {
     "id": string;
     "project_id": string;
     "name": string;
     "color": string;
-    "values": (EnvironmentValue | null)[] | null;
+    "values": (EnvironmentValue | null)[];
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new Environment instance. */
+    constructor($$source: Partial<Environment> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("color" in $$source)) {
+            this["color"] = "";
+        }
+        if (!("values" in $$source)) {
+            this["values"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Environment instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Environment {
+        const $$createField4_0 = $$createType16;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("values" in $$parsedSource) {
+            $$parsedSource["values"] = $$createField4_0($$parsedSource["values"]);
+        }
+        return new Environment($$parsedSource as Partial<Environment>);
+    }
 }
 
 /**
  * EnvironmentValue represents an individual variable in an environment
  */
-export interface EnvironmentValue {
+export class EnvironmentValue {
     "id": string;
     "env_id": string;
 
@@ -119,9 +366,35 @@ export interface EnvironmentValue {
     "value": string;
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new EnvironmentValue instance. */
+    constructor($$source: Partial<EnvironmentValue> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("env_id" in $$source)) {
+            this["env_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EnvironmentValue instance from a string or object.
+     */
+    static createFrom($$source: any = {}): EnvironmentValue {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new EnvironmentValue($$parsedSource as Partial<EnvironmentValue>);
+    }
 }
 
-export interface Feedback {
+export class Feedback {
     "id": string;
     "user_id": string;
     "subject": string;
@@ -135,18 +408,111 @@ export interface Feedback {
     "message_count": number;
     "created_at": string;
     "updated_at": string;
-    "messages": FeedbackMessage[] | null;
+    "messages": FeedbackMessage[];
+
+    /** Creates a new Feedback instance. */
+    constructor($$source: Partial<Feedback> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("user_id" in $$source)) {
+            this["user_id"] = "";
+        }
+        if (!("subject" in $$source)) {
+            this["subject"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("os" in $$source)) {
+            this["os"] = "";
+        }
+        if (!("os_version" in $$source)) {
+            this["os_version"] = "";
+        }
+        if (!("linux_distro" in $$source)) {
+            this["linux_distro"] = "";
+        }
+        if (!("hardware_info" in $$source)) {
+            this["hardware_info"] = "";
+        }
+        if (!("app_version" in $$source)) {
+            this["app_version"] = "";
+        }
+        if (!("last_message" in $$source)) {
+            this["last_message"] = "";
+        }
+        if (!("message_count" in $$source)) {
+            this["message_count"] = 0;
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+        if (!("updated_at" in $$source)) {
+            this["updated_at"] = "";
+        }
+        if (!("messages" in $$source)) {
+            this["messages"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Feedback instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Feedback {
+        const $$createField13_0 = $$createType18;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("messages" in $$parsedSource) {
+            $$parsedSource["messages"] = $$createField13_0($$parsedSource["messages"]);
+        }
+        return new Feedback($$parsedSource as Partial<Feedback>);
+    }
 }
 
-export interface FeedbackListResponse {
-    "feedbacks": (Feedback | null)[] | null;
+export class FeedbackListResponse {
+    "feedbacks": (Feedback | null)[];
     "total": number;
     "page": number;
     "limit": number;
     "total_pages": number;
+
+    /** Creates a new FeedbackListResponse instance. */
+    constructor($$source: Partial<FeedbackListResponse> = {}) {
+        if (!("feedbacks" in $$source)) {
+            this["feedbacks"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("page" in $$source)) {
+            this["page"] = 0;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+        if (!("total_pages" in $$source)) {
+            this["total_pages"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedbackListResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedbackListResponse {
+        const $$createField0_0 = $$createType21;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("feedbacks" in $$parsedSource) {
+            $$parsedSource["feedbacks"] = $$createField0_0($$parsedSource["feedbacks"]);
+        }
+        return new FeedbackListResponse($$parsedSource as Partial<FeedbackListResponse>);
+    }
 }
 
-export interface FeedbackMessage {
+export class FeedbackMessage {
     "id": string;
     "feedback_id": string;
     "sender_type": string;
@@ -154,12 +520,47 @@ export interface FeedbackMessage {
     "sender_name": string;
     "message": string;
     "created_at": string;
+
+    /** Creates a new FeedbackMessage instance. */
+    constructor($$source: Partial<FeedbackMessage> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("feedback_id" in $$source)) {
+            this["feedback_id"] = "";
+        }
+        if (!("sender_type" in $$source)) {
+            this["sender_type"] = "";
+        }
+        if (!("sender_id" in $$source)) {
+            this["sender_id"] = "";
+        }
+        if (!("sender_name" in $$source)) {
+            this["sender_name"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedbackMessage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedbackMessage {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedbackMessage($$parsedSource as Partial<FeedbackMessage>);
+    }
 }
 
 /**
  * Folder represents an API collection folder (offline-first, local domain)
  */
-export interface Folder {
+export class Folder {
     "id": string;
     "parent_id"?: string;
     "project_id": string;
@@ -171,12 +572,38 @@ export interface Folder {
     "sort": number;
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new Folder instance. */
+    constructor($$source: Partial<Folder> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("sort" in $$source)) {
+            this["sort"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Folder instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Folder {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Folder($$parsedSource as Partial<Folder>);
+    }
 }
 
 /**
  * GrpcInvokeRequest configures a native gRPC invocation.
  */
-export interface GrpcInvokeRequest {
+export class GrpcInvokeRequest {
     "request_id"?: string;
     "project_id"?: string;
     "target": string;
@@ -184,7 +611,7 @@ export interface GrpcInvokeRequest {
     "method": string;
     "full_method": string;
     "body": string;
-    "metadata"?: { [_ in string]?: string } | null;
+    "metadata"?: { [_ in string]?: string };
     "use_tls": boolean;
     "verify_ssl"?: boolean | null;
     "ca_cert_pem"?: string;
@@ -193,26 +620,105 @@ export interface GrpcInvokeRequest {
     "client_cert_passphrase"?: string;
     "timeout_ms"?: number;
     "proto_content"?: string;
+
+    /** Creates a new GrpcInvokeRequest instance. */
+    constructor($$source: Partial<GrpcInvokeRequest> = {}) {
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("service" in $$source)) {
+            this["service"] = "";
+        }
+        if (!("method" in $$source)) {
+            this["method"] = "";
+        }
+        if (!("full_method" in $$source)) {
+            this["full_method"] = "";
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+        if (!("use_tls" in $$source)) {
+            this["use_tls"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GrpcInvokeRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GrpcInvokeRequest {
+        const $$createField7_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("metadata" in $$parsedSource) {
+            $$parsedSource["metadata"] = $$createField7_0($$parsedSource["metadata"]);
+        }
+        return new GrpcInvokeRequest($$parsedSource as Partial<GrpcInvokeRequest>);
+    }
 }
 
 /**
  * GrpcInvokeResponse returns the native gRPC response, status, headers, and trailers.
  */
-export interface GrpcInvokeResponse {
+export class GrpcInvokeResponse {
     "grpc_code": number;
     "status_text": string;
     "body": string;
-    "headers": { [_ in string]?: string } | null;
-    "trailers": { [_ in string]?: string } | null;
+    "headers": { [_ in string]?: string };
+    "trailers": { [_ in string]?: string };
     "time_ms": number;
     "size_bytes": number;
     "error"?: string;
+
+    /** Creates a new GrpcInvokeResponse instance. */
+    constructor($$source: Partial<GrpcInvokeResponse> = {}) {
+        if (!("grpc_code" in $$source)) {
+            this["grpc_code"] = 0;
+        }
+        if (!("status_text" in $$source)) {
+            this["status_text"] = "";
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+        if (!("headers" in $$source)) {
+            this["headers"] = {};
+        }
+        if (!("trailers" in $$source)) {
+            this["trailers"] = {};
+        }
+        if (!("time_ms" in $$source)) {
+            this["time_ms"] = 0;
+        }
+        if (!("size_bytes" in $$source)) {
+            this["size_bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GrpcInvokeResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GrpcInvokeResponse {
+        const $$createField3_0 = $$createType22;
+        const $$createField4_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("headers" in $$parsedSource) {
+            $$parsedSource["headers"] = $$createField3_0($$parsedSource["headers"]);
+        }
+        if ("trailers" in $$parsedSource) {
+            $$parsedSource["trailers"] = $$createField4_0($$parsedSource["trailers"]);
+        }
+        return new GrpcInvokeResponse($$parsedSource as Partial<GrpcInvokeResponse>);
+    }
 }
 
 /**
  * GrpcMethodInfo describes a discovered gRPC method.
  */
-export interface GrpcMethodInfo {
+export class GrpcMethodInfo {
     "name": string;
     "full_method": string;
     "input_type": string;
@@ -220,12 +726,47 @@ export interface GrpcMethodInfo {
     "client_streaming": boolean;
     "server_streaming": boolean;
     "sample_input": string;
+
+    /** Creates a new GrpcMethodInfo instance. */
+    constructor($$source: Partial<GrpcMethodInfo> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("full_method" in $$source)) {
+            this["full_method"] = "";
+        }
+        if (!("input_type" in $$source)) {
+            this["input_type"] = "";
+        }
+        if (!("output_type" in $$source)) {
+            this["output_type"] = "";
+        }
+        if (!("client_streaming" in $$source)) {
+            this["client_streaming"] = false;
+        }
+        if (!("server_streaming" in $$source)) {
+            this["server_streaming"] = false;
+        }
+        if (!("sample_input" in $$source)) {
+            this["sample_input"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GrpcMethodInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GrpcMethodInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GrpcMethodInfo($$parsedSource as Partial<GrpcMethodInfo>);
+    }
 }
 
 /**
  * GrpcReflectRequest configures a gRPC server reflection call.
  */
-export interface GrpcReflectRequest {
+export class GrpcReflectRequest {
     "target": string;
     "use_tls": boolean;
     "verify_ssl"?: boolean | null;
@@ -233,40 +774,146 @@ export interface GrpcReflectRequest {
     "client_cert_pem"?: string;
     "client_key_pem"?: string;
     "client_cert_passphrase"?: string;
-    "metadata"?: { [_ in string]?: string } | null;
+    "metadata"?: { [_ in string]?: string };
+
+    /** Creates a new GrpcReflectRequest instance. */
+    constructor($$source: Partial<GrpcReflectRequest> = {}) {
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("use_tls" in $$source)) {
+            this["use_tls"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GrpcReflectRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GrpcReflectRequest {
+        const $$createField7_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("metadata" in $$parsedSource) {
+            $$parsedSource["metadata"] = $$createField7_0($$parsedSource["metadata"]);
+        }
+        return new GrpcReflectRequest($$parsedSource as Partial<GrpcReflectRequest>);
+    }
 }
 
 /**
  * GrpcReflectResponse returns discovered gRPC services and methods.
  */
-export interface GrpcReflectResponse {
-    "services": GrpcServiceInfo[] | null;
+export class GrpcReflectResponse {
+    "services": GrpcServiceInfo[];
+
+    /** Creates a new GrpcReflectResponse instance. */
+    constructor($$source: Partial<GrpcReflectResponse> = {}) {
+        if (!("services" in $$source)) {
+            this["services"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GrpcReflectResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GrpcReflectResponse {
+        const $$createField0_0 = $$createType24;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("services" in $$parsedSource) {
+            $$parsedSource["services"] = $$createField0_0($$parsedSource["services"]);
+        }
+        return new GrpcReflectResponse($$parsedSource as Partial<GrpcReflectResponse>);
+    }
 }
 
 /**
  * GrpcServiceInfo describes a discovered gRPC service.
  */
-export interface GrpcServiceInfo {
+export class GrpcServiceInfo {
     "name": string;
-    "methods": GrpcMethodInfo[] | null;
+    "methods": GrpcMethodInfo[];
+
+    /** Creates a new GrpcServiceInfo instance. */
+    constructor($$source: Partial<GrpcServiceInfo> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("methods" in $$source)) {
+            this["methods"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GrpcServiceInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GrpcServiceInfo {
+        const $$createField1_0 = $$createType26;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("methods" in $$parsedSource) {
+            $$parsedSource["methods"] = $$createField1_0($$parsedSource["methods"]);
+        }
+        return new GrpcServiceInfo($$parsedSource as Partial<GrpcServiceInfo>);
+    }
 }
 
 /**
  * HttpAuthConfig configures backend-executed authentication schemes (AWS SigV4, Digest, NTLM, Hawk, OAuth 1.0).
  */
-export interface HttpAuthConfig {
+export class HttpAuthConfig {
     "type": string;
     "awsv4"?: authscheme$0.AWSSigV4Config | null;
     "digest"?: authscheme$0.DigestConfig | null;
     "ntlm"?: authscheme$0.NTLMConfig | null;
     "hawk"?: authscheme$0.HawkConfig | null;
     "oauth1"?: authscheme$0.OAuth1Config | null;
+
+    /** Creates a new HttpAuthConfig instance. */
+    constructor($$source: Partial<HttpAuthConfig> = {}) {
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HttpAuthConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HttpAuthConfig {
+        const $$createField1_0 = $$createType28;
+        const $$createField2_0 = $$createType30;
+        const $$createField3_0 = $$createType32;
+        const $$createField4_0 = $$createType34;
+        const $$createField5_0 = $$createType36;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("awsv4" in $$parsedSource) {
+            $$parsedSource["awsv4"] = $$createField1_0($$parsedSource["awsv4"]);
+        }
+        if ("digest" in $$parsedSource) {
+            $$parsedSource["digest"] = $$createField2_0($$parsedSource["digest"]);
+        }
+        if ("ntlm" in $$parsedSource) {
+            $$parsedSource["ntlm"] = $$createField3_0($$parsedSource["ntlm"]);
+        }
+        if ("hawk" in $$parsedSource) {
+            $$parsedSource["hawk"] = $$createField4_0($$parsedSource["hawk"]);
+        }
+        if ("oauth1" in $$parsedSource) {
+            $$parsedSource["oauth1"] = $$createField5_0($$parsedSource["oauth1"]);
+        }
+        return new HttpAuthConfig($$parsedSource as Partial<HttpAuthConfig>);
+    }
 }
 
 /**
  * HttpRequestPayload represents the incoming HTTP request configuration from the UI
  */
-export interface HttpRequestPayload {
+export class HttpRequestPayload {
     "request_id"?: string;
 
     /**
@@ -275,7 +922,7 @@ export interface HttpRequestPayload {
     "project_id"?: string;
     "method": string;
     "url": string;
-    "headers": { [_ in string]?: string } | null;
+    "headers": { [_ in string]?: string };
     "body": string;
     "is_base64_body"?: boolean;
     "timeout_ms"?: number;
@@ -287,29 +934,108 @@ export interface HttpRequestPayload {
     "follow_redirects"?: boolean | null;
     "proxy_url"?: string;
     "auth"?: HttpAuthConfig | null;
+
+    /** Creates a new HttpRequestPayload instance. */
+    constructor($$source: Partial<HttpRequestPayload> = {}) {
+        if (!("method" in $$source)) {
+            this["method"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("headers" in $$source)) {
+            this["headers"] = {};
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HttpRequestPayload instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HttpRequestPayload {
+        const $$createField4_0 = $$createType22;
+        const $$createField15_0 = $$createType38;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("headers" in $$parsedSource) {
+            $$parsedSource["headers"] = $$createField4_0($$parsedSource["headers"]);
+        }
+        if ("auth" in $$parsedSource) {
+            $$parsedSource["auth"] = $$createField15_0($$parsedSource["auth"]);
+        }
+        return new HttpRequestPayload($$parsedSource as Partial<HttpRequestPayload>);
+    }
 }
 
 /**
  * HttpResponsePayload represents the executed HTTP response returned to the UI
  */
-export interface HttpResponsePayload {
+export class HttpResponsePayload {
     "status": number;
     "status_text": string;
     "time_ms": number;
     "size_bytes": number;
-    "headers": { [_ in string]?: string } | null;
-    "cookies": { [_ in string]?: string } | null;
+    "headers": { [_ in string]?: string };
+    "cookies": { [_ in string]?: string };
     "body": string;
+
+    /** Creates a new HttpResponsePayload instance. */
+    constructor($$source: Partial<HttpResponsePayload> = {}) {
+        if (!("status" in $$source)) {
+            this["status"] = 0;
+        }
+        if (!("status_text" in $$source)) {
+            this["status_text"] = "";
+        }
+        if (!("time_ms" in $$source)) {
+            this["time_ms"] = 0;
+        }
+        if (!("size_bytes" in $$source)) {
+            this["size_bytes"] = 0;
+        }
+        if (!("headers" in $$source)) {
+            this["headers"] = {};
+        }
+        if (!("cookies" in $$source)) {
+            this["cookies"] = {};
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HttpResponsePayload instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HttpResponsePayload {
+        const $$createField4_0 = $$createType22;
+        const $$createField5_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("headers" in $$parsedSource) {
+            $$parsedSource["headers"] = $$createField4_0($$parsedSource["headers"]);
+        }
+        if ("cookies" in $$parsedSource) {
+            $$parsedSource["cookies"] = $$createField5_0($$parsedSource["cookies"]);
+        }
+        return new HttpResponsePayload($$parsedSource as Partial<HttpResponsePayload>);
+    }
 }
 
 /**
  * Invoice represents an invoice entity fetched directly online from the server
  */
-export interface Invoice {
+export class Invoice {
     "id": string;
     "user_id"?: string;
     "workspace_id": string;
     "plan_id"?: string;
+    "plan_pricing_id"?: string;
+    "billing_period"?: string;
     "type": string;
     "seats": number;
     "price": number;
@@ -323,43 +1049,176 @@ export interface Invoice {
     "paid_at"?: string | null;
     "created_at": string;
     "updated_at": string;
+
+    /** Creates a new Invoice instance. */
+    constructor($$source: Partial<Invoice> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("workspace_id" in $$source)) {
+            this["workspace_id"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("seats" in $$source)) {
+            this["seats"] = 0;
+        }
+        if (!("price" in $$source)) {
+            this["price"] = 0;
+        }
+        if (!("total_amount" in $$source)) {
+            this["total_amount"] = 0;
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("discount_amount" in $$source)) {
+            this["discount_amount"] = 0;
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+        if (!("updated_at" in $$source)) {
+            this["updated_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Invoice instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Invoice {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Invoice($$parsedSource as Partial<Invoice>);
+    }
 }
 
 /**
  * InvoiceListResponse represents paginated invoices response from server
  */
-export interface InvoiceListResponse {
-    "invoices": (Invoice | null)[] | null;
+export class InvoiceListResponse {
+    "invoices": (Invoice | null)[];
     "total": number;
     "page": number;
     "limit": number;
     "total_pages": number;
+
+    /** Creates a new InvoiceListResponse instance. */
+    constructor($$source: Partial<InvoiceListResponse> = {}) {
+        if (!("invoices" in $$source)) {
+            this["invoices"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("page" in $$source)) {
+            this["page"] = 0;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+        if (!("total_pages" in $$source)) {
+            this["total_pages"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InvoiceListResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InvoiceListResponse {
+        const $$createField0_0 = $$createType39;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("invoices" in $$parsedSource) {
+            $$parsedSource["invoices"] = $$createField0_0($$parsedSource["invoices"]);
+        }
+        return new InvoiceListResponse($$parsedSource as Partial<InvoiceListResponse>);
+    }
 }
 
 /**
  * LinkedIdentitiesResult holds linked OAuth providers and whether password is set.
  */
-export interface LinkedIdentitiesResult {
-    "identities": OAuthIdentity[] | null;
+export class LinkedIdentitiesResult {
+    "identities": OAuthIdentity[];
     "has_password": boolean;
+
+    /** Creates a new LinkedIdentitiesResult instance. */
+    constructor($$source: Partial<LinkedIdentitiesResult> = {}) {
+        if (!("identities" in $$source)) {
+            this["identities"] = [];
+        }
+        if (!("has_password" in $$source)) {
+            this["has_password"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LinkedIdentitiesResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LinkedIdentitiesResult {
+        const $$createField0_0 = $$createType41;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("identities" in $$parsedSource) {
+            $$parsedSource["identities"] = $$createField0_0($$parsedSource["identities"]);
+        }
+        return new LinkedIdentitiesResult($$parsedSource as Partial<LinkedIdentitiesResult>);
+    }
 }
 
 /**
  * MemberProjectAccess represents project access configuration for a team member
  */
-export interface MemberProjectAccess {
+export class MemberProjectAccess {
     "project_id": string;
     "project_name": string;
     "project_description": string;
     "has_access": boolean;
     "role": string;
     "can_manage": boolean;
+
+    /** Creates a new MemberProjectAccess instance. */
+    constructor($$source: Partial<MemberProjectAccess> = {}) {
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("project_name" in $$source)) {
+            this["project_name"] = "";
+        }
+        if (!("project_description" in $$source)) {
+            this["project_description"] = "";
+        }
+        if (!("has_access" in $$source)) {
+            this["has_access"] = false;
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+        if (!("can_manage" in $$source)) {
+            this["can_manage"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MemberProjectAccess instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MemberProjectAccess {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MemberProjectAccess($$parsedSource as Partial<MemberProjectAccess>);
+    }
 }
 
 /**
  * OAuthFlowRequest configures an OAuth 2.0 browser authorization flow with a local callback listener.
  */
-export interface OAuthFlowRequest {
+export class OAuthFlowRequest {
     /**
      * authorization_code | implicit
      */
@@ -371,64 +1230,218 @@ export interface OAuthFlowRequest {
     "scope"?: string;
     "redirect_uri"?: string;
     "callback_port"?: number;
+
+    /** Creates a new OAuthFlowRequest instance. */
+    constructor($$source: Partial<OAuthFlowRequest> = {}) {
+        if (!("grant_type" in $$source)) {
+            this["grant_type"] = "";
+        }
+        if (!("auth_url" in $$source)) {
+            this["auth_url"] = "";
+        }
+        if (!("client_id" in $$source)) {
+            this["client_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OAuthFlowRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OAuthFlowRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OAuthFlowRequest($$parsedSource as Partial<OAuthFlowRequest>);
+    }
 }
 
 /**
  * OAuthFlowResponse returns the exchanged OAuth 2.0 access token and metadata.
  */
-export interface OAuthFlowResponse {
+export class OAuthFlowResponse {
     "access_token": string;
     "token_type": string;
     "refresh_token"?: string;
     "expires_in"?: number;
     "redirect_uri"?: string;
+
+    /** Creates a new OAuthFlowResponse instance. */
+    constructor($$source: Partial<OAuthFlowResponse> = {}) {
+        if (!("access_token" in $$source)) {
+            this["access_token"] = "";
+        }
+        if (!("token_type" in $$source)) {
+            this["token_type"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OAuthFlowResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OAuthFlowResponse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OAuthFlowResponse($$parsedSource as Partial<OAuthFlowResponse>);
+    }
 }
 
 /**
  * OAuthIdentity represents a linked external OAuth identity.
  */
-export interface OAuthIdentity {
+export class OAuthIdentity {
     "provider": string;
     "provider_email": string;
     "provider_username": string;
     "created_at": string;
+
+    /** Creates a new OAuthIdentity instance. */
+    constructor($$source: Partial<OAuthIdentity> = {}) {
+        if (!("provider" in $$source)) {
+            this["provider"] = "";
+        }
+        if (!("provider_email" in $$source)) {
+            this["provider_email"] = "";
+        }
+        if (!("provider_username" in $$source)) {
+            this["provider_username"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OAuthIdentity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OAuthIdentity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OAuthIdentity($$parsedSource as Partial<OAuthIdentity>);
+    }
 }
 
 /**
  * PaymentFeeItem represents a payment method channel returned by Duitku
  */
-export interface PaymentFeeItem {
+export class PaymentFeeItem {
     "payment_method": string;
     "payment_name": string;
     "payment_image": string;
     "total_fee": string;
+
+    /** Creates a new PaymentFeeItem instance. */
+    constructor($$source: Partial<PaymentFeeItem> = {}) {
+        if (!("payment_method" in $$source)) {
+            this["payment_method"] = "";
+        }
+        if (!("payment_name" in $$source)) {
+            this["payment_name"] = "";
+        }
+        if (!("payment_image" in $$source)) {
+            this["payment_image"] = "";
+        }
+        if (!("total_fee" in $$source)) {
+            this["total_fee"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PaymentFeeItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PaymentFeeItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PaymentFeeItem($$parsedSource as Partial<PaymentFeeItem>);
+    }
 }
 
 /**
  * PaymentMethodResponse represents the response with payment methods from Duitku
  */
-export interface PaymentMethodResponse {
+export class PaymentMethodResponse {
     "response_code": string;
     "response_message": string;
-    "payment_fee": (PaymentFeeItem | null)[] | null;
+    "payment_fee": (PaymentFeeItem | null)[];
+
+    /** Creates a new PaymentMethodResponse instance. */
+    constructor($$source: Partial<PaymentMethodResponse> = {}) {
+        if (!("response_code" in $$source)) {
+            this["response_code"] = "";
+        }
+        if (!("response_message" in $$source)) {
+            this["response_message"] = "";
+        }
+        if (!("payment_fee" in $$source)) {
+            this["payment_fee"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PaymentMethodResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PaymentMethodResponse {
+        const $$createField2_0 = $$createType44;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("payment_fee" in $$parsedSource) {
+            $$parsedSource["payment_fee"] = $$createField2_0($$parsedSource["payment_fee"]);
+        }
+        return new PaymentMethodResponse($$parsedSource as Partial<PaymentMethodResponse>);
+    }
 }
 
 /**
  * PaymentStatusResponse represents transaction status checked with Duitku
  */
-export interface PaymentStatusResponse {
+export class PaymentStatusResponse {
     "invoice_id": string;
     "status": string;
     "amount": string;
     "status_code": string;
     "status_message": string;
     "is_paid": boolean;
+
+    /** Creates a new PaymentStatusResponse instance. */
+    constructor($$source: Partial<PaymentStatusResponse> = {}) {
+        if (!("invoice_id" in $$source)) {
+            this["invoice_id"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("amount" in $$source)) {
+            this["amount"] = "";
+        }
+        if (!("status_code" in $$source)) {
+            this["status_code"] = "";
+        }
+        if (!("status_message" in $$source)) {
+            this["status_message"] = "";
+        }
+        if (!("is_paid" in $$source)) {
+            this["is_paid"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PaymentStatusResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PaymentStatusResponse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PaymentStatusResponse($$parsedSource as Partial<PaymentStatusResponse>);
+    }
 }
 
 /**
  * PaymentTransactionResponse represents the result of initiating a Duitku payment
  */
-export interface PaymentTransactionResponse {
+export class PaymentTransactionResponse {
     "reference": string;
     "payment_url": string;
     "va_number": string;
@@ -436,30 +1449,159 @@ export interface PaymentTransactionResponse {
     "amount": string;
     "status_code": string;
     "status_message": string;
+
+    /** Creates a new PaymentTransactionResponse instance. */
+    constructor($$source: Partial<PaymentTransactionResponse> = {}) {
+        if (!("reference" in $$source)) {
+            this["reference"] = "";
+        }
+        if (!("payment_url" in $$source)) {
+            this["payment_url"] = "";
+        }
+        if (!("va_number" in $$source)) {
+            this["va_number"] = "";
+        }
+        if (!("qr_string" in $$source)) {
+            this["qr_string"] = "";
+        }
+        if (!("amount" in $$source)) {
+            this["amount"] = "";
+        }
+        if (!("status_code" in $$source)) {
+            this["status_code"] = "";
+        }
+        if (!("status_message" in $$source)) {
+            this["status_message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PaymentTransactionResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PaymentTransactionResponse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PaymentTransactionResponse($$parsedSource as Partial<PaymentTransactionResponse>);
+    }
 }
 
 /**
- * PlanPricing represents pricing details per seat for subscription plans
+ * Plan represents a master subscription plan with its billing pricing options
  */
-export interface PlanPricing {
+export class Plan {
     "id": string;
     "name": string;
     "type": string;
-    "original_price_per_seat": number;
-    "discounted_price_per_seat": number;
-    "discount_percentage": number;
     "min_seats": number;
     "max_seats": number;
     "included_seats": number;
-    "currency": string;
+    "features": string[];
+    "pricings": PlanPricing[];
+
+    /** Creates a new Plan instance. */
+    constructor($$source: Partial<Plan> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("min_seats" in $$source)) {
+            this["min_seats"] = 0;
+        }
+        if (!("max_seats" in $$source)) {
+            this["max_seats"] = 0;
+        }
+        if (!("included_seats" in $$source)) {
+            this["included_seats"] = 0;
+        }
+        if (!("features" in $$source)) {
+            this["features"] = [];
+        }
+        if (!("pricings" in $$source)) {
+            this["pricings"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Plan instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Plan {
+        const $$createField6_0 = $$createType45;
+        const $$createField7_0 = $$createType47;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("features" in $$parsedSource) {
+            $$parsedSource["features"] = $$createField6_0($$parsedSource["features"]);
+        }
+        if ("pricings" in $$parsedSource) {
+            $$parsedSource["pricings"] = $$createField7_0($$parsedSource["pricings"]);
+        }
+        return new Plan($$parsedSource as Partial<Plan>);
+    }
+}
+
+/**
+ * PlanPricing represents a billing period pricing option for a subscription plan
+ */
+export class PlanPricing {
+    "id": string;
+    "plan_id": string;
     "billing_period": string;
-    "features": string[] | null;
+    "duration_days": number;
+    "original_price_per_seat": number;
+    "discounted_price_per_seat": number;
+    "discount_percentage": number;
+    "currency": string;
+
+    /** Creates a new PlanPricing instance. */
+    constructor($$source: Partial<PlanPricing> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("plan_id" in $$source)) {
+            this["plan_id"] = "";
+        }
+        if (!("billing_period" in $$source)) {
+            this["billing_period"] = "";
+        }
+        if (!("duration_days" in $$source)) {
+            this["duration_days"] = 0;
+        }
+        if (!("original_price_per_seat" in $$source)) {
+            this["original_price_per_seat"] = 0;
+        }
+        if (!("discounted_price_per_seat" in $$source)) {
+            this["discounted_price_per_seat"] = 0;
+        }
+        if (!("discount_percentage" in $$source)) {
+            this["discount_percentage"] = 0;
+        }
+        if (!("currency" in $$source)) {
+            this["currency"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PlanPricing instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PlanPricing {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PlanPricing($$parsedSource as Partial<PlanPricing>);
+    }
 }
 
 /**
  * Project represents the local and remote project entity
  */
-export interface Project {
+export class Project {
     "id": string;
     "workspace_id": string;
     "name": string;
@@ -468,15 +1610,64 @@ export interface Project {
     "status": string;
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new Project instance. */
+    constructor($$source: Partial<Project> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("workspace_id" in $$source)) {
+            this["workspace_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Project instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Project {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Project($$parsedSource as Partial<Project>);
+    }
 }
 
 /**
  * ProjectAccessAssignment input payload
  */
-export interface ProjectAccessAssignment {
+export class ProjectAccessAssignment {
     "project_id": string;
     "has_access": boolean;
     "role": string;
+
+    /** Creates a new ProjectAccessAssignment instance. */
+    constructor($$source: Partial<ProjectAccessAssignment> = {}) {
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("has_access" in $$source)) {
+            this["has_access"] = false;
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectAccessAssignment instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ProjectAccessAssignment {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProjectAccessAssignment($$parsedSource as Partial<ProjectAccessAssignment>);
+    }
 }
 
 /**
@@ -484,7 +1675,7 @@ export interface ProjectAccessAssignment {
  * In SQLite and on the server EntityName and Details are encrypted with the workspace DEK;
  * entries returned to the UI are decrypted, and Details is the JSON of ActivityDetails.
  */
-export interface ProjectActivity {
+export class ProjectActivity {
     "id": string;
     "project_id": string;
     "workspace_id": string;
@@ -497,29 +1688,105 @@ export interface ProjectActivity {
     "actor_name"?: string;
     "occurred_at": string;
     "synced_at"?: string;
+
+    /** Creates a new ProjectActivity instance. */
+    constructor($$source: Partial<ProjectActivity> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("workspace_id" in $$source)) {
+            this["workspace_id"] = "";
+        }
+        if (!("entity_type" in $$source)) {
+            this["entity_type"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+        if (!("occurred_at" in $$source)) {
+            this["occurred_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectActivity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ProjectActivity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProjectActivity($$parsedSource as Partial<ProjectActivity>);
+    }
 }
 
 /**
  * ProjectActivityPage is one page of activity history, newest first.
  */
-export interface ProjectActivityPage {
-    "items": (ProjectActivity | null)[] | null;
+export class ProjectActivityPage {
+    "items": (ProjectActivity | null)[];
     "next_cursor"?: string;
+
+    /** Creates a new ProjectActivityPage instance. */
+    constructor($$source: Partial<ProjectActivityPage> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectActivityPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ProjectActivityPage {
+        const $$createField0_0 = $$createType50;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        return new ProjectActivityPage($$parsedSource as Partial<ProjectActivityPage>);
+    }
 }
 
 /**
  * ProjectMemberAssignment represents a change payload for a project member
  */
-export interface ProjectMemberAssignment {
+export class ProjectMemberAssignment {
     "user_id": string;
     "has_access": boolean;
     "role": string;
+
+    /** Creates a new ProjectMemberAssignment instance. */
+    constructor($$source: Partial<ProjectMemberAssignment> = {}) {
+        if (!("user_id" in $$source)) {
+            this["user_id"] = "";
+        }
+        if (!("has_access" in $$source)) {
+            this["has_access"] = false;
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectMemberAssignment instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ProjectMemberAssignment {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProjectMemberAssignment($$parsedSource as Partial<ProjectMemberAssignment>);
+    }
 }
 
 /**
  * ProjectMemberDetail represents a team member's access state in a project
  */
-export interface ProjectMemberDetail {
+export class ProjectMemberDetail {
     "user_id": string;
     "name": string;
     "email": string;
@@ -527,22 +1794,87 @@ export interface ProjectMemberDetail {
     "has_access": boolean;
     "project_role": string;
     "can_manage": boolean;
+
+    /** Creates a new ProjectMemberDetail instance. */
+    constructor($$source: Partial<ProjectMemberDetail> = {}) {
+        if (!("user_id" in $$source)) {
+            this["user_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("email" in $$source)) {
+            this["email"] = "";
+        }
+        if (!("workspace_role" in $$source)) {
+            this["workspace_role"] = "";
+        }
+        if (!("has_access" in $$source)) {
+            this["has_access"] = false;
+        }
+        if (!("project_role" in $$source)) {
+            this["project_role"] = "";
+        }
+        if (!("can_manage" in $$source)) {
+            this["can_manage"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectMemberDetail instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ProjectMemberDetail {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProjectMemberDetail($$parsedSource as Partial<ProjectMemberDetail>);
+    }
 }
 
 /**
  * ProjectMembersResult response
  */
-export interface ProjectMembersResult {
+export class ProjectMembersResult {
     "project_id": string;
     "project_name": string;
     "can_manage": boolean;
-    "members": (ProjectMemberDetail | null)[] | null;
+    "members": (ProjectMemberDetail | null)[];
+
+    /** Creates a new ProjectMembersResult instance. */
+    constructor($$source: Partial<ProjectMembersResult> = {}) {
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("project_name" in $$source)) {
+            this["project_name"] = "";
+        }
+        if (!("can_manage" in $$source)) {
+            this["can_manage"] = false;
+        }
+        if (!("members" in $$source)) {
+            this["members"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProjectMembersResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ProjectMembersResult {
+        const $$createField3_0 = $$createType53;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("members" in $$parsedSource) {
+            $$parsedSource["members"] = $$createField3_0($$parsedSource["members"]);
+        }
+        return new ProjectMembersResult($$parsedSource as Partial<ProjectMembersResult>);
+    }
 }
 
 /**
  * Request represents an API request (offline-first, local domain)
  */
-export interface Request {
+export class Request {
     "id": string;
     "folder_id"?: string;
     "project_id": string;
@@ -564,12 +1896,44 @@ export interface Request {
     "sort": number;
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new Request instance. */
+    constructor($$source: Partial<Request> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("config" in $$source)) {
+            this["config"] = "";
+        }
+        if (!("sort" in $$source)) {
+            this["sort"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Request instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Request {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Request($$parsedSource as Partial<Request>);
+    }
 }
 
 /**
  * RequestHistory represents an executed request and its response stored locally
  */
-export interface RequestHistory {
+export class RequestHistory {
     "id": string;
     "project_id": string;
     "workspace_id": string;
@@ -592,17 +1956,67 @@ export interface RequestHistory {
      */
     "response_data": string;
     "created_at"?: string;
+
+    /** Creates a new RequestHistory instance. */
+    constructor($$source: Partial<RequestHistory> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("workspace_id" in $$source)) {
+            this["workspace_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("method" in $$source)) {
+            this["method"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = 0;
+        }
+        if (!("status_text" in $$source)) {
+            this["status_text"] = "";
+        }
+        if (!("time_ms" in $$source)) {
+            this["time_ms"] = 0;
+        }
+        if (!("size_bytes" in $$source)) {
+            this["size_bytes"] = 0;
+        }
+        if (!("request_data" in $$source)) {
+            this["request_data"] = "";
+        }
+        if (!("response_data" in $$source)) {
+            this["response_data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RequestHistory instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RequestHistory {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RequestHistory($$parsedSource as Partial<RequestHistory>);
+    }
 }
 
 /**
  * SseConnectRequest configures a Server-Sent Events (SSE) stream connection.
  */
-export interface SseConnectRequest {
+export class SseConnectRequest {
     "connection_id": string;
     "project_id"?: string;
     "method"?: string;
     "url": string;
-    "headers"?: { [_ in string]?: string } | null;
+    "headers"?: { [_ in string]?: string };
     "body"?: string;
     "verify_ssl"?: boolean | null;
     "ca_cert_pem"?: string;
@@ -610,27 +2024,90 @@ export interface SseConnectRequest {
     "client_key_pem"?: string;
     "client_cert_passphrase"?: string;
     "proxy_url"?: string;
+
+    /** Creates a new SseConnectRequest instance. */
+    constructor($$source: Partial<SseConnectRequest> = {}) {
+        if (!("connection_id" in $$source)) {
+            this["connection_id"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SseConnectRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SseConnectRequest {
+        const $$createField4_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("headers" in $$parsedSource) {
+            $$parsedSource["headers"] = $$createField4_0($$parsedSource["headers"]);
+        }
+        return new SseConnectRequest($$parsedSource as Partial<SseConnectRequest>);
+    }
 }
 
 /**
  * TeamMember represents a workspace team member received directly from server API
  */
-export interface TeamMember {
+export class TeamMember {
     "id": string;
     "user_id": string;
     "name": string;
     "email": string;
     "role": string;
     "status": string;
-    "projects": string[] | null;
+    "projects": string[];
     "expires_at_unix"?: number;
     "is_expired"?: boolean;
+
+    /** Creates a new TeamMember instance. */
+    constructor($$source: Partial<TeamMember> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("user_id" in $$source)) {
+            this["user_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("email" in $$source)) {
+            this["email"] = "";
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("projects" in $$source)) {
+            this["projects"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TeamMember instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TeamMember {
+        const $$createField6_0 = $$createType45;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("projects" in $$parsedSource) {
+            $$parsedSource["projects"] = $$createField6_0($$parsedSource["projects"]);
+        }
+        return new TeamMember($$parsedSource as Partial<TeamMember>);
+    }
 }
 
 /**
  * TestSuite represents a saved test suite / multi-request flow (offline-first, local domain)
  */
-export interface TestSuite {
+export class TestSuite {
     "id": string;
     "project_id": string;
 
@@ -646,12 +2123,41 @@ export interface TestSuite {
     "sort": number;
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new TestSuite instance. */
+    constructor($$source: Partial<TestSuite> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("project_id" in $$source)) {
+            this["project_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("config" in $$source)) {
+            this["config"] = "";
+        }
+        if (!("sort" in $$source)) {
+            this["sort"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TestSuite instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TestSuite {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TestSuite($$parsedSource as Partial<TestSuite>);
+    }
 }
 
 /**
  * UpdateInfo represents the result of checking for an application update via gRPC.
  */
-export interface UpdateInfo {
+export class UpdateInfo {
     "update_available": boolean;
     "current_version": string;
     "latest_version": string;
@@ -666,12 +2172,68 @@ export interface UpdateInfo {
     "package_type": string;
     "platform": string;
     "arch": string;
+
+    /** Creates a new UpdateInfo instance. */
+    constructor($$source: Partial<UpdateInfo> = {}) {
+        if (!("update_available" in $$source)) {
+            this["update_available"] = false;
+        }
+        if (!("current_version" in $$source)) {
+            this["current_version"] = "";
+        }
+        if (!("latest_version" in $$source)) {
+            this["latest_version"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("changelog" in $$source)) {
+            this["changelog"] = "";
+        }
+        if (!("released_at" in $$source)) {
+            this["released_at"] = "";
+        }
+        if (!("download_id" in $$source)) {
+            this["download_id"] = "";
+        }
+        if (!("file_name" in $$source)) {
+            this["file_name"] = "";
+        }
+        if (!("download_url" in $$source)) {
+            this["download_url"] = "";
+        }
+        if (!("file_size_bytes" in $$source)) {
+            this["file_size_bytes"] = 0;
+        }
+        if (!("checksum_sha256" in $$source)) {
+            this["checksum_sha256"] = "";
+        }
+        if (!("package_type" in $$source)) {
+            this["package_type"] = "";
+        }
+        if (!("platform" in $$source)) {
+            this["platform"] = "";
+        }
+        if (!("arch" in $$source)) {
+            this["arch"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UpdateInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateInfo($$parsedSource as Partial<UpdateInfo>);
+    }
 }
 
 /**
  * User represents the authenticated user entity
  */
-export interface User {
+export class User {
     "id": string;
     "email": string;
     "name": string;
@@ -687,35 +2249,123 @@ export interface User {
     "subscription_end_at"?: string | null;
     "created_at"?: string;
     "has_password"?: boolean;
+
+    /** Creates a new User instance. */
+    constructor($$source: Partial<User> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("email" in $$source)) {
+            this["email"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new User instance from a string or object.
+     */
+    static createFrom($$source: any = {}): User {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new User($$parsedSource as Partial<User>);
+    }
 }
 
 /**
  * UserLookupResponse represents the public lookup information for a user
  */
-export interface UserLookupResponse {
+export class UserLookupResponse {
     "user_id": string;
     "name": string;
     "email": string;
     "public_key": string;
     "status": string;
     "is_registered": boolean;
+
+    /** Creates a new UserLookupResponse instance. */
+    constructor($$source: Partial<UserLookupResponse> = {}) {
+        if (!("user_id" in $$source)) {
+            this["user_id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("email" in $$source)) {
+            this["email"] = "";
+        }
+        if (!("public_key" in $$source)) {
+            this["public_key"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("is_registered" in $$source)) {
+            this["is_registered"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UserLookupResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UserLookupResponse {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UserLookupResponse($$parsedSource as Partial<UserLookupResponse>);
+    }
 }
 
 /**
  * UserProjectAccessResult response
  */
-export interface UserProjectAccessResult {
+export class UserProjectAccessResult {
     "target_user_id": string;
     "target_user_name": string;
     "target_user_role": string;
-    "projects": (MemberProjectAccess | null)[] | null;
+    "projects": (MemberProjectAccess | null)[];
     "can_manage": boolean;
+
+    /** Creates a new UserProjectAccessResult instance. */
+    constructor($$source: Partial<UserProjectAccessResult> = {}) {
+        if (!("target_user_id" in $$source)) {
+            this["target_user_id"] = "";
+        }
+        if (!("target_user_name" in $$source)) {
+            this["target_user_name"] = "";
+        }
+        if (!("target_user_role" in $$source)) {
+            this["target_user_role"] = "";
+        }
+        if (!("projects" in $$source)) {
+            this["projects"] = [];
+        }
+        if (!("can_manage" in $$source)) {
+            this["can_manage"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UserProjectAccessResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UserProjectAccessResult {
+        const $$createField3_0 = $$createType56;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("projects" in $$parsedSource) {
+            $$parsedSource["projects"] = $$createField3_0($$parsedSource["projects"]);
+        }
+        return new UserProjectAccessResult($$parsedSource as Partial<UserProjectAccessResult>);
+    }
 }
 
 /**
  * UserSession represents an active user session in the desktop app
  */
-export interface UserSession {
+export class UserSession {
     "id": string;
     "device_name": string;
     "ip_address": string;
@@ -723,12 +2373,47 @@ export interface UserSession {
     "is_current": boolean;
     "created_at": string;
     "last_active_at": string;
+
+    /** Creates a new UserSession instance. */
+    constructor($$source: Partial<UserSession> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("device_name" in $$source)) {
+            this["device_name"] = "";
+        }
+        if (!("ip_address" in $$source)) {
+            this["ip_address"] = "";
+        }
+        if (!("user_agent" in $$source)) {
+            this["user_agent"] = "";
+        }
+        if (!("is_current" in $$source)) {
+            this["is_current"] = false;
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+        if (!("last_active_at" in $$source)) {
+            this["last_active_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UserSession instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UserSession {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UserSession($$parsedSource as Partial<UserSession>);
+    }
 }
 
 /**
  * VoucherValidation represents the result of validating a voucher code for a plan
  */
-export interface VoucherValidation {
+export class VoucherValidation {
     "valid": boolean;
     "message": string;
     "voucher_id"?: string;
@@ -740,12 +2425,41 @@ export interface VoucherValidation {
     "discount_amount": number;
     "final_amount": number;
     "trial_days"?: number;
+
+    /** Creates a new VoucherValidation instance. */
+    constructor($$source: Partial<VoucherValidation> = {}) {
+        if (!("valid" in $$source)) {
+            this["valid"] = false;
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+        if (!("original_amount" in $$source)) {
+            this["original_amount"] = 0;
+        }
+        if (!("discount_amount" in $$source)) {
+            this["discount_amount"] = 0;
+        }
+        if (!("final_amount" in $$source)) {
+            this["final_amount"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new VoucherValidation instance from a string or object.
+     */
+    static createFrom($$source: any = {}): VoucherValidation {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new VoucherValidation($$parsedSource as Partial<VoucherValidation>);
+    }
 }
 
 /**
  * Workspace represents the local and remote workspace entity
  */
-export interface Workspace {
+export class Workspace {
     "id": string;
     "name": string;
     "type"?: string;
@@ -759,12 +2473,35 @@ export interface Workspace {
     "deleted_at"?: string | null;
     "created_at"?: string;
     "updated_at"?: string;
+
+    /** Creates a new Workspace instance. */
+    constructor($$source: Partial<Workspace> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Workspace instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Workspace {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Workspace($$parsedSource as Partial<Workspace>);
+    }
 }
 
 /**
  * WorkspaceInvitation represents an incoming workspace invitation for the current user
  */
-export interface WorkspaceInvitation {
+export class WorkspaceInvitation {
     "id": string;
     "workspace_id": string;
     "workspace_name": string;
@@ -775,12 +2512,50 @@ export interface WorkspaceInvitation {
     "created_at": string;
     "expires_at_unix"?: number;
     "is_expired"?: boolean;
+
+    /** Creates a new WorkspaceInvitation instance. */
+    constructor($$source: Partial<WorkspaceInvitation> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("workspace_id" in $$source)) {
+            this["workspace_id"] = "";
+        }
+        if (!("workspace_name" in $$source)) {
+            this["workspace_name"] = "";
+        }
+        if (!("inviter_name" in $$source)) {
+            this["inviter_name"] = "";
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+        if (!("dek_encrypted" in $$source)) {
+            this["dek_encrypted"] = "";
+        }
+        if (!("invite_key" in $$source)) {
+            this["invite_key"] = "";
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceInvitation instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceInvitation {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WorkspaceInvitation($$parsedSource as Partial<WorkspaceInvitation>);
+    }
 }
 
 /**
  * WorkspaceTeamsResponse represents the enriched team response from the server API
  */
-export interface WorkspaceTeamsResponse {
+export class WorkspaceTeamsResponse {
     "workspace_id": string;
     "workspace_name": string;
     "type": string;
@@ -789,21 +2564,150 @@ export interface WorkspaceTeamsResponse {
     "current_period_start"?: string | null;
     "subscription_end_at"?: string | null;
     "is_expired": boolean;
-    "members": (TeamMember | null)[] | null;
+    "members": (TeamMember | null)[];
+
+    /** Creates a new WorkspaceTeamsResponse instance. */
+    constructor($$source: Partial<WorkspaceTeamsResponse> = {}) {
+        if (!("workspace_id" in $$source)) {
+            this["workspace_id"] = "";
+        }
+        if (!("workspace_name" in $$source)) {
+            this["workspace_name"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("seats_limit" in $$source)) {
+            this["seats_limit"] = 0;
+        }
+        if (!("seats_used" in $$source)) {
+            this["seats_used"] = 0;
+        }
+        if (!("is_expired" in $$source)) {
+            this["is_expired"] = false;
+        }
+        if (!("members" in $$source)) {
+            this["members"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceTeamsResponse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceTeamsResponse {
+        const $$createField8_0 = $$createType59;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("members" in $$parsedSource) {
+            $$parsedSource["members"] = $$createField8_0($$parsedSource["members"]);
+        }
+        return new WorkspaceTeamsResponse($$parsedSource as Partial<WorkspaceTeamsResponse>);
+    }
 }
 
 /**
  * WsConnectRequest represents a WebSocket connection request from the UI.
  */
-export interface WsConnectRequest {
+export class WsConnectRequest {
     "connection_id": string;
     "project_id"?: string;
     "url": string;
-    "headers"?: { [_ in string]?: string } | null;
-    "subprotocols"?: string[] | null;
+    "headers"?: { [_ in string]?: string };
+    "subprotocols"?: string[];
     "verify_ssl"?: boolean | null;
     "ca_cert_pem"?: string;
     "client_cert_pem"?: string;
     "client_key_pem"?: string;
     "client_cert_passphrase"?: string;
+
+    /** Creates a new WsConnectRequest instance. */
+    constructor($$source: Partial<WsConnectRequest> = {}) {
+        if (!("connection_id" in $$source)) {
+            this["connection_id"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WsConnectRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WsConnectRequest {
+        const $$createField3_0 = $$createType22;
+        const $$createField4_0 = $$createType45;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("headers" in $$parsedSource) {
+            $$parsedSource["headers"] = $$createField3_0($$parsedSource["headers"]);
+        }
+        if ("subprotocols" in $$parsedSource) {
+            $$parsedSource["subprotocols"] = $$createField4_0($$parsedSource["subprotocols"]);
+        }
+        return new WsConnectRequest($$parsedSource as Partial<WsConnectRequest>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = User.createFrom;
+const $$createType1 = AuthTokens.createFrom;
+const $$createType2 = ChatMention.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = ChatMessage.createFrom;
+const $$createType6 = $Create.Nullable($$createType5);
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = Workspace.createFrom;
+const $$createType9 = $Create.Nullable($$createType8);
+const $$createType10 = Invoice.createFrom;
+const $$createType11 = $Create.Nullable($$createType10);
+const $$createType12 = PaymentTransactionResponse.createFrom;
+const $$createType13 = $Create.Nullable($$createType12);
+const $$createType14 = EnvironmentValue.createFrom;
+const $$createType15 = $Create.Nullable($$createType14);
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = FeedbackMessage.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = Feedback.createFrom;
+const $$createType20 = $Create.Nullable($$createType19);
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = $Create.Map($Create.Any, $Create.Any);
+const $$createType23 = GrpcServiceInfo.createFrom;
+const $$createType24 = $Create.Array($$createType23);
+const $$createType25 = GrpcMethodInfo.createFrom;
+const $$createType26 = $Create.Array($$createType25);
+const $$createType27 = authscheme$0.AWSSigV4Config.createFrom;
+const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = authscheme$0.DigestConfig.createFrom;
+const $$createType30 = $Create.Nullable($$createType29);
+const $$createType31 = authscheme$0.NTLMConfig.createFrom;
+const $$createType32 = $Create.Nullable($$createType31);
+const $$createType33 = authscheme$0.HawkConfig.createFrom;
+const $$createType34 = $Create.Nullable($$createType33);
+const $$createType35 = authscheme$0.OAuth1Config.createFrom;
+const $$createType36 = $Create.Nullable($$createType35);
+const $$createType37 = HttpAuthConfig.createFrom;
+const $$createType38 = $Create.Nullable($$createType37);
+const $$createType39 = $Create.Array($$createType11);
+const $$createType40 = OAuthIdentity.createFrom;
+const $$createType41 = $Create.Array($$createType40);
+const $$createType42 = PaymentFeeItem.createFrom;
+const $$createType43 = $Create.Nullable($$createType42);
+const $$createType44 = $Create.Array($$createType43);
+const $$createType45 = $Create.Array($Create.Any);
+const $$createType46 = PlanPricing.createFrom;
+const $$createType47 = $Create.Array($$createType46);
+const $$createType48 = ProjectActivity.createFrom;
+const $$createType49 = $Create.Nullable($$createType48);
+const $$createType50 = $Create.Array($$createType49);
+const $$createType51 = ProjectMemberDetail.createFrom;
+const $$createType52 = $Create.Nullable($$createType51);
+const $$createType53 = $Create.Array($$createType52);
+const $$createType54 = MemberProjectAccess.createFrom;
+const $$createType55 = $Create.Nullable($$createType54);
+const $$createType56 = $Create.Array($$createType55);
+const $$createType57 = TeamMember.createFrom;
+const $$createType58 = $Create.Nullable($$createType57);
+const $$createType59 = $Create.Array($$createType58);

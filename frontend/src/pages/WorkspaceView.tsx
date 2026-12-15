@@ -48,7 +48,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [showRenewModal, setShowRenewModal] = useState(false);
   const [isUpgrading, setIsUpgrading] = useState<boolean>(false);
   const [isRenewing, setIsRenewing] = useState<boolean>(false);
-  const [plans, setPlans] = useState<domain.PlanPricing[]>([]);
+  const [plans, setPlans] = useState<domain.Plan[]>([]);
   const [selectedBillingPeriod, setSelectedBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
 
   useEffect(() => {
@@ -63,8 +63,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     }
   }, []);
 
-  const proMonthlyPlan = plans.find((p) => p.type === 'pro' && p.billing_period !== 'yearly');
-  const proYearlyPlan = plans.find((p) => p.type === 'pro' && p.billing_period === 'yearly');
+  const proMasterPlan = plans.find((p) => p.type === 'pro');
+  const proMonthlyPlan = proMasterPlan?.pricings?.find((pr) => pr.billing_period !== 'yearly');
+  const proYearlyPlan = proMasterPlan?.pricings?.find((pr) => pr.billing_period === 'yearly');
   const proPlan = selectedBillingPeriod === 'yearly' ? (proYearlyPlan || proMonthlyPlan) : (proMonthlyPlan || proYearlyPlan);
   const proOriginalPrice = proPlan?.original_price_per_seat ?? (selectedBillingPeriod === 'yearly' ? 720000 : 60000);
   const proDiscountedPrice = proPlan?.discounted_price_per_seat ?? (selectedBillingPeriod === 'yearly' ? 300000 : 30000);

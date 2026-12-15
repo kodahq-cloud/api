@@ -20,6 +20,8 @@ export interface InvoiceItem {
   id: string;
   workspace_id: string;
   plan_id?: string;
+  plan_pricing_id?: string;
+  billing_period?: string;
   type: string;
   seats: number;
   price: number;
@@ -666,9 +668,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       <td className="px-4 py-3 text-on-surface-variant font-mono text-xs">
                         {inv.plan_id?.toLowerCase().includes('enterprise')
                           ? `${inv.seats} seats`
-                          : inv.plan_id === 'plan_pro_yearly'
+                          : inv.billing_period === 'yearly' ||
+                              inv.plan_pricing_id === 'plan_pro_yearly' ||
+                              inv.plan_id === 'plan_pro_yearly'
                             ? t('subscription.proYearlyName', 'Pro (Yearly)')
-                            : inv.plan_id === 'plan_pro'
+                            : inv.billing_period === 'monthly' ||
+                                inv.plan_pricing_id === 'plan_pro_monthly'
                               ? t('subscription.proMonthlyName', 'Pro (Monthly)')
                               : inv.plan_id === 'plan_free'
                                 ? 'Free'

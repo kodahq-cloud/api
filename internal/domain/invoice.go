@@ -6,6 +6,8 @@ type Invoice struct {
 	UserID        string  `json:"user_id,omitempty"`
 	WorkspaceID   string  `json:"workspace_id"`
 	PlanID        string  `json:"plan_id,omitempty"`
+	PlanPricingID string  `json:"plan_pricing_id,omitempty"`
+	BillingPeriod string  `json:"billing_period,omitempty"`
 	Type          string  `json:"type"`
 	Seats         int     `json:"seats"`
 	Price         float64 `json:"price"`
@@ -73,20 +75,28 @@ type CreateWorkspaceWithBillingResult struct {
 	Payment   *PaymentTransactionResponse `json:"payment"`
 }
 
-// PlanPricing represents pricing details per seat for subscription plans
+// PlanPricing represents a billing period pricing option for a subscription plan
 type PlanPricing struct {
-	ID                     string   `json:"id"`
-	Name                   string   `json:"name"`
-	Type                   string   `json:"type"`
-	OriginalPricePerSeat   float64  `json:"original_price_per_seat"`
-	DiscountedPricePerSeat float64  `json:"discounted_price_per_seat"`
-	DiscountPercentage     float64  `json:"discount_percentage"`
-	MinSeats               int      `json:"min_seats"`
-	MaxSeats               int      `json:"max_seats"`
-	IncludedSeats          int      `json:"included_seats"`
-	Currency               string   `json:"currency"`
-	BillingPeriod          string   `json:"billing_period"`
-	Features               []string `json:"features"`
+	ID                     string  `json:"id"`
+	PlanID                 string  `json:"plan_id"`
+	BillingPeriod          string  `json:"billing_period"`
+	DurationDays           int     `json:"duration_days"`
+	OriginalPricePerSeat   float64 `json:"original_price_per_seat"`
+	DiscountedPricePerSeat float64 `json:"discounted_price_per_seat"`
+	DiscountPercentage     float64 `json:"discount_percentage"`
+	Currency               string  `json:"currency"`
+}
+
+// Plan represents a master subscription plan with its billing pricing options
+type Plan struct {
+	ID            string        `json:"id"`
+	Name          string        `json:"name"`
+	Type          string        `json:"type"`
+	MinSeats      int           `json:"min_seats"`
+	MaxSeats      int           `json:"max_seats"`
+	IncludedSeats int           `json:"included_seats"`
+	Features      []string      `json:"features"`
+	Pricings      []PlanPricing `json:"pricings"`
 }
 
 // VoucherValidation represents the result of validating a voucher code for a plan

@@ -44,7 +44,7 @@ type AuthClient interface {
 	CreateSubscriptionInvoice(ctx context.Context, accessToken, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error)
 	ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error)
 	ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
-	GetPlans(ctx context.Context, accessToken string) ([]*domain.PlanPricing, error)
+	GetPlans(ctx context.Context, accessToken string) ([]*domain.Plan, error)
 	GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error)
 	CreatePaymentTransaction(ctx context.Context, accessToken, invoiceID, paymentMethod string) (*domain.PaymentTransactionResponse, error)
 	CheckPaymentStatus(ctx context.Context, accessToken, invoiceID string) (*domain.PaymentStatusResponse, error)
@@ -187,7 +187,7 @@ type Auth interface {
 	CreateSubscriptionInvoice(ctx context.Context, planID, invType, paymentMethod, voucherCode string) (*domain.Invoice, error)
 	ValidateVoucher(ctx context.Context, planID, code string) (*domain.VoucherValidation, error)
 	ListInvoices(ctx context.Context, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error)
-	GetPlans(ctx context.Context) ([]*domain.PlanPricing, error)
+	GetPlans(ctx context.Context) ([]*domain.Plan, error)
 	TriggerSync(ctx context.Context) error
 	StartAutoSync(ctx context.Context)
 	StopAutoSync()
