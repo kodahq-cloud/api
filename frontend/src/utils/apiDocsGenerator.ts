@@ -138,6 +138,15 @@ function renderRequestDoc(req: ApiRequestItem, lines: string[]) {
   lines.push('---\n');
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Generate a standalone, styled, offline-capable HTML documentation page
  */
@@ -148,8 +157,10 @@ export function generateHtmlDocs(
   projectDescription?: string
 ): string {
   const mdContent = generateMarkdownDocs(projectName, folders, requests, projectDescription);
-  // Escaping for HTML inclusion
-  const safeTitle = projectName.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const safeTitle = escapeHtml(projectName || '');
+  const safeProjectDescription = projectDescription
+    ? escapeHtml(projectDescription)
+    : 'Interactive API Reference &amp; Documentation';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -264,7 +275,7 @@ export function generateHtmlDocs(
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #27272a; padding-bottom:16px;">
       <div>
         <h1 style="border:none; margin:0; padding:0;">${safeTitle}</h1>
-        <p style="color:#a1a1aa; margin:4px 0 0 0;">${projectDescription || 'Interactive API Reference & Documentation'}</p>
+        <p style="color:#a1a1aa; margin:4px 0 0 0;">${safeProjectDescription}</p>
       </div>
       <button onclick="window.print()" style="padding:8px 16px; background:#2563EB; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">Print / Save PDF</button>
     </div>
@@ -273,22 +284,25 @@ export function generateHtmlDocs(
       ${folders.map((folder) => {
         const folderReqs = requests.filter((r) => r.folderId === folder.id || r.folder_id === folder.id);
         return `
-          <h2>${folder.name}</h2>
-          ${folderReqs.map((req) => `
+          <h2>${escapeHtml(folder.name || '')}</h2>
+          ${folderReqs.map((req) => {
+            const safeMethod = escapeHtml(req.method || '');
+            const safeMethodClass = (req.method || '').replace(/[^a-zA-Z0-9_-]/g, '');
+            return `
             <div class="endpoint-card">
-              <h3 style="margin-top:0;">${req.name || 'Untitled Endpoint'}</h3>
+              <h3 style="margin-top:0;">${escapeHtml(req.name || 'Untitled Endpoint')}</h3>
               <div class="method-url">
-                <span class="badge badge-${req.method}">${req.method}</span>
-                <span style="color:#e2e8f0;">${req.url || '/'}</span>
+                <span class="badge badge-${safeMethodClass}">${safeMethod}</span>
+                <span style="color:#e2e8f0;">${escapeHtml(req.url || '/')}</span>
               </div>
-              ${req.description ? `<p style="color:#a1a1aa; font-size:0.9rem;">${req.description}</p>` : ''}
+              ${req.description ? `<p style="color:#a1a1aa; font-size:0.9rem;">${escapeHtml(req.description)}</p>` : ''}
 
               ${(req.headers || []).filter((h) => h.enabled !== false && h.key).length > 0 ? `
                 <h4>Headers</h4>
                 <table>
                   <tr><th>Key</th><th>Value</th><th>Description</th></tr>
                   ${req.headers.filter((h) => h.enabled !== false && h.key).map((h) => `
-                    <tr><td><code>${h.key}</code></td><td><code>${h.value || ''}</code></td><td>${h.description || '-'}</td></tr>
+                    <tr><td><code>${escapeHtml(h.key || '')}</code></td><td><code>${escapeHtml(h.value || '')}</code></td><td>${escapeHtml(h.description || '-')}</td></tr>
                   `).join('')}
                 </table>
               ` : ''}
@@ -298,17 +312,18 @@ export function generateHtmlDocs(
                 <table>
                   <tr><th>Key</th><th>Value</th><th>Description</th></tr>
                   ${req.params.filter((p) => p.enabled !== false && p.key).map((p) => `
-                    <tr><td><code>${p.key}</code></td><td><code>${p.value || ''}</code></td><td>${p.description || '-'}</td></tr>
+                    <tr><td><code>${escapeHtml(p.key || '')}</code></td><td><code>${escapeHtml(p.value || '')}</code></td><td>${escapeHtml(p.description || '-')}</td></tr>
                   `).join('')}
                 </table>
               ` : ''}
 
               ${req.body?.type === 'json' && (req.body.json || req.body.raw) ? `
                 <h4>Request Body (JSON)</h4>
-                <pre><code>${req.body.json || req.body.raw}</code></pre>
+                <pre><code>${escapeHtml(req.body.json || req.body.raw || '')}</code></pre>
               ` : ''}
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         `;
       }).join('')}
     </div>

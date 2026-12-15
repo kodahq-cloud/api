@@ -152,7 +152,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               srcDoc={htmlDocs}
               title="API Docs Preview"
               className="w-full h-full border-0 min-h-[450px]"
-              sandbox="allow-same-origin allow-scripts"
+              sandbox="allow-scripts allow-modals"
             />
           ) : (
             <div className="p-4 bg-[#0A0F1D] text-gray-200 font-mono text-xs leading-relaxed select-text min-h-full">

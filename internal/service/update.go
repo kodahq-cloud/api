@@ -28,13 +28,15 @@ import (
 )
 
 type updateService struct {
-	cfg           *config.Config
-	releaseClient ports.ReleaseClient
-	httpClient    *http.Client
-	installFn     func(filePath string, info domain.UpdateInfo) error
-	quitFn        func()
-	clientIDOnce  sync.Once
-	clientID      string
+	cfg            *config.Config
+	releaseClient  ports.ReleaseClient
+	httpClient     *http.Client
+	installFn      func(filePath string, info domain.UpdateInfo) error
+	quitFn         func()
+	clientIDOnce   sync.Once
+	clientID       string
+	verifiedMu     sync.RWMutex
+	verifiedUpdate *domain.UpdateInfo
 }
 
 // NewUpdateService creates a new UpdateService instance.
@@ -78,10 +80,53 @@ func (s *updateService) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo,
 		return nil, err
 	}
 
+	if info != nil && info.UpdateAvailable {
+		copied := *info
+		s.verifiedMu.Lock()
+		s.verifiedUpdate = &copied
+		s.verifiedMu.Unlock()
+	}
+
 	return info, nil
 }
 
+func (s *updateService) resolveVerifiedUpdate(ctx context.Context, requestedVersion string) (*domain.UpdateInfo, error) {
+	s.verifiedMu.RLock()
+	cached := s.verifiedUpdate
+	s.verifiedMu.RUnlock()
+
+	if cached != nil && cached.UpdateAvailable && (requestedVersion == "" || cached.LatestVersion == requestedVersion) {
+		copied := *cached
+		return &copied, nil
+	}
+
+	if s.releaseClient == nil {
+		return nil, errors.New("release client is not initialized")
+	}
+
+	platform, arch, pkgType := detectRuntimeTarget()
+	fresh, err := s.releaseClient.CheckUpdate(ctx, s.GetCurrentVersion(), platform, arch, pkgType)
+	if err != nil {
+		return nil, fmt.Errorf("failed to verify update metadata with release server: %w", err)
+	}
+	if fresh == nil || !fresh.UpdateAvailable {
+		return nil, errors.New("no verified update is available from release server")
+	}
+
+	copied := *fresh
+	s.verifiedMu.Lock()
+	s.verifiedUpdate = &copied
+	s.verifiedMu.Unlock()
+	return &copied, nil
+}
+
 func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error {
+	verified, err := s.resolveVerifiedUpdate(ctx, strings.TrimSpace(info.LatestVersion))
+	if err != nil {
+		return err
+	}
+	info = *verified
+
 	downloadURL := strings.TrimSpace(info.DownloadURL)
 	if downloadURL == "" {
 		return errors.New("download URL is empty")

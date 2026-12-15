@@ -65,7 +65,17 @@ func TestUpdateService_DownloadAndInstallUpdate_Success(t *testing.T) {
 	defer srv.Close()
 
 	cfg := &config.Config{AppVersion: "1.1.10"}
-	client := &mockReleaseClient{}
+	client := &mockReleaseClient{
+		info: &domain.UpdateInfo{
+			UpdateAvailable: true,
+			LatestVersion:   "1.2.0",
+			DownloadID:      "dl-1",
+			FileName:        "Koda-API-1.2.0.AppImage",
+			DownloadURL:     srv.URL + "/Koda-API-1.2.0.AppImage?X-Amz-Signature=123",
+			FileSizeBytes:   int64(len(payload)),
+			ChecksumSHA256:  checksum,
+		},
+	}
 	svc := NewUpdateService(cfg, client).(*updateService)
 
 	var installedPath string
@@ -74,13 +84,14 @@ func TestUpdateService_DownloadAndInstallUpdate_Success(t *testing.T) {
 		return nil
 	}
 
+	// Even if IPC caller passes untrusted metadata, DownloadAndInstallUpdate must use server-verified metadata.
 	err := svc.DownloadAndInstallUpdate(context.Background(), domain.UpdateInfo{
 		LatestVersion:  "1.2.0",
-		DownloadID:     "dl-1",
-		FileName:       "Koda-API-1.2.0.AppImage",
-		DownloadURL:    srv.URL + "/Koda-API-1.2.0.AppImage?X-Amz-Signature=123",
-		FileSizeBytes:  int64(len(payload)),
-		ChecksumSHA256: checksum,
+		DownloadID:     "dl-spoofed",
+		FileName:       "evil.AppImage",
+		DownloadURL:    "https://evil.example.com/evil.AppImage",
+		FileSizeBytes:  123,
+		ChecksumSHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	})
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -101,7 +112,15 @@ func TestUpdateService_DownloadAndInstallUpdate_ChecksumMismatch(t *testing.T) {
 	defer srv.Close()
 
 	cfg := &config.Config{AppVersion: "1.1.10"}
-	svc := NewUpdateService(cfg, &mockReleaseClient{}).(*updateService)
+	svc := NewUpdateService(cfg, &mockReleaseClient{
+		info: &domain.UpdateInfo{
+			UpdateAvailable: true,
+			LatestVersion:   "1.2.0",
+			FileName:        "Koda-API-1.2.0.AppImage",
+			DownloadURL:     srv.URL + "/Koda-API-1.2.0.AppImage",
+			ChecksumSHA256:  "0000000000000000000000000000000000000000000000000000000000000000",
+		},
+	}).(*updateService)
 
 	installCalled := false
 	svc.installFn = func(filePath string, info domain.UpdateInfo) error {
@@ -125,7 +144,14 @@ func TestUpdateService_DownloadAndInstallUpdate_ChecksumMismatch(t *testing.T) {
 
 func TestUpdateService_DownloadAndInstallUpdate_MissingChecksum(t *testing.T) {
 	cfg := &config.Config{AppVersion: "1.1.10"}
-	svc := NewUpdateService(cfg, &mockReleaseClient{}).(*updateService)
+	svc := NewUpdateService(cfg, &mockReleaseClient{
+		info: &domain.UpdateInfo{
+			UpdateAvailable: true,
+			LatestVersion:   "1.2.0",
+			FileName:        "Koda-API-1.2.0.AppImage",
+			DownloadURL:     "https://s3.example.com/Koda-API-1.2.0.AppImage",
+		},
+	}).(*updateService)
 
 	installCalled := false
 	svc.installFn = func(filePath string, info domain.UpdateInfo) error {
@@ -148,7 +174,15 @@ func TestUpdateService_DownloadAndInstallUpdate_MissingChecksum(t *testing.T) {
 
 func TestUpdateService_DownloadAndInstallUpdate_InsecureURL(t *testing.T) {
 	cfg := &config.Config{AppVersion: "1.1.10"}
-	svc := NewUpdateService(cfg, &mockReleaseClient{}).(*updateService)
+	svc := NewUpdateService(cfg, &mockReleaseClient{
+		info: &domain.UpdateInfo{
+			UpdateAvailable: true,
+			LatestVersion:   "1.2.0",
+			FileName:        "Koda-API-1.2.0.AppImage",
+			DownloadURL:     "http://evil.example.com/Koda-API-1.2.0.AppImage",
+			ChecksumSHA256:  "0000000000000000000000000000000000000000000000000000000000000000",
+		},
+	}).(*updateService)
 
 	err := svc.DownloadAndInstallUpdate(context.Background(), domain.UpdateInfo{
 		LatestVersion:  "1.2.0",
