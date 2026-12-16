@@ -556,6 +556,29 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
     }
   };
 
+  const createWorkspaceModal = (
+    <CreateWorkspaceModal
+      isOpen={showCreateWorkspaceModal}
+      onClose={() => setShowCreateWorkspaceModal(false)}
+      onSuccess={(newWs) => {
+        const wsObj: LocalWorkspace = {
+          id: newWs.id,
+          name: newWs.name,
+          type: newWs.type || 'pro',
+          seats: newWs.seats || 5,
+          status: newWs.status || 'active',
+          role: newWs.role || 'owner',
+          current_period_start: newWs.current_period_start,
+          subscription_end_at: newWs.subscription_end_at,
+        };
+        setWorkspaces((prev) => [...prev.filter((w) => w.id !== wsObj.id), wsObj]);
+        handleSelectWorkspace(wsObj);
+        setShowCreateWorkspaceModal(false);
+        handleManualSync();
+      }}
+    />
+  );
+
   // If user has NO workspaces, display blank screen with TopBar and "Create Workspace" CTA
   if (workspaces.length === 0) {
     return (
@@ -675,11 +698,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
               setSettingsTab(tab || 'appearance');
               setShowSettingsModal(true);
             }}
-            onOpenCreateWorkspace={() => setShowWorkspaceModal(true)}
+            onOpenCreateWorkspace={() => setShowCreateWorkspaceModal(true)}
             onTriggerSync={handleManualSync}
             onToggleTheme={handleToggleTheme}
           />
 
+          {createWorkspaceModal}
         </div>
       </ToastProvider>
     );
@@ -1039,26 +1063,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
       )}
 
       {/* Create Workspace Modal with Seats & Duitku Payment */}
-      <CreateWorkspaceModal
-        isOpen={showCreateWorkspaceModal}
-        onClose={() => setShowCreateWorkspaceModal(false)}
-        onSuccess={(newWs) => {
-          const wsObj: LocalWorkspace = {
-            id: newWs.id,
-            name: newWs.name,
-            type: newWs.type || 'pro',
-            seats: newWs.seats || 5,
-            status: newWs.status || 'active',
-            role: newWs.role || 'owner',
-            current_period_start: newWs.current_period_start,
-            subscription_end_at: newWs.subscription_end_at,
-          };
-          setWorkspaces((prev) => [...prev.filter((w) => w.id !== wsObj.id), wsObj]);
-          handleSelectWorkspace(wsObj);
-          setShowCreateWorkspaceModal(false);
-          handleManualSync();
-        }}
-      />
+      {createWorkspaceModal}
 
       {/* Settings Modal (Theme & Display, Profile, Security) */}
       <SettingsModal

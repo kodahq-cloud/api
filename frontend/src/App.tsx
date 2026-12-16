@@ -207,7 +207,7 @@ export const App: React.FC = () => {
       {currentView === 'login' && (
         <Login
           initialError={authExpiredNotice}
-          onSuccess={(user) => {
+          onSuccess={async (user) => {
             setAuthExpiredNotice(null);
             useUserStore.getState().setUser(user);
             if (user?.language) {
@@ -218,7 +218,7 @@ export const App: React.FC = () => {
               applyTheme(user.theme as ThemeMode);
             }
             setShowPlanOnboarding(shouldPromptPlanSelection(user));
-            syncKeyStatus(user);
+            await syncKeyStatus(user);
             setCurrentView('workspace');
           }}
           onNavigateRegister={() => {
@@ -235,14 +235,14 @@ export const App: React.FC = () => {
       {currentView === 'register' && (
         <Register
           onSuccess={() => setCurrentView('login')}
-          onOAuthSuccess={(user) => {
+          onOAuthSuccess={async (user) => {
             setAuthExpiredNotice(null);
             useUserStore.getState().setUser(user);
             if (user?.language) {
               setLanguage(user.language as Language);
             }
             setShowPlanOnboarding(shouldPromptPlanSelection(user));
-            syncKeyStatus(user);
+            await syncKeyStatus(user);
             setCurrentView('workspace');
           }}
           onNavigateLogin={() => setCurrentView('login')}
@@ -256,7 +256,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {currentView === 'workspace' && (
+      {currentView === 'workspace' && keyStatus === 'unlocked' && (
         <Workspace
           user={currentUser}
           onUserUpdated={(updatedUser) => useUserStore.getState().setUser(updatedUser)}

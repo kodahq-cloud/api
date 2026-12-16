@@ -211,20 +211,30 @@ export const Login: React.FC<LoginProps> = ({
             </div>
 
             {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-6 bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-low shadow-sm"
-            >
-              {loading ? (
-                <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
-              ) : (
-                <>
-                  <span>Login</span>
-                  <span className="material-symbols-outlined text-[16px]">login</span>
-                </>
-              )}
-            </button>
+            <div className="mt-6 space-y-2">
+              <button
+                type="submit"
+                disabled={loading || guestLoading || oauthLoading !== null}
+                className="w-full bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-low shadow-sm disabled:opacity-50"
+              >
+                {loading ? (
+                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                ) : (
+                  <>
+                    <span>Login</span>
+                    <span className="material-symbols-outlined text-[16px]">login</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onNavigateRegister}
+                disabled={loading || guestLoading || oauthLoading !== null}
+                className="w-full border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Register
+              </button>
+            </div>
           </form>
 
           {/* Divider */}
@@ -237,19 +247,19 @@ export const Login: React.FC<LoginProps> = ({
           </div>
 
           {/* OAuth Login Buttons */}
-          <div className="grid grid-cols-2 gap-2.5 mb-3">
+          <div className="grid grid-cols-2 gap-3 mb-3">
             <button
               type="button"
               disabled={loading || guestLoading || oauthLoading !== null}
               onClick={() => handleOAuthLogin('google')}
-              className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               {oauthLoading === 'google' ? (
-                <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
               ) : (
                 <>
-                  <GoogleLogo className="w-4 h-4" />
-                  <span className="font-semibold">Google</span>
+                  <GoogleLogo className="w-5 h-5 shrink-0" />
+                  <span>Google</span>
                 </>
               )}
             </button>
@@ -257,14 +267,14 @@ export const Login: React.FC<LoginProps> = ({
               type="button"
               disabled={loading || guestLoading || oauthLoading !== null}
               onClick={() => handleOAuthLogin('github')}
-              className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               {oauthLoading === 'github' ? (
-                <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
               ) : (
                 <>
-                  <GitHubLogo className="w-4 h-4" />
-                  <span className="font-semibold">GitHub</span>
+                  <GitHubLogo className="w-5 h-5 shrink-0" />
+                  <span>GitHub</span>
                 </>
               )}
             </button>
@@ -274,9 +284,9 @@ export const Login: React.FC<LoginProps> = ({
           <button
             type="button"
             data-testid="login-guest-btn"
-            disabled={loading || guestLoading}
+            disabled={loading || guestLoading || oauthLoading !== null}
             onClick={handleGuestLogin}
-            className="w-full bg-surface-container hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs group"
+            className="w-full bg-surface-container hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs group disabled:opacity-50"
           >
             {guestLoading ? (
               <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
@@ -296,15 +306,6 @@ export const Login: React.FC<LoginProps> = ({
 
         {/* Footer Links */}
         <div className="mt-6 text-center space-y-3">
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
-            Need an account?{' '}
-            <button
-              onClick={onNavigateRegister}
-              className="text-primary hover:text-primary-fixed hover:underline transition-all ml-1 font-medium"
-            >
-              Register
-            </button>
-          </p>
 
           <div>
             <button

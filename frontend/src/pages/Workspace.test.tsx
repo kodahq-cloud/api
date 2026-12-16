@@ -185,7 +185,7 @@ describe('Workspace Component', () => {
     });
   });
 
-  it('renders blank state when there are no workspaces', async () => {
+  it('renders blank state when there are no workspaces and opens CreateWorkspaceModal when clicked', async () => {
     const { GetLocalWorkspaces, PullWorkspaces } = await import('../../bindings/github.com/kodahq-cloud/api/app');
     (GetLocalWorkspaces as any).mockResolvedValueOnce([]);
     (PullWorkspaces as any).mockResolvedValueOnce([]);
@@ -196,6 +196,11 @@ describe('Workspace Component', () => {
       expect(screen.getByText('Create Your First Workspace')).toBeInTheDocument();
       expect(screen.getByText(/Starts on Free Plan/i)).toBeInTheDocument();
       expect(screen.queryByText(/2 Seats/i)).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /create new workspace/i }));
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(/e\.g\., Acme Innovations/i)).toBeInTheDocument();
     });
   });
 

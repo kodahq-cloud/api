@@ -58,4 +58,14 @@ describe('CodeEditor Component', () => {
     );
     expect(container.querySelector('.cm-placeholder')?.textContent).toBe('// Write test script');
   });
+
+  it('decorates // comments in JSON with muted comment class while preserving URLs in strings', () => {
+    const jsonWithComment = '{\n  // "disabled": true,\n  "url": "https://example.com/api"\n}';
+    const { container } = render(
+      <CodeEditor value={jsonWithComment} language="json" />
+    );
+    const commentSpans = container.querySelectorAll('.cm-json-comment');
+    expect(commentSpans.length).toBe(1);
+    expect(commentSpans[0].textContent).toBe('// "disabled": true,');
+  });
 });

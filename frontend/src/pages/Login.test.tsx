@@ -8,11 +8,15 @@ import { Login } from './Login';
 vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   Login: vi.fn(),
   LoginGuest: vi.fn(),
+  OAuthLogin: vi.fn(),
   VerifyOTP: vi.fn(),
   ResendOTP: vi.fn(),
 }));
 
-import { Login as mockApiLogin, LoginGuest as mockApiLoginGuest } from '../../bindings/github.com/kodahq-cloud/api/app';
+import {
+  Login as mockApiLogin,
+  LoginGuest as mockApiLoginGuest,
+} from '../../bindings/github.com/kodahq-cloud/api/app';
 
 describe('Login Component', () => {
   beforeEach(() => {
@@ -127,10 +131,29 @@ describe('Login Component', () => {
     expect(await screen.findByText(/invalid credentials/i)).toBeInTheDocument();
   });
 
-  it('calls LoginGuest API and triggers onSuccess when Continue as Guest is clicked', async () => {
+  it('renders Register button without bottom "Need an account?" link and triggers onNavigateRegister when clicked', () => {
+    const handleNavigateRegister = vi.fn();
+
+    render(
+      <Login
+        onSuccess={vi.fn()}
+        onNavigateRegister={handleNavigateRegister}
+        onNavigateForgotPassword={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/need an account\?/i)).not.toBeInTheDocument();
+    const registerBtns = screen.getAllByRole('button', { name: /register/i });
+    expect(registerBtns).toHaveLength(1);
+
+    fireEvent.click(registerBtns[0]);
+    expect(handleNavigateRegister).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls LoginGuest API and triggers onSuccess when guest button is clicked', async () => {
     const handleSuccess = vi.fn();
     (mockApiLoginGuest as any).mockResolvedValue({
-      user: { id: 'guest', email: 'guest@local', name: 'Guest', is_guest: true },
+      user: { id: 'guest-1', is_guest: true, name: 'Guest' },
     });
 
     render(
@@ -143,16 +166,14 @@ describe('Login Component', () => {
 
     const guestBtn = screen.getByTestId('login-guest-btn');
     expect(guestBtn).toBeInTheDocument();
-
     fireEvent.click(guestBtn);
 
     await waitFor(() => {
       expect(mockApiLoginGuest).toHaveBeenCalledTimes(1);
       expect(handleSuccess).toHaveBeenCalledWith({
-        id: 'guest',
-        email: 'guest@local',
-        name: 'Guest',
+        id: 'guest-1',
         is_guest: true,
+        name: 'Guest',
       });
     });
   });

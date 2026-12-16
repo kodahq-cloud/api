@@ -3,6 +3,7 @@ import { ApiFolder, ApiRequestItem, Environment, EnvironmentVariable, HttpMethod
 import { ExecuteHttpRequest, GetTestSuites, SaveTestSuite, DeleteTestSuite } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
 import { buildBackendAuthPayload } from '../../utils/authPayload';
+import { stripJsonComments } from '../../utils/jsonComments';
 import { computeLoadTestSummary, LoadTestSample, LoadTestSummary } from '../../utils/loadTestStats';
 import { runPreRequestScript, runTestScript, TestResultItem } from '../../utils/testRunner';
 import { downloadJsonFile } from '../../utils/postman';
@@ -762,7 +763,12 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             if (h.enabled && h.key) headers[resolveText(h.key, workingEnv)] = resolveText(h.value || '', workingEnv);
           });
         }
+        const bodyType = req.body?.type || req.bodyType || 'none';
+        const rawType = req.body?.rawType || 'json';
         let bodyStr = resolveText(req.body?.raw ?? req.body?.json ?? req.bodyContent ?? '', workingEnv);
+        if (bodyType === 'json' || (bodyType === 'raw' && rawType === 'json')) {
+          bodyStr = stripJsonComments(bodyStr);
+        }
 
         const reqStart = Date.now();
         let status = 0;
@@ -916,13 +922,18 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           if (tok) headers['Authorization'] = `${prefix} ${tok}`;
         }
 
+        const bodyType = req.body?.type || req.bodyType || 'none';
+        const rawType = req.body?.rawType || 'json';
         let bodyStr = resolveText(req.body?.raw ?? req.body?.json ?? req.bodyContent ?? '', workingEnv);
+        if (bodyType === 'json' || (bodyType === 'raw' && rawType === 'json')) {
+          bodyStr = stripJsonComments(bodyStr);
+        }
         if (req.protocol === 'graphql' || req.body?.type === 'graphql') {
           const q = resolveText(req.body?.graphql?.query || req.body?.graphqlQuery || '', workingEnv);
           let vars: any = {};
           try {
             const rawVars = resolveText(req.body?.graphql?.variables || req.body?.graphqlVariables || '', workingEnv);
-            if (rawVars.trim()) vars = JSON.parse(rawVars);
+            if (rawVars.trim()) vars = JSON.parse(stripJsonComments(rawVars));
           } catch {}
           bodyStr = JSON.stringify({ query: q, variables: vars });
           if (!Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {

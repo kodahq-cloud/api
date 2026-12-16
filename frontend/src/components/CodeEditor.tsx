@@ -118,10 +118,10 @@ const customTheme = EditorView.theme({
     color: 'rgb(var(--color-on-surface-variant) / 0.5)',
   },
   '.cm-json-comment, .cm-json-comment *': {
-    color: '#6e7781 !important',
+    color: 'rgb(var(--color-on-surface-variant) / 0.5) !important',
     fontWeight: 'normal !important',
-    fontStyle: 'normal',
-    opacity: '0.85',
+    fontStyle: 'italic',
+    opacity: '0.75',
   },
 });
 

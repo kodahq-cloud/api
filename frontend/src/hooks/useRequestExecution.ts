@@ -403,7 +403,7 @@ export function useRequestExecution({
         let variables: any = {};
         try {
           if (rawVars && rawVars.trim()) {
-            variables = JSON.parse(substituteVariables(rawVars));
+            variables = JSON.parse(stripJsonComments(substituteVariables(rawVars)));
           }
         } catch { }
         const opName = currentRequest.body?.graphql?.operationName;

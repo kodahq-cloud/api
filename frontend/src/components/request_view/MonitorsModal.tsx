@@ -9,6 +9,7 @@ import {
 } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { Events } from '@wailsio/runtime';
 import { buildBackendAuthPayload } from '../../utils/authPayload';
+import { stripJsonComments } from '../../utils/jsonComments';
 import { loadTlsSettings } from '../../utils/tlsSettings';
 
 interface MonitorsModalProps {
@@ -155,13 +156,17 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
         let url = resolveEnv(r.url || '');
         if (url && !/^https?:\/\//i.test(url)) url = 'http://' + url;
         const backendAuth = buildBackendAuthPayload(r.auth, resolveEnv);
+        const bType = r.body?.type || r.bodyType || 'none';
+        const rType = r.body?.rawType || 'json';
+        const rawBodyStr = resolveEnv(r.body?.raw ?? r.body?.json ?? r.bodyContent ?? '');
+        const bodyStr = bType === 'json' || (bType === 'raw' && rType === 'json') ? stripJsonComments(rawBodyStr) : rawBodyStr;
         return {
           id: r.id,
           name: r.name || url,
           method: r.method || 'GET',
           url,
           headers: hdrs,
-          body: resolveEnv(r.body?.raw ?? r.body?.json ?? r.bodyContent ?? ''),
+          body: bodyStr,
           verify_ssl: verifySSL,
           ...(expectedStatus.trim() ? { expected_status: Number(expectedStatus) } : {}),
           ...(bodyContains.trim() ? { body_contains: bodyContains.trim() } : {}),
@@ -213,13 +218,17 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
       let url = resolveEnv(live.url || '');
       if (url && !/^https?:\/\//i.test(url)) url = 'http://' + url;
       const backendAuth = buildBackendAuthPayload(live.auth, resolveEnv);
+      const bType = live.body?.type || live.bodyType || 'none';
+      const rType = live.body?.rawType || 'json';
+      const rawBodyStr = resolveEnv(live.body?.raw ?? live.body?.json ?? live.bodyContent ?? '');
+      const bodyStr = bType === 'json' || (bType === 'raw' && rType === 'json') ? stripJsonComments(rawBodyStr) : rawBodyStr;
       return {
         ...oldSpec,
         name: live.name || url,
         method: live.method || 'GET',
         url,
         headers: hdrs,
-        body: resolveEnv(live.body?.raw ?? live.body?.json ?? live.bodyContent ?? ''),
+        body: bodyStr,
         ...(backendAuth ? { auth: backendAuth } : {}),
       };
     });
