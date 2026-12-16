@@ -1250,6 +1250,30 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               <span className="material-symbols-outlined text-[16px] text-teal-400">podcasts</span>
                               <span>SSE (Event Stream)</span>
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onNewRequest('socketio', folder.id);
+                                setExpandedFolders((prev) => ({ ...prev, [folder.id]: true }));
+                                setActiveFolderAddMenu(null);
+                              }}
+                              className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[16px] text-cyan-400">hub</span>
+                              <span>Socket.IO</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onNewRequest('mqtt', folder.id);
+                                setExpandedFolders((prev) => ({ ...prev, [folder.id]: true }));
+                                setActiveFolderAddMenu(null);
+                              }}
+                              className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[16px] text-teal-300">sensors</span>
+                              <span>MQTT</span>
+                            </button>
                           </div>
                         )}
                       </div>
@@ -1870,6 +1894,36 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       >
                         <span className="material-symbols-outlined text-[15px] text-teal-400">podcasts</span>
                         <span>SSE (Event Stream)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetFolderId = contextMenu.targetType === 'folder' ? contextMenu.targetId : undefined;
+                          onNewRequest('socketio', targetFolderId);
+                          if (targetFolderId) {
+                            setExpandedFolders((prev) => ({ ...prev, [targetFolderId]: true }));
+                          }
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-cyan-400">hub</span>
+                        <span>Socket.IO</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetFolderId = contextMenu.targetType === 'folder' ? contextMenu.targetId : undefined;
+                          onNewRequest('mqtt', targetFolderId);
+                          if (targetFolderId) {
+                            setExpandedFolders((prev) => ({ ...prev, [targetFolderId]: true }));
+                          }
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-teal-300">sensors</span>
+                        <span>MQTT</span>
                       </button>
                     </div>
                   )}
