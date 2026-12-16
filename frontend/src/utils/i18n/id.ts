@@ -480,7 +480,7 @@ export const id: Record<string, string> = {
   'subscription.payNow': 'Lanjutkan ke Pembayaran',
   'subscription.loadPlansError': 'Gagal memuat daftar paket dari server.',
   'subscription.noPlans': 'Daftar paket belum tersedia dari server.',
-  'subscription.qrisOnlyUnder50k': 'Pembayaran di bawah Rp 50.000 hanya mendukung QRIS',
+  'subscription.qrisOnlyUnder100k': 'Pembayaran di bawah Rp 100.000 hanya mendukung QRIS',
   'subscription.selectPaymentMethodRequired': 'Silakan pilih metode pembayaran.',
   'subscription.ewalletAndOther': 'E-Wallet & Lainnya',
   'subscription.proMonthlyName': 'Pro (Bulanan)',

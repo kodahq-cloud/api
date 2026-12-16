@@ -204,7 +204,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
           const rawFees = (pmRes?.payment_fee || []).filter(
             (m): m is domain.PaymentFeeItem => Boolean(m)
           );
-          const filteredFees = amt < 50000 ? rawFees.filter(isQrisMethod) : rawFees;
+          const filteredFees = amt < 100000 ? rawFees.filter(isQrisMethod) : rawFees;
           setPaymentMethods(filteredFees);
           if (filteredFees.length > 0) {
             if (!filteredFees.some((m) => m.payment_method === selectedPaymentMethod)) {
@@ -801,16 +801,16 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               </div>
             )}
 
-            {/* Categorized Payment Methods List (QRIS only when amount < 50,000) */}
+            {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
             {!isFreeSelected && plans.length > 0 && selectedAmount > 0 && (
               <div className="space-y-3 pt-2 border-t border-outline-variant/40">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-on-surface">
                     {t('subscription.paymentMethod', 'Payment Method')}
                   </label>
-                  {selectedAmount > 0 && selectedAmount < 50000 && (
+                  {selectedAmount > 0 && selectedAmount < 100000 && (
                     <span className="text-[11px] text-on-surface-variant">
-                      {t('subscription.qrisOnlyUnder50k', 'Payments under Rp 50.000 support QRIS')}
+                      {t('subscription.qrisOnlyUnder100k', 'Payments under Rp 100.000 support QRIS')}
                     </span>
                   )}
                 </div>
