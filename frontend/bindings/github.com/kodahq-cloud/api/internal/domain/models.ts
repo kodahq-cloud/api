@@ -312,6 +312,8 @@ export interface Invoice {
     "plan_id"?: string;
     "plan_pricing_id"?: string;
     "billing_period"?: string;
+    "product"?: string;
+    "products"?: string[] | null;
     "type": string;
     "seats": number;
     "price": number;
@@ -397,7 +399,7 @@ export interface OAuthIdentity {
 }
 
 /**
- * PaymentFeeItem represents a payment method channel returned by Duitku
+ * PaymentFeeItem represents a normalized payment method channel across any payment gateway
  */
 export interface PaymentFeeItem {
     "provider"?: string;
@@ -451,6 +453,8 @@ export interface PaymentTransactionResponse {
  */
 export interface Plan {
     "id": string;
+    "product"?: string;
+    "products"?: string[] | null;
     "name": string;
     "type": string;
     "min_seats": number;

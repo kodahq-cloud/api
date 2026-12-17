@@ -165,8 +165,26 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
   const isFreeSelected = selectedPlan?.type === 'free';
-  const baseAmount = Number(selectedPlan?.discounted_price_per_seat || 0);
-  const selectedAmount = appliedVoucher?.valid ? Number(appliedVoucher.final_amount || 0) : baseAmount;
+  const originalPrice = isFreeSelected ? 0 : Number(selectedPlan?.original_price_per_seat || 0);
+  const baseAmount = isFreeSelected ? 0 : Number(selectedPlan?.discounted_price_per_seat || 0);
+  const hasDirectDiscount = !isFreeSelected && originalPrice > 0 && originalPrice > baseAmount;
+  const directDiscountAmount = hasDirectDiscount ? originalPrice - baseAmount : 0;
+  const directDiscountPct = hasDirectDiscount
+    ? Math.round(selectedPlan?.discount_percentage || (directDiscountAmount / originalPrice) * 100)
+    : 0;
+  const voucherDiscountAmount =
+    !isFreeSelected && appliedVoucher?.valid ? Number(appliedVoucher.discount_amount || 0) : 0;
+  const selectedAmount = isFreeSelected
+    ? 0
+    : appliedVoucher?.valid
+      ? Number(appliedVoucher.final_amount || 0)
+      : baseAmount;
+  const selectedMethodItem =
+    !isFreeSelected && selectedAmount > 0
+      ? paymentMethods.find((m) => m.payment_method === selectedPaymentMethod)
+      : undefined;
+  const paymentFee = selectedMethodItem ? Number(selectedMethodItem.total_fee || 0) : 0;
+  const grandTotal = selectedAmount + paymentFee;
 
   // Reset applied voucher when user switches plan
   useEffect(() => {
@@ -338,7 +356,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               ? t('subscription.proYearlyName', 'Pro (Yearly)')
               : t('subscription.proMonthlyName', 'Pro (Monthly)')
             : selectedPlan.name,
-        amount: selectedAmount,
+        amount: Number(tx.amount || 0) || grandTotal,
       });
     } catch (err: any) {
       setError(err?.message || String(err) || 'Failed to initiate payment');
@@ -408,7 +426,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-fade-in overflow-y-auto">
       <div
         className={`w-full ${
-          paymentStep ? 'max-w-lg' : includeFree ? 'max-w-4xl' : 'max-w-3xl'
+          paymentStep
+            ? 'max-w-lg'
+            : plans.length > 0
+              ? 'max-w-[1400px]'
+              : 'max-w-3xl'
         } bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto`}
       >
         <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
@@ -601,11 +623,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 </button>
               </div>
             ) : (
-              <div
-                className={`grid grid-cols-1 ${
-                  plans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
-                } gap-4`}
-              >
+              <div className="flex flex-col md:flex-row gap-5 items-start">
+                <div className="flex-1 min-w-0 w-full space-y-4">
+                  <div
+                    className={`grid grid-cols-1 ${
+                      plans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+                    } gap-3`}
+                  >
                 {plans.map((p) => {
                   const isSelected = selectedPlan?.id === p.id;
                   const isYearly = p.billing_period === 'yearly';
@@ -614,6 +638,14 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     !isFree &&
                     p.original_price_per_seat > 0 &&
                     p.original_price_per_seat > p.discounted_price_per_seat;
+                  const discountPct = hasDiscount
+                    ? Math.round(
+                        p.discount_percentage ||
+                          ((p.original_price_per_seat - p.discounted_price_per_seat) /
+                            p.original_price_per_seat) *
+                            100
+                      )
+                    : 0;
                   const features = (p.features || []).filter(Boolean);
 
                   return (
@@ -621,13 +653,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedPlanId(p.id)}
-                      className={`relative p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-4 ${
+                      className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3.5 ${
                         isSelected
                           ? 'border-primary bg-primary/10 ring-1 ring-primary/40 shadow-md'
                           : 'border-outline-variant bg-surface-container-low hover:bg-surface-container-high'
                       }`}
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="text-sm font-bold text-on-surface flex items-center gap-1.5 flex-wrap">
@@ -659,12 +691,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                           )}
                           {!isYearly && hasDiscount && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
-                              -{Math.round(p.discount_percentage)}%
+                              -{discountPct}%
                             </span>
                           )}
                         </div>
 
-                        <div className="pt-1">
+                        <div className="pt-0.5">
                           {hasDiscount && (
                             <div className="text-[11px] text-on-surface-variant line-through font-mono">
                               Rp {Number(p.original_price_per_seat).toLocaleString('id-ID')}
@@ -684,7 +716,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                           </div>
                         </div>
 
-                        <p className="text-xs text-on-surface-variant leading-relaxed">
+                        <p className="text-[11px] text-on-surface-variant leading-relaxed">
                           {getPlanDescription(p, t)}
                         </p>
 
@@ -708,7 +740,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                         )}
                       </div>
 
-                      <div className="pt-2 flex items-center gap-1.5 text-[11px] font-semibold">
+                      <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold">
                         <span
                           className={`material-symbols-outlined text-[16px] ${
                             isSelected ? 'text-primary' : 'text-on-surface-variant'
@@ -726,89 +758,6 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   );
                 })}
               </div>
-            )}
-
-            {/* Voucher Code Section */}
-            {!isFreeSelected && plans.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-outline-variant/40">
-                <label className="block text-xs font-semibold text-on-surface">
-                  {t('subscription.voucherCode', 'Voucher Code (Optional)')}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={voucherInput}
-                    onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleApplyVoucher();
-                      }
-                    }}
-                    disabled={isValidatingVoucher || Boolean(appliedVoucher?.valid)}
-                    placeholder={t('subscription.voucherPlaceholder', 'Enter voucher code (e.g. HEMAT20)')}
-                    className="flex-1 px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary disabled:opacity-60"
-                  />
-                  {appliedVoucher?.valid ? (
-                    <button
-                      type="button"
-                      onClick={handleClearVoucher}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-error bg-error/10 hover:bg-error/20 border border-error/30 cursor-pointer"
-                    >
-                      {t('common.remove', 'Remove')}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isValidatingVoucher || !voucherInput.trim()}
-                      onClick={() => void handleApplyVoucher()}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
-                    >
-                      {isValidatingVoucher && (
-                        <span className="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>
-                      )}
-                      <span>{t('subscription.applyVoucher', 'Apply')}</span>
-                    </button>
-                  )}
-                </div>
-
-                {voucherError && (
-                  <p className="text-[11px] text-error font-medium">{voucherError}</p>
-                )}
-
-                {appliedVoucher?.valid && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-emerald-400 font-mono">
-                        {appliedVoucher.code} (
-                        {appliedVoucher.discount_type === 'free_trial'
-                          ? `Free Trial ${appliedVoucher.trial_days || 0} days`
-                          : appliedVoucher.discount_type === 'percentage'
-                            ? `${appliedVoucher.discount_value}% OFF`
-                            : `Rp ${Number(appliedVoucher.discount_value || 0).toLocaleString('id-ID')} OFF`}
-                        )
-                      </span>
-                      <span className="font-mono font-semibold text-emerald-400">
-                        -Rp {Number(appliedVoucher.discount_amount || 0).toLocaleString('id-ID')}
-                      </span>
-                    </div>
-                    {appliedVoucher.description && (
-                      <p className="text-[11px] text-on-surface-variant whitespace-pre-line">
-                        {appliedVoucher.description}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between pt-1 border-t border-emerald-500/20 text-[11px]">
-                      <span className="text-on-surface-variant">
-                        {t('subscription.totalAfterDiscount', 'Total after discount')}
-                      </span>
-                      <span className="font-mono font-bold text-on-surface">
-                        Rp {Number(appliedVoucher.final_amount || 0).toLocaleString('id-ID')}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
             {!isFreeSelected && plans.length > 0 && selectedAmount > 0 && (
@@ -835,7 +784,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                         <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                           {group.label}
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                           {group.items.map((pm) => {
                             const active = selectedPaymentMethod === pm.payment_method;
                             const feeNum = Number(pm.total_fee || 0);
@@ -863,7 +812,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                     </span>
                                   )}
                                   <div className="min-w-0">
-                                    <div className="text-xs font-semibold text-on-surface truncate">
+                                    <div className="text-[11px] font-semibold text-on-surface leading-tight">
                                       {pm.payment_name}
                                     </div>
                                     {feeNum > 0 && (
@@ -890,38 +839,200 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 )}
               </div>
             )}
+                </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/40">
-              {!isOnboarding && onClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
-                >
-                  {t('common.cancel', 'Cancel')}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={isSubmitting || !selectedPlan || (!isFreeSelected && selectedAmount > 0 && !selectedPaymentMethod)}
-                onClick={handleConfirm}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="material-symbols-outlined animate-spin text-[16px]">
-                      progress_activity
-                    </span>
-                    <span>{t('common.processing', 'Processing...')}</span>
-                  </>
-                ) : isFreeSelected ? (
-                  <span>{t('subscription.continueFree', 'Continue with Free Plan')}</span>
-                ) : (
-                  <span>{t('subscription.payNow', 'Continue to Payment')}</span>
+                {/* Right-hand Order Summary & Total */}
+                {selectedPlan && (
+                  <aside
+                    aria-label={t('subscription.orderSummary', 'Order Summary')}
+                    className="w-full md:w-72 lg:w-80 shrink-0 md:sticky md:top-0 rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-4 shadow-xl"
+                  >
+                    <div className="space-y-3 pb-3 border-b border-outline-variant/50">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                            {t('subscription.orderSummary', 'Order Summary')}
+                          </h3>
+                          <p className="text-sm font-bold text-on-surface mt-1">
+                            {selectedPlan.type === 'pro' && (!selectedPlan.products || selectedPlan.products.length <= 1)
+                              ? selectedPlan.billing_period === 'yearly'
+                                ? t('subscription.proYearlyName', 'Pro (Yearly)')
+                                : t('subscription.proMonthlyName', 'Pro (Monthly)')
+                              : selectedPlan.name}
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
+                          {isFreeSelected
+                            ? t('subscription.foreverFree', 'Free Forever')
+                            : selectedPlan.billing_period === 'yearly'
+                              ? t('subscription.yearly', 'Yearly')
+                              : t('subscription.monthly', 'Monthly')}
+                        </span>
+                      </div>
+
+                      {/* Voucher Code Section directly below Plan Title */}
+                      {!isFreeSelected && (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={voucherInput}
+                              onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  void handleApplyVoucher();
+                                }
+                              }}
+                              disabled={isValidatingVoucher || Boolean(appliedVoucher?.valid)}
+                              placeholder={t('subscription.voucherPlaceholder', 'Enter voucher code (e.g. HEMAT20)')}
+                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary disabled:opacity-60"
+                            />
+                            {appliedVoucher?.valid ? (
+                              <button
+                                type="button"
+                                onClick={handleClearVoucher}
+                                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-error bg-error/10 hover:bg-error/20 border border-error/30 cursor-pointer shrink-0"
+                              >
+                                {t('common.remove', 'Remove')}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isValidatingVoucher || !voucherInput.trim()}
+                                onClick={() => void handleApplyVoucher()}
+                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
+                              >
+                                {isValidatingVoucher && (
+                                  <span className="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>
+                                )}
+                                <span>{t('subscription.applyVoucher', 'Apply')}</span>
+                              </button>
+                            )}
+                          </div>
+                          {voucherError && (
+                            <p className="text-[11px] text-error font-medium">{voucherError}</p>
+                          )}
+                          {appliedVoucher?.valid && appliedVoucher.description && (
+                            <p className="text-[11px] text-emerald-400 whitespace-pre-line">
+                              {appliedVoucher.description}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-on-surface-variant">
+                          {hasDirectDiscount
+                            ? t('subscription.originalPrice', 'Original Price')
+                            : t('subscription.planPrice', 'Plan Price')}
+                        </span>
+                        <span
+                          className={`font-mono ${
+                            hasDirectDiscount
+                              ? 'text-on-surface-variant line-through'
+                              : 'font-semibold text-on-surface'
+                          }`}
+                        >
+                          Rp {(hasDirectDiscount ? originalPrice : baseAmount).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+
+                      {hasDirectDiscount && (
+                        <>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-on-surface-variant">
+                              {t('subscription.directDiscount', 'Direct Discount')} (-{directDiscountPct}%)
+                            </span>
+                            <span className="font-mono font-semibold text-emerald-400">
+                              -Rp {directDiscountAmount.toLocaleString('id-ID')}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-on-surface-variant">
+                              {t('subscription.priceAfterDiscount', 'Subtotal')}
+                            </span>
+                            <span className="font-mono font-semibold text-on-surface">
+                              Rp {baseAmount.toLocaleString('id-ID')}
+                            </span>
+                          </div>
+                        </>
+                      )}
+
+                      {!isFreeSelected && appliedVoucher?.valid && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-on-surface-variant truncate">
+                            {t('subscription.voucherDiscount', 'Voucher')} ({appliedVoucher.code})
+                          </span>
+                          <span className="font-mono font-semibold text-emerald-400 shrink-0">
+                            -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
+                          </span>
+                        </div>
+                      )}
+
+                      {paymentFee > 0 && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-on-surface-variant truncate">
+                            {t('subscription.paymentFee', 'Payment Gateway Fee')}
+                            {selectedMethodItem?.payment_name ? ` (${selectedMethodItem.payment_name})` : ''}
+                          </span>
+                          <span className="font-mono font-semibold text-on-surface shrink-0">
+                            +Rp {paymentFee.toLocaleString('id-ID')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-outline-variant/60 flex items-baseline justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-on-surface">
+                        {t('subscription.total', 'Total')}
+                      </span>
+                      <span className="text-lg font-extrabold font-mono text-primary">
+                        Rp {grandTotal.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={
+                          isSubmitting ||
+                          !selectedPlan ||
+                          (!isFreeSelected && selectedAmount > 0 && !selectedPaymentMethod)
+                        }
+                        onClick={handleConfirm}
+                        className="w-full px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <span className="material-symbols-outlined animate-spin text-[16px]">
+                              progress_activity
+                            </span>
+                            <span>{t('common.processing', 'Processing...')}</span>
+                          </>
+                        ) : isFreeSelected ? (
+                          <span>{t('subscription.continueFree', 'Continue with Free Plan')}</span>
+                        ) : (
+                          <span>{t('subscription.payNow', 'Continue to Payment')}</span>
+                        )}
+                      </button>
+                      {!isOnboarding && onClose && (
+                        <button
+                          type="button"
+                          onClick={onClose}
+                          disabled={isSubmitting}
+                          className="w-full px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
+                        >
+                          {t('common.cancel', 'Cancel')}
+                        </button>
+                      )}
+                    </div>
+                  </aside>
                 )}
-              </button>
-            </div>
+              </div>
+            )}
           </div>
         )}
       </div>
