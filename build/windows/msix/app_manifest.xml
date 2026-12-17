@@ -10,7 +10,7 @@
   <Identity 
     Name="cloud.kodahq.api"
     Publisher="CN=Koda"
-    Version="0.1.2.0" 
+    Version="0.1.1.0" 
     ProcessorArchitecture="x64" />
   
   <Properties>
