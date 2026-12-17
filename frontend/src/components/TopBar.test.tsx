@@ -252,4 +252,32 @@ describe('TopBar Component', () => {
     fireEvent.click(expiredBtn);
     expect(onUpgradeToPro).toHaveBeenCalledTimes(1);
   });
+
+  it('shows PRO, FREE, and OFFLINE badges in the user dropdown menu', () => {
+    const { rerender } = render(
+      <TopBar
+        user={{ ...mockUser, plan: 'pro', is_guest: false }}
+        onLogout={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByText('A'));
+    expect(screen.getByText('PRO')).toBeInTheDocument();
+
+    rerender(
+      <TopBar
+        user={{ ...mockUser, plan: 'free', is_guest: false }}
+        onLogout={vi.fn()}
+      />
+    );
+    expect(screen.getByText('FREE')).toBeInTheDocument();
+
+    rerender(
+      <TopBar
+        user={{ ...mockUser, is_guest: true }}
+        onLogout={vi.fn()}
+      />
+    );
+    expect(screen.getByText('OFFLINE')).toBeInTheDocument();
+  });
 });

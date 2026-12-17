@@ -6,9 +6,11 @@ type Invoice struct {
 	UserID        string  `json:"user_id,omitempty"`
 	WorkspaceID   string  `json:"workspace_id"`
 	PlanID        string  `json:"plan_id,omitempty"`
-	PlanPricingID string  `json:"plan_pricing_id,omitempty"`
-	BillingPeriod string  `json:"billing_period,omitempty"`
-	Type          string  `json:"type"`
+	PlanPricingID string   `json:"plan_pricing_id,omitempty"`
+	BillingPeriod string   `json:"billing_period,omitempty"`
+	Product       string   `json:"product,omitempty"`
+	Products      []string `json:"products,omitempty"`
+	Type          string   `json:"type"`
 	Seats         int     `json:"seats"`
 	Price         float64 `json:"price"`
 	TotalAmount   float64 `json:"total_amount"`
@@ -32,12 +34,18 @@ type InvoiceListResponse struct {
 	TotalPages int        `json:"total_pages"`
 }
 
-// PaymentFeeItem represents a payment method channel returned by Duitku
+// PaymentFeeItem represents a normalized payment method channel across any payment gateway
 type PaymentFeeItem struct {
-	PaymentMethod string `json:"payment_method"`
-	PaymentName   string `json:"payment_name"`
-	PaymentImage  string `json:"payment_image"`
-	TotalFee      string `json:"total_fee"`
+	Provider       string `json:"provider,omitempty"`
+	PaymentMethod  string `json:"payment_method"`
+	PaymentName    string `json:"payment_name"`
+	PaymentImage   string `json:"payment_image"`
+	TotalFee       string `json:"total_fee"`
+	GroupID        string `json:"group_id,omitempty"`
+	GroupName      string `json:"group_name,omitempty"`
+	GroupSortOrder int    `json:"group_sort_order,omitempty"`
+	SortOrder      int    `json:"sort_order,omitempty"`
+	MinAmount      int64  `json:"min_amount,omitempty"`
 }
 
 // PaymentMethodResponse represents the response with payment methods from Duitku
@@ -90,6 +98,8 @@ type PlanPricing struct {
 // Plan represents a master subscription plan with its billing pricing options
 type Plan struct {
 	ID            string        `json:"id"`
+	Product       string        `json:"product,omitempty"`
+	Products      []string      `json:"products,omitempty"`
 	Name          string        `json:"name"`
 	Type          string        `json:"type"`
 	MinSeats      int           `json:"min_seats"`

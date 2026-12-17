@@ -659,6 +659,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
             initialTab={settingsTab}
             onClose={() => setShowSettingsModal(false)}
             onUserUpdated={onUserUpdated}
+            onUpgradeToPro={() => {
+              setShowSettingsModal(false);
+              setActiveTab('invoices');
+            }}
           />
 
           {/* Help Modal */}
@@ -1072,6 +1076,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
         initialTab={settingsTab}
         onClose={() => setShowSettingsModal(false)}
         onUserUpdated={onUserUpdated}
+        onUpgradeToPro={() => {
+          setShowSettingsModal(false);
+          setActiveTab('invoices');
+        }}
       />
 
       {/* Help Modal */}

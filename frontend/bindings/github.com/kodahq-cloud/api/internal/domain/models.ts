@@ -400,10 +400,16 @@ export interface OAuthIdentity {
  * PaymentFeeItem represents a payment method channel returned by Duitku
  */
 export interface PaymentFeeItem {
+    "provider"?: string;
     "payment_method": string;
     "payment_name": string;
     "payment_image": string;
     "total_fee": string;
+    "group_id"?: string;
+    "group_name"?: string;
+    "group_sort_order"?: number;
+    "sort_order"?: number;
+    "min_amount"?: number;
 }
 
 /**

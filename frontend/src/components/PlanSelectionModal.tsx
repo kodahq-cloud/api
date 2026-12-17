@@ -26,21 +26,6 @@ export interface PlanSelectionModalProps {
   onPaymentCompleted?: (updatedUser?: domain.User | null) => void;
 }
 
-const QRIS_CODES = new Set(['NQ', 'SP', 'LQ', 'SQ', 'DQ', 'QR']);
-const VA_CODES = new Set(['BC', 'M2', 'VA', 'I1', 'B1', 'BT', 'A1', 'AG', 'NC', 'BR', 'BV']);
-
-function isQrisMethod(pm: domain.PaymentFeeItem): boolean {
-  const code = (pm.payment_method || '').toUpperCase();
-  const name = (pm.payment_name || '').toLowerCase();
-  return QRIS_CODES.has(code) || name.includes('qris');
-}
-
-function isVaMethod(pm: domain.PaymentFeeItem): boolean {
-  const code = (pm.payment_method || '').toUpperCase();
-  const name = (pm.payment_name || '').toLowerCase();
-  return VA_CODES.has(code) || name.includes('virtual account') || /\bva\b/.test(name);
-}
-
 interface PlanOption {
   id: string;
   plan_id: string;
@@ -53,6 +38,7 @@ interface PlanOption {
   discount_percentage: number;
   currency: string;
   features: string[];
+  products?: string[];
 }
 
 function getPlanDescription(plan: PlanOption, t: (key: string, fallback: string) => string): string {
@@ -144,11 +130,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             discount_percentage: pr.discount_percentage,
             currency: pr.currency,
             features: p.features || [],
+            products: (p as any).products || ((p as any).product ? [(p as any).product] : ['api']),
           }))
         );
         const filtered = includeFree
-          ? flattened.filter((p) => p.type === 'free' || p.type === 'pro')
-          : flattened.filter((p) => p.type === 'pro');
+          ? flattened
+          : flattened.filter((p) => p.type !== 'free');
 
         if (!cancelled) {
           setPlans(filtered);
@@ -201,10 +188,9 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
         const amt = Math.round(selectedAmount || 30000);
         const pmRes = await GetPaymentMethods(amt);
         if (!cancelled) {
-          const rawFees = (pmRes?.payment_fee || []).filter(
+          const filteredFees = (pmRes?.payment_fee || []).filter(
             (m): m is domain.PaymentFeeItem => Boolean(m)
           );
-          const filteredFees = amt < 100000 ? rawFees.filter(isQrisMethod) : rawFees;
           setPaymentMethods(filteredFees);
           if (filteredFees.length > 0) {
             if (!filteredFees.some((m) => m.payment_method === selectedPaymentMethod)) {
@@ -230,32 +216,48 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   }, [isOpen, selectedPlan?.id, isFreeSelected, selectedAmount, paymentStep]);
 
   const categorizedMethods = useMemo(() => {
-    const qris: domain.PaymentFeeItem[] = [];
-    const va: domain.PaymentFeeItem[] = [];
+    const groupMap = new Map<
+      string,
+      { key: string; label: string; sortOrder: number; items: domain.PaymentFeeItem[] }
+    >();
     const other: domain.PaymentFeeItem[] = [];
 
     for (const pm of paymentMethods) {
-      if (isQrisMethod(pm)) {
-        qris.push(pm);
-      } else if (isVaMethod(pm)) {
-        va.push(pm);
+      const gid = (pm.group_id || '').trim();
+      if (gid) {
+        const existing = groupMap.get(gid);
+        if (existing) {
+          existing.items.push(pm);
+        } else {
+          groupMap.set(gid, {
+            key: gid,
+            label: (pm.group_name || '').trim() || 'Other',
+            sortOrder: pm.group_sort_order ?? 0,
+            items: [pm],
+          });
+        }
       } else {
         other.push(pm);
       }
     }
 
-    const groups: { key: string; label: string; items: domain.PaymentFeeItem[] }[] = [];
-    if (qris.length > 0) groups.push({ key: 'qris', label: 'QRIS', items: qris });
-    if (va.length > 0) groups.push({ key: 'va', label: 'Virtual Account', items: va });
+    const groups = Array.from(groupMap.values())
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label))
+      .map((g) => ({
+        key: g.key,
+        label: g.label,
+        items: [...g.items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+      }));
+
     if (other.length > 0) {
       groups.push({
         key: 'other',
-        label: t('subscription.ewalletAndOther', 'E-Wallet & Others'),
-        items: other,
+        label: t('subscription.otherPaymentMethods', 'Other'),
+        items: [...other].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
       });
     }
     return groups;
-  }, [paymentMethods]);
+  }, [paymentMethods, t]);
 
   if (!isOpen) return null;
 
@@ -628,12 +630,19 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="text-sm font-bold text-on-surface">
-                              {p.type === 'pro'
-                                ? isYearly
-                                  ? t('subscription.proYearlyName', 'Pro (Yearly)')
-                                  : t('subscription.proMonthlyName', 'Pro (Monthly)')
-                                : p.name}
+                            <div className="text-sm font-bold text-on-surface flex items-center gap-1.5 flex-wrap">
+                              <span>
+                                {p.type === 'pro' && (!p.products || p.products.length <= 1)
+                                  ? isYearly
+                                    ? t('subscription.proYearlyName', 'Pro (Yearly)')
+                                    : t('subscription.proMonthlyName', 'Pro (Monthly)')
+                                  : p.name}
+                              </span>
+                              {p.products && p.products.length > 1 && (
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                  {p.products.map((pr) => (pr === 'db' ? 'Koda DB' : 'Koda API')).join(' + ')}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-on-surface-variant capitalize">
                               {isFree
@@ -808,11 +817,6 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   <label className="block text-xs font-semibold text-on-surface">
                     {t('subscription.paymentMethod', 'Payment Method')}
                   </label>
-                  {selectedAmount > 0 && selectedAmount < 100000 && (
-                    <span className="text-[11px] text-on-surface-variant">
-                      {t('subscription.qrisOnlyUnder100k', 'Payments under Rp 100.000 support QRIS')}
-                    </span>
-                  )}
                 </div>
 
                 {isLoadingMethods ? (

@@ -18,6 +18,12 @@ import { APP_VERSION } from '../constants/headers';
 import { useUserStore } from '../stores/userStore';
 import { CertificatesSettingsTab } from './CertificatesSettingsTab';
 import { AccountSecurityPanel } from './AccountSecurityPanel';
+import {
+  isUserProActive,
+  isUserExpired,
+  getSubscriptionDaysRemaining,
+  parseSubscriptionEnd,
+} from '../contexts/WorkspaceAccess';
 
 export type SettingsTabType = 'appearance' | 'certificates' | 'sessions' | 'users' | 'about';
 
@@ -60,6 +66,7 @@ interface SettingsModalProps {
   initialTab?: SettingsTabType;
   onClose: () => void;
   onUserUpdated?: (updatedUser: any) => void;
+  onUpgradeToPro?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -68,9 +75,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   initialTab = 'appearance',
   onClose,
   onUserUpdated,
+  onUpgradeToPro,
 }) => {
   const storeUser = useUserStore((state) => state.user);
   const user = propUser || storeUser;
+  const isProActive = Boolean(user) && !user.is_guest && isUserProActive(user);
+  const isProExpired = Boolean(user) && !user.is_guest && isUserExpired(user);
+  const daysRemaining = getSubscriptionDaysRemaining(user);
+  const subscriptionEndMs = parseSubscriptionEnd(user?.subscription_end_at);
+  const formattedSubscriptionEnd = subscriptionEndMs !== null
+    ? new Date(subscriptionEndMs).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
+    : null;
   const { language, setLanguage, t } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTabType>(
     user?.is_guest && (initialTab === 'users' || initialTab === 'sessions')
@@ -1044,6 +1063,72 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <p className="text-xs text-on-surface-variant mt-1">
                     Manage your account profile name, email address, and security credentials.
                   </p>
+                </div>
+
+                {/* 0. Subscription & Plan Section */}
+                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Subscription Plan</h3>
+                      {isProActive ? (
+                        <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[10px] font-bold rounded">
+                          PRO
+                        </span>
+                      ) : isProExpired ? (
+                        <span className="px-2 py-0.5 bg-error/15 text-error border border-error/30 text-[10px] font-bold rounded">
+                          PRO EXPIRED
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 bg-surface-container-highest text-on-surface-variant border border-outline-variant text-[10px] font-bold rounded">
+                          FREE
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-on-surface-variant">
+                      {isProActive ? (
+                        formattedSubscriptionEnd ? (
+                          <>
+                            Valid until <span className="font-semibold text-on-surface">{formattedSubscriptionEnd}</span>
+                            {daysRemaining !== null && (
+                              <span> ({daysRemaining === 1 ? '1 day left' : `${daysRemaining} days left`})</span>
+                            )}
+                          </>
+                        ) : (
+                          'Your Pro subscription is currently active.'
+                        )
+                      ) : isProExpired ? (
+                        formattedSubscriptionEnd ? (
+                          <>
+                            Expired on <span className="font-semibold text-error">{formattedSubscriptionEnd}</span>. Renew to restore Pro access.
+                          </>
+                        ) : (
+                          'Your Pro subscription has expired. Renew to restore Pro access.'
+                        )
+                      ) : (
+                        'You are on the Free plan. Upgrade to unlock Pro features.'
+                      )}
+                    </p>
+                  </div>
+
+                  {onUpgradeToPro && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onUpgradeToPro();
+                      }}
+                      className={`px-4 py-2 rounded-xl font-label-xs text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                        isProExpired
+                          ? 'bg-error hover:bg-error/90 text-white'
+                          : 'bg-primary hover:bg-primary-fixed text-on-primary'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[15px]">workspace_premium</span>
+                      <span>
+                        {isProActive ? 'Extend Pro' : isProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 {/* 1. Name Profile Section */}

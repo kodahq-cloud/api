@@ -199,4 +199,61 @@ describe('SettingsModal Component', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(handleClose).toHaveBeenCalledTimes(2);
   });
+
+  it('shows Free, active Pro with validity, and expired Pro status with upgrade/extend/renew action in User Profile', () => {
+    const onUpgradeToPro = vi.fn();
+    const onClose = vi.fn();
+    const futureDate = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+    const pastDate = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+
+    const { rerender } = render(
+      <SettingsModal
+        isOpen={true}
+        user={{ ...mockUser, plan: 'free', is_guest: false }}
+        initialTab="users"
+        onClose={onClose}
+        onUpgradeToPro={onUpgradeToPro}
+      />
+    );
+
+    expect(screen.getByText('Subscription Plan')).toBeInTheDocument();
+    expect(screen.getByText('FREE')).toBeInTheDocument();
+    const upgradeBtn = screen.getByRole('button', { name: /Upgrade to Pro/i });
+    fireEvent.click(upgradeBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onUpgradeToPro).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SettingsModal
+        isOpen={true}
+        user={{ ...mockUser, plan: 'pro', is_guest: false, subscription_end_at: futureDate }}
+        initialTab="users"
+        onClose={onClose}
+        onUpgradeToPro={onUpgradeToPro}
+      />
+    );
+
+    expect(screen.getByText('PRO')).toBeInTheDocument();
+    expect(screen.getByText(/Valid until/i)).toBeInTheDocument();
+    expect(screen.getByText(/15 days left/i)).toBeInTheDocument();
+    const extendBtn = screen.getByRole('button', { name: /Extend Pro/i });
+    fireEvent.click(extendBtn);
+    expect(onUpgradeToPro).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <SettingsModal
+        isOpen={true}
+        user={{ ...mockUser, plan: 'pro', is_guest: false, subscription_end_at: pastDate }}
+        initialTab="users"
+        onClose={onClose}
+        onUpgradeToPro={onUpgradeToPro}
+      />
+    );
+
+    expect(screen.getByText('PRO EXPIRED')).toBeInTheDocument();
+    expect(screen.getByText(/Expired on/i)).toBeInTheDocument();
+    const renewBtn = screen.getByRole('button', { name: /Renew Pro/i });
+    fireEvent.click(renewBtn);
+    expect(onUpgradeToPro).toHaveBeenCalledTimes(3);
+  });
 });

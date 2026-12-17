@@ -52,7 +52,8 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const storeUser = useUserStore((state) => state.user);
   const user = propUser || storeUser;
-  const isFreeUser = Boolean(user) && !user.is_guest && !isUserProActive(user) && !isUserExpired(user);
+  const isProActive = Boolean(user) && !user.is_guest && isUserProActive(user);
+  const isFreeUser = Boolean(user) && !user.is_guest && !isProActive && !isUserExpired(user);
   const isExpiredUser = Boolean(user) && !user.is_guest && isUserExpired(user);
   const daysRemaining = getSubscriptionDaysRemaining(user);
   const isExpiringSoon = daysRemaining !== null && daysRemaining < 8;
@@ -488,30 +489,42 @@ export const TopBar: React.FC<TopBarProps> = ({
               setShowUserDropdown(!showUserDropdown);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-2 p-1 sm:px-2 sm:py-1.5 rounded-lg hover:bg-surface-container-highest transition-colors cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg hover:bg-surface-container-highest transition-colors cursor-pointer shrink-0"
           >
             <span className="hidden sm:inline-block font-label-xs font-semibold text-xs text-on-surface truncate max-w-[100px]">
               {user?.name ? user.name.trim().split(' ')[0] : 'Developer'}
             </span>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-bold text-xs shrink-0">
+            <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-bold text-[11px] shrink-0">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
             </div>
-            <span className="material-symbols-outlined text-on-surface-variant text-[16px] sm:text-[18px]">expand_more</span>
+            <span className="material-symbols-outlined text-on-surface-variant text-[15px]">expand_more</span>
           </button>
 
           {/* Dropdown Menu */}
           {showUserDropdown && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-surface-container-high border border-outline-variant rounded-xl shadow-2xl z-50 py-1.5 animate-fade-in">
-              <div className="px-4 py-2 border-b border-outline-variant/60">
-                <div className="flex items-center justify-between gap-1">
-                  <p className="font-label-xs text-on-surface font-semibold truncate">{user?.name}</p>
-                  {user?.is_guest && (
-                    <span className="px-1.5 py-0.5 bg-amber-500/15 text-amber-500 text-[9px] font-bold rounded">
+            <div className="absolute right-0 top-full mt-2 w-56 bg-surface-container-high border border-outline-variant rounded-xl shadow-2xl z-50 py-1.5 text-xs animate-fade-in">
+              <div className="px-3.5 py-2 border-b border-outline-variant/60">
+                <div className="flex items-center justify-between gap-1.5">
+                  <p className="font-label-xs text-xs text-on-surface font-semibold truncate">
+                    {user?.name || 'Developer'}
+                  </p>
+                  {(!user || user.is_guest) ? (
+                    <span className="px-1.5 py-0.5 bg-amber-500/15 text-amber-500 text-[9px] font-bold rounded shrink-0">
                       OFFLINE
+                    </span>
+                  ) : isProActive ? (
+                    <span className="px-1.5 py-0.5 bg-emerald-500/15 text-emerald-500 text-[9px] font-bold rounded shrink-0">
+                      PRO
+                    </span>
+                  ) : (
+                    <span className="px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant text-[9px] font-bold rounded shrink-0">
+                      FREE
                     </span>
                   )}
                 </div>
-                <p className="font-code-md text-[11px] text-on-surface-variant truncate">{user?.email}</p>
+                <p className="font-code-md text-[11px] text-on-surface-variant truncate mt-0.5">
+                  {user?.email || 'guest@local'}
+                </p>
               </div>
 
               <button

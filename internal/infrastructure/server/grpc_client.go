@@ -838,6 +838,7 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 		Limit:       int32(limit),
 		Statuses:    statuses,
 		Search:      search,
+		Product:     "api",
 	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
@@ -887,6 +888,8 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 			PlanID:        inv.GetPlanId(),
 			PlanPricingID: inv.GetPlanPricingId(),
 			BillingPeriod: inv.GetBillingPeriod(),
+			Product:       inv.GetProduct(),
+			Products:      inv.GetProducts(),
 			Type:          typeStr,
 			Seats:         int(inv.GetSeats()),
 			Price:         inv.GetPrice(),
@@ -911,7 +914,9 @@ func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID 
 }
 
 func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domain.Plan, error) {
-	res, err := c.invoiceClient.GetPlans(c.authCtx(ctx, accessToken), &platformpb.GetPlansRequest{})
+	res, err := c.invoiceClient.GetPlans(c.authCtx(ctx, accessToken), &platformpb.GetPlansRequest{
+		Product: "api",
+	})
 	if err != nil {
 		return nil, cleanGRPCError(err)
 	}
@@ -933,6 +938,8 @@ func (c *grpcClient) GetPlans(ctx context.Context, accessToken string) ([]*domai
 		}
 		plans = append(plans, &domain.Plan{
 			ID:            p.GetId(),
+			Product:       p.GetProduct(),
+			Products:      p.GetProducts(),
 			Name:          p.GetName(),
 			Type:          p.GetType(),
 			MinSeats:      int(p.GetMinSeats()),
@@ -958,6 +965,7 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 	res, err := c.invoiceClient.CreateInvoice(c.authCtx(ctx, accessToken), &platformpb.CreateInvoiceRequest{
 		PlanId:        planID,
 		PlanPricingId: planID,
+		Product:       "api",
 		Type:          pbType,
 		Seats:         1,
 		PaymentMethod: paymentMethod,
@@ -1102,10 +1110,16 @@ func (c *grpcClient) GetPaymentMethods(ctx context.Context, accessToken string, 
 	var fees []*domain.PaymentFeeItem
 	for _, f := range res.GetPaymentFee() {
 		fees = append(fees, &domain.PaymentFeeItem{
-			PaymentMethod: f.GetPaymentMethod(),
-			PaymentName:   f.GetPaymentName(),
-			PaymentImage:  f.GetPaymentImage(),
-			TotalFee:      f.GetTotalFee(),
+			Provider:       f.GetProvider(),
+			PaymentMethod:  f.GetPaymentMethod(),
+			PaymentName:    f.GetPaymentName(),
+			PaymentImage:   f.GetPaymentImage(),
+			TotalFee:       f.GetTotalFee(),
+			GroupID:        f.GetGroupId(),
+			GroupName:      f.GetGroupName(),
+			GroupSortOrder: int(f.GetGroupSortOrder()),
+			SortOrder:      int(f.GetSortOrder()),
+			MinAmount:      f.GetMinAmount(),
 		})
 	}
 
