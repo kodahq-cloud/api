@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 // Polyfill Range and Selection methods for CodeMirror 6 in JSDOM
 if (typeof window !== 'undefined') {

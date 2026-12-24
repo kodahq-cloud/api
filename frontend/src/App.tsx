@@ -23,6 +23,7 @@ import { useI18n, Language } from './utils/i18n';
 import { applyTheme, ThemeMode } from './utils/theme';
 import { useUserStore } from './stores/userStore';
 import { FramelessTitleBar } from './components/WindowControls';
+import { EventsOn } from './lib/wails';
 
 type ViewMode = 'login' | 'register' | 'forgot-password' | 'workspace';
 
@@ -158,6 +159,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     let isRefreshing = false;
 
+    const redirectToLogin = () => {
+      useUserStore.getState().clearUser();
+      setAuthExpiredNotice('Session has expired or is invalid. Please log in again.');
+      setCurrentView('login');
+    };
+
     const handleAuthExpired = async () => {
       if (isRefreshing) return;
       isRefreshing = true;
@@ -180,14 +187,17 @@ export const App: React.FC = () => {
       } catch {
         // ignore
       }
-      useUserStore.getState().clearUser();
-      setAuthExpiredNotice('Session has expired or is invalid. Please log in again.');
-      setCurrentView('login');
+      redirectToLogin();
       isRefreshing = false;
     };
 
+    // Backend emits auth:expired after refresh token has already failed and session is cleared
+    const unsubBackendExpired = EventsOn('auth:expired', redirectToLogin);
     window.addEventListener('koda-api:auth-expired', handleAuthExpired);
-    return () => window.removeEventListener('koda-api:auth-expired', handleAuthExpired);
+    return () => {
+      unsubBackendExpired();
+      window.removeEventListener('koda-api:auth-expired', handleAuthExpired);
+    };
   }, []);
 
   if (checkingSession) {

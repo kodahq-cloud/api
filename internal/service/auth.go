@@ -477,6 +477,28 @@ func isAuthExpiredErr(err error) bool {
 		strings.Contains(msg, "code = unauthenticated")
 }
 
+func isNetworkErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "unable to connect") ||
+		strings.Contains(msg, "connection refused") ||
+		strings.Contains(msg, "actively refused") ||
+		strings.Contains(msg, "dial tcp") ||
+		strings.Contains(msg, "no such host") ||
+		strings.Contains(msg, "error while dialing") ||
+		strings.Contains(msg, "deadline exceeded") ||
+		strings.Contains(msg, "context canceled") ||
+		strings.Contains(msg, "unavailable") ||
+		strings.Contains(msg, "timeout")
+}
+
+func (s *auth) forceLogoutExpired(ctx context.Context, reason string) {
+	_ = s.Logout(ctx)
+	emitEvent("auth:expired", map[string]string{"reason": reason})
+}
+
 func (s *auth) refreshTokenLocked(ctx context.Context) error {
 	s.mu.RLock()
 	rToken := s.refreshToken
@@ -499,15 +521,24 @@ func (s *auth) refreshTokenLocked(ctx context.Context) error {
 	}
 
 	if rToken == "" {
-		_ = s.Logout(ctx)
+		s.forceLogoutExpired(ctx, "missing refresh token")
 		return domain.ErrUnauthorized
 	}
 
 	newTokens, err := s.client.PostRefreshToken(ctx, rToken)
 	if err != nil {
+		if isNetworkErr(err) {
+			log.Warn().Err(err).Msg("Refresh token request failed due to network error, keeping session")
+			return err
+		}
 		log.Warn().Err(err).Msg("Refresh token failed, logging out session")
-		_ = s.Logout(ctx)
+		s.forceLogoutExpired(ctx, err.Error())
 		return err
+	}
+	if newTokens == nil || newTokens.AccessToken == "" {
+		log.Warn().Msg("Refresh token returned empty access token, logging out session")
+		s.forceLogoutExpired(ctx, "empty access token")
+		return domain.ErrUnauthorized
 	}
 
 	s.mu.Lock()
@@ -576,13 +607,13 @@ func (s *auth) withAuthRetry(ctx context.Context, op func(token string) error) e
 		s.mu.RUnlock()
 
 		if newToken == "" {
-			_ = s.Logout(ctx)
+			s.forceLogoutExpired(ctx, "missing access token after refresh")
 			return domain.ErrUnauthorized
 		}
 
 		err = op(newToken)
 		if err != nil && isAuthExpiredErr(err) {
-			_ = s.Logout(ctx)
+			s.forceLogoutExpired(ctx, err.Error())
 		}
 	}
 	return err
@@ -628,13 +659,13 @@ func withAuthRetryVal[T any](s *auth, ctx context.Context, op func(token string)
 		s.mu.RUnlock()
 
 		if newToken == "" {
-			_ = s.Logout(ctx)
+			s.forceLogoutExpired(ctx, "missing access token after refresh")
 			return zero, domain.ErrUnauthorized
 		}
 
 		res, err = op(newToken)
 		if err != nil && isAuthExpiredErr(err) {
-			_ = s.Logout(ctx)
+			s.forceLogoutExpired(ctx, err.Error())
 		}
 	}
 	return res, err
