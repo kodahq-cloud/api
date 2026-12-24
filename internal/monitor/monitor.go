@@ -181,7 +181,11 @@ func (m *Manager) Save(mon Monitor) (*Monitor, error) {
 	}
 	now := time.Now().Unix()
 	if mon.ID == "" {
-		mon.ID = uuid.NewString()
+		u, err := uuid.NewV7()
+		if err != nil {
+			u = uuid.Must(uuid.NewRandom())
+		}
+		mon.ID = u.String()
 		mon.CreatedAt = now
 	}
 	mon.UpdatedAt = now
@@ -419,8 +423,12 @@ func (m *Manager) executeMonitor(mon *Monitor) *MonitorRun {
 	detailsBytes, _ := json.Marshal(details)
 	summary := fmt.Sprintf("%d/%d passed (%dms)", passed, len(mon.Requests), durationMs)
 
+	runID, err := uuid.NewV7()
+	if err != nil {
+		runID = uuid.Must(uuid.NewRandom())
+	}
 	run := &MonitorRun{
-		ID:             uuid.NewString(),
+		ID:             runID.String(),
 		MonitorID:      mon.ID,
 		Status:         status,
 		TotalRequests:  len(mon.Requests),

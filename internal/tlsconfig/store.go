@@ -215,7 +215,11 @@ func (s *CertStore) Save(in ClientCertificateInput) (*ClientCertificateView, err
 	defer s.mu.Unlock()
 	id := strings.TrimSpace(in.ID)
 	if id == "" {
-		id = uuid.NewString()
+		u, err := uuid.NewV7()
+		if err != nil {
+			u = uuid.Must(uuid.NewRandom())
+		}
+		id = u.String()
 	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
