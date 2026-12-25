@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Login as apiLogin,
-  LoginGuest as apiLoginGuest,
   OAuthLogin as apiOAuthLogin,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
@@ -30,7 +29,6 @@ export const Login: React.FC<LoginProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
-  const [guestLoading, setGuestLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError || null);
   const [showOTPModal, setShowOTPModal] = useState(false);
   const [isDark, setIsDark] = useState(() =>
@@ -77,21 +75,6 @@ export const Login: React.FC<LoginProps> = ({
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    setGuestLoading(true);
-    setError(null);
-    try {
-      const resp = await apiLoginGuest();
-      if (resp?.user) {
-        onSuccess(resp.user);
-      }
-    } catch (err: any) {
-      setError(getErrorMessage(err, 'Failed to log in as guest.'));
-    } finally {
-      setGuestLoading(false);
     }
   };
 
@@ -214,7 +197,7 @@ export const Login: React.FC<LoginProps> = ({
             <div className="mt-6 space-y-2">
               <button
                 type="submit"
-                disabled={loading || guestLoading || oauthLoading !== null}
+                disabled={loading || oauthLoading !== null}
                 className="w-full bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-low shadow-sm disabled:opacity-50"
               >
                 {loading ? (
@@ -229,7 +212,7 @@ export const Login: React.FC<LoginProps> = ({
               <button
                 type="button"
                 onClick={onNavigateRegister}
-                disabled={loading || guestLoading || oauthLoading !== null}
+                disabled={loading || oauthLoading !== null}
                 className="w-full border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
               >
                 Register
@@ -247,10 +230,10 @@ export const Login: React.FC<LoginProps> = ({
           </div>
 
           {/* OAuth Login Buttons */}
-          <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              disabled={loading || guestLoading || oauthLoading !== null}
+              disabled={loading || oauthLoading !== null}
               onClick={() => handleOAuthLogin('google')}
               className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
@@ -265,7 +248,7 @@ export const Login: React.FC<LoginProps> = ({
             </button>
             <button
               type="button"
-              disabled={loading || guestLoading || oauthLoading !== null}
+              disabled={loading || oauthLoading !== null}
               onClick={() => handleOAuthLogin('github')}
               className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
@@ -279,29 +262,6 @@ export const Login: React.FC<LoginProps> = ({
               )}
             </button>
           </div>
-
-          {/* Continue as Guest Button */}
-          <button
-            type="button"
-            data-testid="login-guest-btn"
-            disabled={loading || guestLoading || oauthLoading !== null}
-            onClick={handleGuestLogin}
-            className="w-full bg-surface-container hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs group disabled:opacity-50"
-          >
-            {guestLoading ? (
-              <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
-            ) : (
-              <>
-                <span className="material-symbols-outlined text-[18px] text-primary group-hover:scale-110 transition-transform">
-                  offline_bolt
-                </span>
-                <span className="font-medium">{t('auth.loginAsGuest', 'Continue as Guest (Offline)')}</span>
-              </>
-            )}
-          </button>
-          <p className="text-[10px] text-center text-on-surface-variant/70 mt-1.5 font-mono">
-            {t('auth.guestDesc', 'Everything runs offline, no server needed')}
-          </p>
         </div>
 
         {/* Footer Links */}

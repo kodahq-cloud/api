@@ -80,6 +80,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
+  const [planTab, setPlanTab] = useState<'free' | 'pro' | 'all'>(includeFree ? 'free' : 'pro');
 
   // In-app payment modal step (no auto web redirect)
   const [paymentStep, setPaymentStep] = useState<{
@@ -133,14 +134,38 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             products: (p as any).products || ((p as any).product ? [(p as any).product] : ['api']),
           }))
         );
-        const filtered = includeFree
-          ? flattened
-          : flattened.filter((p) => p.type !== 'free');
+        const hasFreePlan = flattened.some((p) => p.type === 'free');
+        const serverFree = valid.find((p) => p.type === 'free');
+        const freeFallback: PlanOption = {
+          id: 'plan_free_monthly',
+          plan_id: serverFree?.id || 'free',
+          name: serverFree?.name || 'Free',
+          type: 'free',
+          billing_period: 'monthly',
+          duration_days: 0,
+          original_price_per_seat: 0,
+          discounted_price_per_seat: 0,
+          discount_percentage: 0,
+          currency: 'IDR',
+          features:
+            serverFree?.features && serverFree.features.length > 0
+              ? serverFree.features
+              : [
+                  t('subscription.freeFeat1', 'Offline-first local workspace'),
+                  t('subscription.freeFeat2', '1 default workspace without cloud sync'),
+                  t('subscription.freeFeat3', 'REST, GraphQL & WebSocket client'),
+                ],
+          products: ['api'],
+        };
+        const filtered = hasFreePlan ? flattened : [freeFallback, ...flattened];
 
         if (!cancelled) {
           setPlans(filtered);
           if (filtered.length > 0 && !filtered.some((p) => p.id === selectedPlanId)) {
-            setSelectedPlanId(filtered[0].id);
+            const preferred =
+              filtered.find((p) => (includeFree ? p.type === 'free' : p.type !== 'free')) ||
+              filtered[0];
+            setSelectedPlanId(preferred.id);
           }
         }
       } catch (err: any) {
@@ -316,7 +341,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     setError(null);
 
     if (isFreeSelected) {
-      onSelectFree?.();
+      if (onSelectFree) {
+        onSelectFree();
+      } else {
+        onClose?.();
+      }
       return;
     }
 
@@ -625,12 +654,74 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             ) : (
               <div className="flex flex-col md:flex-row gap-5 items-start">
                 <div className="flex-1 min-w-0 w-full space-y-4">
-                  <div
-                    className={`grid grid-cols-1 ${
-                      plans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
-                    } gap-3`}
-                  >
-                {plans.map((p) => {
+                  {(() => {
+                    const isAllPlan = (p: PlanOption) =>
+                      (p.products && p.products.length > 1) ||
+                      p.name?.toLowerCase().includes('all product') ||
+                      p.type?.toLowerCase() === 'bundle';
+                    const freePlans = plans.filter((p) => p.type === 'free');
+                    const proPlans = plans.filter((p) => p.type !== 'free' && !isAllPlan(p));
+                    const allPlans = plans.filter((p) => p.type !== 'free' && isAllPlan(p));
+                    const effectiveTab: 'free' | 'pro' | 'all' = planTab;
+                    const visiblePlans =
+                      effectiveTab === 'free'
+                        ? freePlans
+                        : effectiveTab === 'all'
+                        ? allPlans
+                        : proPlans;
+                    const handleSelectTab = (tab: 'free' | 'pro' | 'all') => {
+                      setPlanTab(tab);
+                      const nextList =
+                        tab === 'free' ? freePlans : tab === 'all' ? allPlans : proPlans;
+                      if (nextList.length > 0 && !nextList.some((p) => p.id === selectedPlanId)) {
+                        setSelectedPlanId(nextList[0].id);
+                      }
+                    };
+                    return (
+                      <>
+                        <div className="inline-flex rounded-xl border border-outline-variant bg-surface-container-low p-1 gap-1">
+                          {freePlans.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTab('free')}
+                              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                effectiveTab === 'free'
+                                  ? 'bg-primary/15 text-primary border border-primary/40'
+                                  : 'text-on-surface-variant hover:text-on-surface border border-transparent'
+                              }`}
+                            >
+                              Free
+                            </button>
+                          )}
+                          {proPlans.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTab('pro')}
+                              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                effectiveTab === 'pro'
+                                  ? 'bg-primary/15 text-primary border border-primary/40'
+                                  : 'text-on-surface-variant hover:text-on-surface border border-transparent'
+                              }`}
+                            >
+                              Pro
+                            </button>
+                          )}
+                          {allPlans.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTab('all')}
+                              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                effectiveTab === 'all'
+                                  ? 'bg-primary/15 text-primary border border-primary/40'
+                                  : 'text-on-surface-variant hover:text-on-surface border border-transparent'
+                              }`}
+                            >
+                              All Products
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {visiblePlans.map((p) => {
                   const isSelected = selectedPlan?.id === p.id;
                   const isYearly = p.billing_period === 'yearly';
                   const isFree = p.type === 'free';
@@ -757,7 +848,10 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     </button>
                   );
                 })}
-              </div>
+                        </div>
+                      </>
+                    );
+                  })()}
 
             {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
             {!isFreeSelected && plans.length > 0 && selectedAmount > 0 && (

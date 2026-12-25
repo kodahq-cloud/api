@@ -106,7 +106,9 @@ export const App: React.FC = () => {
     const checkSession = async () => {
       try {
         const user = await useUserStore.getState().fetchCurrentUser();
-        if (user && user.email) {
+        if (user && user.is_guest) {
+          useUserStore.getState().clearUser();
+        } else if (user && user.email) {
           if (user.language) {
             setLanguage(user.language as Language);
           }
