@@ -99,6 +99,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const [appliedVoucher, setAppliedVoucher] = useState<domain.VoucherValidation | null>(null);
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [isValidatingVoucher, setIsValidatingVoucher] = useState<boolean>(false);
+  const [pendingPlanId, setPendingPlanId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -197,9 +198,17 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   const directDiscountPct = hasDirectDiscount
     ? Math.round(selectedPlan?.discount_percentage || (directDiscountAmount / originalPrice) * 100)
     : 0;
+  const isTrialVoucher = Boolean(
+    !isFreeSelected &&
+      appliedVoucher?.valid &&
+      appliedVoucher.discount_type?.toLowerCase() === 'free_trial'
+  );
+  const trialDays = Number(appliedVoucher?.trial_days || 0);
   const voucherDiscountAmount =
-    !isFreeSelected && appliedVoucher?.valid ? Number(appliedVoucher.discount_amount || 0) : 0;
-  const selectedAmount = isFreeSelected
+    !isFreeSelected && appliedVoucher?.valid && !isTrialVoucher
+      ? Number(appliedVoucher.discount_amount || 0)
+      : 0;
+  const selectedAmount = isFreeSelected || isTrialVoucher
     ? 0
     : appliedVoucher?.valid
       ? Number(appliedVoucher.final_amount || 0)
@@ -451,15 +460,28 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
     setTimeout(() => setIsCopiedVA(false), 2500);
   };
 
+  const handleSelectPlanCard = (planId: string) => {
+    if (isTrialVoucher) {
+      setPendingPlanId(planId);
+      return;
+    }
+    setSelectedPlanId(planId);
+  };
+
+  const confirmSwitchPlan = () => {
+    if (!pendingPlanId) return;
+    setAppliedVoucher(null);
+    setVoucherInput('');
+    setVoucherError(null);
+    setSelectedPlanId(pendingPlanId);
+    setPendingPlanId(null);
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-fade-in overflow-y-auto">
       <div
         className={`w-full ${
-          paymentStep
-            ? 'max-w-lg'
-            : plans.length > 0
-              ? 'max-w-[1400px]'
-              : 'max-w-3xl'
+          paymentStep ? 'max-w-lg' : 'max-w-[640px]'
         } bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto`}
       >
         <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
@@ -652,8 +674,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col md:flex-row gap-5 items-start">
-                <div className="flex-1 min-w-0 w-full space-y-4">
+              <div className="space-y-4">
+                <div className="w-full space-y-4">
                   {(() => {
                     const isAllPlan = (p: PlanOption) =>
                       (p.products && p.products.length > 1) ||
@@ -722,7 +744,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {visiblePlans.map((p) => {
-                  const isSelected = selectedPlan?.id === p.id;
+                  const isSelected = !isTrialVoucher && selectedPlan?.id === p.id;
                   const isYearly = p.billing_period === 'yearly';
                   const isFree = p.type === 'free';
                   const hasDiscount =
@@ -743,7 +765,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setSelectedPlanId(p.id)}
+                      onClick={() => handleSelectPlanCard(p.id)}
                       className={`relative p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3.5 ${
                         isSelected
                           ? 'border-primary bg-primary/10 ring-1 ring-primary/40 shadow-md'
@@ -853,8 +875,70 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     );
                   })()}
 
+            {/* Voucher Code Section (single-column matching koda-term) */}
+            {!isFreeSelected && plans.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-outline-variant/40">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={voucherInput}
+                    onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleApplyVoucher();
+                      }
+                    }}
+                    disabled={isValidatingVoucher || Boolean(appliedVoucher?.valid)}
+                    placeholder={t('subscription.voucherPlaceholder', 'Voucher code (optional)')}
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary disabled:opacity-60"
+                  />
+                  {appliedVoucher?.valid ? (
+                    <button
+                      type="button"
+                      onClick={handleClearVoucher}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold text-error bg-error/10 hover:bg-error/20 border border-error/30 cursor-pointer shrink-0"
+                    >
+                      {t('common.delete', 'Delete')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isValidatingVoucher || !voucherInput.trim()}
+                      onClick={() => void handleApplyVoucher()}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
+                    >
+                      {isValidatingVoucher && (
+                        <span className="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>
+                      )}
+                      <span>{t('subscription.applyVoucher', 'Apply')}</span>
+                    </button>
+                  )}
+                </div>
+                {voucherError && (
+                  <p className="text-[11px] text-error font-medium">{voucherError}</p>
+                )}
+                {appliedVoucher?.valid && (
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400">
+                    {isTrialVoucher ? (
+                      <>
+                        Voucher <b>{appliedVoucher.code}</b> applied — Free{' '}
+                        <b>{trialDays > 0 ? `${trialDays} days` : 'trial'}</b>
+                      </>
+                    ) : (
+                      <>
+                        Voucher <b>{appliedVoucher.code}</b> applied (-Rp{' '}
+                        {voucherDiscountAmount.toLocaleString('id-ID')})
+                        {appliedVoucher.description ? ` — ${appliedVoucher.description}` : ''}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Categorized Payment Methods List (QRIS only when amount < 100,000) */}
-            {!isFreeSelected && plans.length > 0 && selectedAmount > 0 && (
+            {!isFreeSelected && !isTrialVoucher && plans.length > 0 && selectedAmount > 0 && (
               <div className="space-y-3 pt-2 border-t border-outline-variant/40">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-on-surface">
@@ -935,160 +1019,99 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             )}
                 </div>
 
-                {/* Right-hand Order Summary & Total */}
-                {selectedPlan && (
-                  <aside
-                    aria-label={t('subscription.orderSummary', 'Order Summary')}
-                    className="w-full md:w-72 lg:w-80 shrink-0 md:sticky md:top-0 rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-4 shadow-xl"
+                {pendingPlanId && (
+                  <div
+                    role="alertdialog"
+                    aria-modal="true"
+                    className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2.5"
                   >
-                    <div className="space-y-3 pb-3 border-b border-outline-variant/50">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                            {t('subscription.orderSummary', 'Order Summary')}
-                          </h3>
-                          <p className="text-sm font-bold text-on-surface mt-1">
-                            {selectedPlan.type === 'pro' && (!selectedPlan.products || selectedPlan.products.length <= 1)
-                              ? selectedPlan.billing_period === 'yearly'
-                                ? t('subscription.proYearlyName', 'Pro (Yearly)')
-                                : t('subscription.proMonthlyName', 'Pro (Monthly)')
-                              : selectedPlan.name}
-                          </p>
-                        </div>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
-                          {isFreeSelected
-                            ? t('subscription.foreverFree', 'Free Forever')
-                            : selectedPlan.billing_period === 'yearly'
-                              ? t('subscription.yearly', 'Yearly')
-                              : t('subscription.monthly', 'Monthly')}
-                        </span>
-                      </div>
-
-                      {/* Voucher Code Section directly below Plan Title */}
-                      {!isFreeSelected && (
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              value={voucherInput}
-                              onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  void handleApplyVoucher();
-                                }
-                              }}
-                              disabled={isValidatingVoucher || Boolean(appliedVoucher?.valid)}
-                              placeholder={t('subscription.voucherPlaceholder', 'Enter voucher code (e.g. HEMAT20)')}
-                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary disabled:opacity-60"
-                            />
-                            {appliedVoucher?.valid ? (
-                              <button
-                                type="button"
-                                onClick={handleClearVoucher}
-                                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-error bg-error/10 hover:bg-error/20 border border-error/30 cursor-pointer shrink-0"
-                              >
-                                {t('common.remove', 'Remove')}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={isValidatingVoucher || !voucherInput.trim()}
-                                onClick={() => void handleApplyVoucher()}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
-                              >
-                                {isValidatingVoucher && (
-                                  <span className="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>
-                                )}
-                                <span>{t('subscription.applyVoucher', 'Apply')}</span>
-                              </button>
-                            )}
-                          </div>
-                          {voucherError && (
-                            <p className="text-[11px] text-error font-medium">{voucherError}</p>
-                          )}
-                          {appliedVoucher?.valid && appliedVoucher.description && (
-                            <p className="text-[11px] text-emerald-400 whitespace-pre-line">
-                              {appliedVoucher.description}
-                            </p>
-                          )}
-                        </div>
-                      )}
+                    <p className="text-xs text-amber-200">
+                      Selecting a plan will remove your applied voucher{' '}
+                      <b>{appliedVoucher?.code || voucherInput.trim().toUpperCase()}</b>. Continue?
+                    </p>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPendingPlanId(null)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest border border-outline-variant cursor-pointer"
+                      >
+                        Keep Voucher
+                      </button>
+                      <button
+                        type="button"
+                        onClick={confirmSwitchPlan}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-black cursor-pointer"
+                      >
+                        Remove &amp; Select Plan
+                      </button>
                     </div>
+                  </div>
+                )}
 
-                    <div className="space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-on-surface-variant">
-                          {hasDirectDiscount
-                            ? t('subscription.originalPrice', 'Original Price')
-                            : t('subscription.planPrice', 'Plan Price')}
-                        </span>
-                        <span
-                          className={`font-mono ${
-                            hasDirectDiscount
-                              ? 'text-on-surface-variant line-through'
-                              : 'font-semibold text-on-surface'
-                          }`}
-                        >
-                          Rp {(hasDirectDiscount ? originalPrice : baseAmount).toLocaleString('id-ID')}
+                {/* Summary & submit (single-column matching koda-term) */}
+                {selectedPlan && (
+                  <div className="border-t border-outline-variant/60 pt-3 space-y-3">
+                    {isTrialVoucher ? (
+                      <div className="flex items-center justify-between gap-2 text-sm font-bold">
+                        <span className="text-on-surface">Free Trial</span>
+                        <span className="text-emerald-400">
+                          Free {trialDays > 0 ? `${trialDays} days` : 'trial'}
                         </span>
                       </div>
-
-                      {hasDirectDiscount && (
-                        <>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-on-surface-variant">
-                              {t('subscription.directDiscount', 'Direct Discount')} (-{directDiscountPct}%)
-                            </span>
-                            <span className="font-mono font-semibold text-emerald-400">
-                              -Rp {directDiscountAmount.toLocaleString('id-ID')}
-                            </span>
-                          </div>
+                    ) : (
+                      <>
+                        <div className="space-y-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-on-surface-variant">
                               {t('subscription.priceAfterDiscount', 'Subtotal')}
                             </span>
                             <span className="font-mono font-semibold text-on-surface">
-                              Rp {baseAmount.toLocaleString('id-ID')}
+                              Rp {(hasDirectDiscount ? baseAmount : originalPrice || baseAmount).toLocaleString('id-ID')}
                             </span>
                           </div>
-                        </>
-                      )}
-
-                      {!isFreeSelected && appliedVoucher?.valid && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-on-surface-variant truncate">
-                            {t('subscription.voucherDiscount', 'Voucher')} ({appliedVoucher.code})
+                          {!isFreeSelected && appliedVoucher?.valid && voucherDiscountAmount > 0 && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-on-surface-variant truncate">
+                                {t('subscription.voucherDiscount', 'Voucher')} ({appliedVoucher.code})
+                              </span>
+                              <span className="font-mono font-semibold text-emerald-400 shrink-0">
+                                -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
+                              </span>
+                            </div>
+                          )}
+                          {paymentFee > 0 && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-on-surface-variant truncate">
+                                {t('subscription.paymentFee', 'Payment Fee')}
+                              </span>
+                              <span className="font-mono font-semibold text-on-surface shrink-0">
+                                +Rp {paymentFee.toLocaleString('id-ID')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="pt-2 border-t border-dashed border-outline-variant/60 flex items-baseline justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-on-surface">
+                            {t('subscription.total', 'Total')}
                           </span>
-                          <span className="font-mono font-semibold text-emerald-400 shrink-0">
-                            -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
+                          <span className="text-base font-extrabold font-mono text-primary">
+                            Rp {grandTotal.toLocaleString('id-ID')}
                           </span>
                         </div>
+                      </>
+                    )}
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      {!isOnboarding && onClose && (
+                        <button
+                          type="button"
+                          onClick={onClose}
+                          disabled={isSubmitting}
+                          className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest border border-outline-variant cursor-pointer"
+                        >
+                          {t('common.cancel', 'Cancel')}
+                        </button>
                       )}
-
-                      {paymentFee > 0 && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-on-surface-variant truncate">
-                            {t('subscription.paymentFee', 'Payment Gateway Fee')}
-                            {selectedMethodItem?.payment_name ? ` (${selectedMethodItem.payment_name})` : ''}
-                          </span>
-                          <span className="font-mono font-semibold text-on-surface shrink-0">
-                            +Rp {paymentFee.toLocaleString('id-ID')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-3 border-t border-outline-variant/60 flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-on-surface">
-                        {t('subscription.total', 'Total')}
-                      </span>
-                      <span className="text-lg font-extrabold font-mono text-primary">
-                        Rp {grandTotal.toLocaleString('id-ID')}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2 pt-1">
                       <button
                         type="button"
                         disabled={
@@ -1097,7 +1120,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                           (!isFreeSelected && selectedAmount > 0 && !selectedPaymentMethod)
                         }
                         onClick={handleConfirm}
-                        className="w-full px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                        className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         {isSubmitting ? (
                           <>
@@ -1108,22 +1131,16 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                           </>
                         ) : isFreeSelected ? (
                           <span>{t('subscription.continueFree', 'Continue with Free Plan')}</span>
+                        ) : isTrialVoucher ? (
+                          <span>Activate Free Trial</span>
+                        ) : selectedAmount <= 0 ? (
+                          <span>Activate Plan</span>
                         ) : (
                           <span>{t('subscription.payNow', 'Continue to Payment')}</span>
                         )}
                       </button>
-                      {!isOnboarding && onClose && (
-                        <button
-                          type="button"
-                          onClick={onClose}
-                          disabled={isSubmitting}
-                          className="w-full px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest cursor-pointer"
-                        >
-                          {t('common.cancel', 'Cancel')}
-                        </button>
-                      )}
                     </div>
-                  </aside>
+                  </div>
                 )}
               </div>
             )}
