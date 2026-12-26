@@ -116,12 +116,23 @@ func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
 	}, nil
 }
 
+const (
+	kodaProductMetadataKey = "x-koda-product"
+	kodaProductCode        = "api"
+)
+
+func (c *grpcClient) productCtx(ctx context.Context) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, kodaProductMetadataKey, kodaProductCode)
+}
+
 func (c *grpcClient) authCtx(ctx context.Context, accessToken string) context.Context {
 	if accessToken == "" {
-		return ctx
+		return c.productCtx(ctx)
 	}
-	md := metadata.Pairs("authorization", "Bearer "+accessToken)
-	return metadata.NewOutgoingContext(ctx, md)
+	return metadata.AppendToOutgoingContext(ctx,
+		"authorization", "Bearer "+accessToken,
+		kodaProductMetadataKey, kodaProductCode,
+	)
 }
 
 func pbUserToDomain(u *platformpb.User) domain.User {
@@ -160,7 +171,7 @@ func pbUserToDomain(u *platformpb.User) domain.User {
 }
 
 func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
-	res, err := c.authClient.Login(ctx, &platformpb.LoginRequest{
+	res, err := c.authClient.Login(c.productCtx(ctx), &platformpb.LoginRequest{
 		Email:      req.Email,
 		Password:   req.Password,
 		PublicKey:  req.PublicKey,
@@ -181,7 +192,7 @@ func (c *grpcClient) PostLogin(ctx context.Context, req domain.LoginRequest) (*d
 }
 
 func (c *grpcClient) PostRegister(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error) {
-	res, err := c.authClient.Register(ctx, &platformpb.RegisterRequest{
+	res, err := c.authClient.Register(c.productCtx(ctx), &platformpb.RegisterRequest{
 		Name:                req.Name,
 		Email:               req.Email,
 		Password:            req.Password,
@@ -246,7 +257,7 @@ func (c *grpcClient) PostLogout(ctx context.Context, accessToken string) error {
 }
 
 func (c *grpcClient) PostRefreshToken(ctx context.Context, refreshToken string) (*domain.AuthTokens, error) {
-	res, err := c.authClient.RefreshToken(ctx, &platformpb.RefreshTokenRequest{
+	res, err := c.authClient.RefreshToken(c.productCtx(ctx), &platformpb.RefreshTokenRequest{
 		RefreshToken: refreshToken,
 	})
 	if err != nil {

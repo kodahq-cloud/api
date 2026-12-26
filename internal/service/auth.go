@@ -599,7 +599,8 @@ func (s *auth) withAuthRetry(ctx context.Context, op func(token string) error) e
 		s.refreshMu.Unlock()
 
 		if refreshErr != nil {
-			return err
+			log.Warn().Err(refreshErr).Msg("Token refresh failed during authenticated call retry")
+			return fmt.Errorf("%w (refresh failed: %v)", err, refreshErr)
 		}
 
 		s.mu.RLock()
@@ -651,7 +652,8 @@ func withAuthRetryVal[T any](s *auth, ctx context.Context, op func(token string)
 		s.refreshMu.Unlock()
 
 		if refreshErr != nil {
-			return zero, err
+			log.Warn().Err(refreshErr).Msg("Token refresh failed during authenticated call retry")
+			return zero, fmt.Errorf("%w (refresh failed: %v)", err, refreshErr)
 		}
 
 		s.mu.RLock()

@@ -47,7 +47,7 @@ type keyManager struct {
 
 func NewKeyManager() KeyManager {
 	return &keyManager{
-		serviceName: ServiceName,
+		serviceName: E2EServiceName,
 	}
 }
 

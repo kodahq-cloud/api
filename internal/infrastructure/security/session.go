@@ -10,7 +10,12 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-const ServiceName = "koda-api"
+const (
+	// ServiceName isolates Koda API session tokens in the OS keyring.
+	ServiceName = "koda-api"
+	// E2EServiceName is shared across Koda desktop apps for E2E keypair & recovery code storage.
+	E2EServiceName = "koda"
+)
 const CurrentUserKey = "session:current_user"
 
 var ErrNoSession = errors.New("no active session found in keychain")
@@ -72,16 +77,25 @@ func (s *keyringSessionStore) SaveSession(user *domain.User, accessToken, refres
 
 	// 2. Save Access Token
 	if accessToken != "" {
-		_ = keyring.Set(s.serviceName, user.Email+":access_token", accessToken)
+		if err := keyring.Set(s.serviceName, user.Email+":access_token", accessToken); err != nil {
+			log.Warn().Err(err).Str("email", user.Email).Msg("Failed to write access_token to OS keychain")
+			return fmt.Errorf("failed to persist access token: %w", err)
+		}
 	}
 
 	// 3. Save Refresh Token
 	if refreshToken != "" {
-		_ = keyring.Set(s.serviceName, user.Email+":refresh_token", refreshToken)
+		if err := keyring.Set(s.serviceName, user.Email+":refresh_token", refreshToken); err != nil {
+			log.Warn().Err(err).Str("email", user.Email).Msg("Failed to write refresh_token to OS keychain")
+			return fmt.Errorf("failed to persist refresh token: %w", err)
+		}
 	}
 
 	// 4. Save User JSON Data
-	_ = keyring.Set(s.serviceName, user.Email+":user_data", string(userBytes))
+	if err := keyring.Set(s.serviceName, user.Email+":user_data", string(userBytes)); err != nil {
+		log.Warn().Err(err).Str("email", user.Email).Msg("Failed to write user_data to OS keychain")
+		return fmt.Errorf("failed to persist user profile: %w", err)
+	}
 
 	log.Info().Str("email", user.Email).Msg("Session saved to OS Keychain successfully")
 	return nil

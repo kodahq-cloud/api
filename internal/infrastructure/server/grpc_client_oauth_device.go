@@ -49,7 +49,7 @@ func (c *grpcClient) GetOAuthConfig(ctx context.Context, provider string) (*doma
 }
 
 func (c *grpcClient) OAuthLogin(ctx context.Context, provider, code, codeVerifier, redirectURI, deviceName string) (*domain.AuthResponse, error) {
-	res, err := c.authClient.OAuthLogin(ctx, &pb.OAuthLoginRequest{
+	res, err := c.authClient.OAuthLogin(c.productCtx(ctx), &pb.OAuthLoginRequest{
 		Provider:     provider,
 		Code:         code,
 		CodeVerifier: codeVerifier,
