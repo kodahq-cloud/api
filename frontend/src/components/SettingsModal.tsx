@@ -104,6 +104,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [updateCheckInfo, setUpdateCheckInfo] = useState<domain.UpdateInfo | null>(null);
   const [updateCheckError, setUpdateCheckError] = useState<string | null>(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [checkUpdatesOnStartup, setCheckUpdatesOnStartup] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('koda_api_check_updates_startup') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [checkUpdatesPeriodically, setCheckUpdatesPeriodically] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('koda_api_check_updates_periodic') !== 'false';
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     if (!showLangDropdown) return;
@@ -1547,6 +1561,70 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </button>
                     </div>
                   </div>
+                </div>
+
+                {/* Startup Update Check Preference */}
+                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container border border-outline-variant">
+                  <div>
+                    <h4 className="text-xs font-semibold text-on-surface">
+                      Check for updates automatically on startup
+                    </h4>
+                    <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                      When enabled, Koda API automatically checks for a newer version when opened and displays an update prompt modal if one is found.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !checkUpdatesOnStartup;
+                      setCheckUpdatesOnStartup(next);
+                      try {
+                        localStorage.setItem('koda_api_check_updates_startup', next ? 'true' : 'false');
+                        window.dispatchEvent(new Event('koda-api:update-prefs-changed'));
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+                      checkUpdatesOnStartup
+                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                        : 'bg-surface-container-high border-outline-variant text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {checkUpdatesOnStartup ? 'Enabled' : 'Disabled'}
+                  </button>
+                </div>
+
+                {/* Periodic Update Check Preference */}
+                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container border border-outline-variant">
+                  <div>
+                    <h4 className="text-xs font-semibold text-on-surface">
+                      Check for updates periodically (every 10 minutes)
+                    </h4>
+                    <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                      When enabled, Koda API checks for a newer version every 10 minutes while the app is open.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !checkUpdatesPeriodically;
+                      setCheckUpdatesPeriodically(next);
+                      try {
+                        localStorage.setItem('koda_api_check_updates_periodic', next ? 'true' : 'false');
+                        window.dispatchEvent(new Event('koda-api:update-prefs-changed'));
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+                      checkUpdatesPeriodically
+                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                        : 'bg-surface-container-high border-outline-variant text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {checkUpdatesPeriodically ? 'Enabled' : 'Disabled'}
+                  </button>
                 </div>
 
                 {/* Cryptography & Security Card */}

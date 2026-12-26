@@ -84,9 +84,30 @@ export const App: React.FC = () => {
     setKeyStatus('unlocked');
   };
 
+  const [checkUpdatesPeriodically, setCheckUpdatesPeriodically] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('koda_api_check_updates_periodic') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    const onPrefsChanged = () => {
+      try {
+        setCheckUpdatesPeriodically(localStorage.getItem('koda_api_check_updates_periodic') !== 'false');
+      } catch {
+        setCheckUpdatesPeriodically(true);
+      }
+    };
+    window.addEventListener('koda-api:update-prefs-changed', onPrefsChanged);
+    return () => window.removeEventListener('koda-api:update-prefs-changed', onPrefsChanged);
+  }, []);
+
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
+        if (localStorage.getItem('koda_api_check_updates_startup') === 'false') return;
         if (typeof CheckForUpdate === 'function') {
           const info = await CheckForUpdate();
           if (info && info.update_available) {
@@ -100,6 +121,24 @@ export const App: React.FC = () => {
     }, 2000);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!checkUpdatesPeriodically) return;
+    const interval = setInterval(async () => {
+      try {
+        if (typeof CheckForUpdate === 'function') {
+          const info = await CheckForUpdate();
+          if (info && info.update_available) {
+            setAvailableUpdate(info);
+            setIsUpdateModalOpen(true);
+          }
+        }
+      } catch {
+        // Ignore background update check errors (e.g. offline mode)
+      }
+    }, 10 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [checkUpdatesPeriodically]);
 
   useEffect(() => {
     // Check if there is an existing active session on startup
