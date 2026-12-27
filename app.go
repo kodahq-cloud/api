@@ -1228,6 +1228,14 @@ func (a *App) OAuthLogin(provider string) (*domain.AuthResponse, error) {
 	return a.AuthHandler.OAuthLogin(a.ctx, provider)
 }
 
+func (a *App) GetGoogleWebClientID() (string, error) {
+	return a.AuthHandler.GetGoogleWebClientID(a.ctx)
+}
+
+func (a *App) OAuthLoginWithIDToken(provider, idToken string) (*domain.AuthResponse, error) {
+	return a.AuthHandler.OAuthLoginWithIDToken(a.ctx, provider, idToken)
+}
+
 func (a *App) ListLinkedIdentities() (*domain.LinkedIdentitiesResult, error) {
 	return a.AuthHandler.ListLinkedIdentities(a.ctx)
 }

@@ -431,7 +431,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <div
       className={`fixed inset-x-0 bottom-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none animate-fade-in ${
-        isFullscreen ? 'top-12 p-0' : 'top-0 p-4'
+        isFullscreen ? 'top-0 p-0' : 'top-0 p-4'
       }`}
       onClick={onClose}
     >
@@ -484,11 +484,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       </header>
 
       {/* Main Body: Fullscreen Split Layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* Sidebar Tabs */}
-        <aside className="w-64 border-r border-outline-variant bg-surface-container-low p-4 flex flex-col justify-between shrink-0">
-          <div className="space-y-1.5">
-            <div className="px-3 py-1 mb-2 text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-outline-variant bg-surface-container-low p-2 md:p-4 flex flex-row md:flex-col justify-between overflow-x-auto md:overflow-y-auto shrink-0">
+          <div className="flex flex-row md:flex-col gap-1.5 md:space-y-1.5">
+            <div className="hidden md:block px-3 py-1 mb-2 text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
               Preferences
             </div>
 

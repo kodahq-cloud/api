@@ -275,29 +275,7 @@ func defaultDeviceName() string {
 	return "Desktop (" + runtime.GOOS + ")"
 }
 
-func (s *auth) OAuthLogin(ctx context.Context, provider string) (*domain.AuthResponse, error) {
-	s.mu.RLock()
-	runner := s.oauthRunner
-	s.mu.RUnlock()
-	if runner == nil {
-		return nil, errors.New("OAuth browser runner is not initialized")
-	}
-
-	cfg, err := s.client.GetOAuthConfig(ctx, provider)
-	if err != nil {
-		return nil, err
-	}
-
-	code, verifier, redirectURI, err := runner(cfg.AuthURL, cfg.ClientID, cfg.Scopes)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := s.client.OAuthLogin(ctx, provider, code, verifier, redirectURI, defaultDeviceName())
-	if err != nil {
-		return nil, err
-	}
-
+func (s *auth) finishOAuthLogin(ctx context.Context, resp *domain.AuthResponse) (*domain.AuthResponse, error) {
 	s.mu.Lock()
 	s.currentUser = &resp.User
 	s.accessToken = resp.Tokens.AccessToken
@@ -329,6 +307,60 @@ func (s *auth) OAuthLogin(ctx context.Context, provider string) (*domain.AuthRes
 		}
 	}
 	return resp, nil
+}
+
+func (s *auth) GetGoogleWebClientID(ctx context.Context) (string, error) {
+	if v := strings.TrimSpace(os.Getenv("GOOGLE_WEB_CLIENT_ID")); v != "" {
+		return v, nil
+	}
+	cfg, err := s.client.GetOAuthConfig(ctx, "google")
+	if err != nil {
+		return "", err
+	}
+	id := strings.TrimSpace(cfg.ClientID)
+	if id == "" {
+		return "", errors.New("Google OAuth client ID is not configured on the server")
+	}
+	return id, nil
+}
+
+func (s *auth) OAuthLoginWithIDToken(ctx context.Context, provider, idToken string) (*domain.AuthResponse, error) {
+	provider = strings.ToLower(strings.TrimSpace(provider))
+	idToken = strings.TrimSpace(idToken)
+	if idToken == "" {
+		return nil, errors.New("missing OAuth ID token")
+	}
+	resp, err := s.client.OAuthLoginWithIDToken(ctx, provider, idToken, defaultDeviceName())
+	if err != nil {
+		return nil, err
+	}
+	return s.finishOAuthLogin(ctx, resp)
+}
+
+func (s *auth) OAuthLogin(ctx context.Context, provider string) (*domain.AuthResponse, error) {
+	s.mu.RLock()
+	runner := s.oauthRunner
+	s.mu.RUnlock()
+	if runner == nil {
+		return nil, errors.New("OAuth browser runner is not initialized")
+	}
+
+	cfg, err := s.client.GetOAuthConfig(ctx, provider)
+	if err != nil {
+		return nil, err
+	}
+
+	code, verifier, redirectURI, err := runner(cfg.AuthURL, cfg.ClientID, cfg.Scopes)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.client.OAuthLogin(ctx, provider, code, verifier, redirectURI, defaultDeviceName())
+	if err != nil {
+		return nil, err
+	}
+
+	return s.finishOAuthLogin(ctx, resp)
 }
 
 func (s *auth) ListLinkedIdentities(ctx context.Context) (*domain.LinkedIdentitiesResult, error) {

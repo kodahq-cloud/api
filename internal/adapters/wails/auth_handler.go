@@ -519,6 +519,14 @@ func (h *AuthHandler) OAuthLogin(ctx context.Context, provider string) (*domain.
 	return h.auth.OAuthLogin(ctx, provider)
 }
 
+func (h *AuthHandler) GetGoogleWebClientID(ctx context.Context) (string, error) {
+	return h.auth.GetGoogleWebClientID(ctx)
+}
+
+func (h *AuthHandler) OAuthLoginWithIDToken(ctx context.Context, provider, idToken string) (*domain.AuthResponse, error) {
+	return h.auth.OAuthLoginWithIDToken(ctx, provider, idToken)
+}
+
 func (h *AuthHandler) ListLinkedIdentities(ctx context.Context) (*domain.LinkedIdentitiesResult, error) {
 	return h.auth.ListLinkedIdentities(ctx)
 }

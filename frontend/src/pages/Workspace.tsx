@@ -16,8 +16,10 @@ import {
   UpdateProject,
   DeleteProject,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { BottomNav } from '../components/BottomNav';
 import { Sidebar, TabType } from '../components/Sidebar';
 import { TopBar } from '../components/TopBar';
+import { isMobile } from '../components/WindowControls';
 import { ProjectsView } from './ProjectsView';
 import { RequestView } from './RequestView';
 import { WorkspaceView } from './WorkspaceView';
@@ -716,8 +718,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
   return (
     <ToastProvider>
     <WorkspaceAccessProvider readOnly={readOnly}>
-    <div className="bg-background text-on-surface flex flex-col h-screen overflow-hidden antialiased font-sans">
+    <div
+      className="bg-background text-on-surface flex flex-col h-screen overflow-hidden antialiased font-sans"
+      style={isMobile ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
+    >
       {/* Full-width TopBar at the very top so window controls sit at the far corners */}
+      {!isMobile && (
       <TopBar
         activeTab={activeTab}
         isRequestView={activeTab === 'projects' && Boolean(activeProjectId)}
@@ -764,11 +770,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
           }
         }}
       />
+      )}
 
       {/* Workspace Body: Sidebar + Main Content */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-      {/* Standard Sidebar Component (Hidden when in Request View layout) */}
-      {(!activeProjectId || activeTab !== 'projects') && (
+      {/* Standard Sidebar Component (Hidden when in Request View layout or on mobile) */}
+      {!isMobile && (!activeProjectId || activeTab !== 'projects') && (
         <Sidebar
           currentWorkspace={currentWorkspace}
           activeTab={user?.is_guest ? 'projects' : activeTab}
@@ -1175,6 +1182,42 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
         onTriggerSync={handleManualSync}
         onToggleTheme={handleToggleTheme}
       />
+
+      {isMobile && (
+        <BottomNav
+          activeTab={user?.is_guest ? 'projects' : activeTab}
+          isGuest={Boolean(user?.is_guest)}
+          user={user}
+          onSelectTab={(tab) => {
+            if (tab === 'projects' && activeTab === 'projects' && activeProjectId) {
+              setActiveProjectId('');
+              if (activeWorkspaceId) {
+                localStorage.removeItem(getProjectStorageKey(user?.id, activeWorkspaceId));
+              }
+            }
+            setActiveTab(tab);
+            localStorage.setItem(getTabStorageKey(user?.id), tab);
+          }}
+          onOpenSettings={() => {
+            setSettingsTab('appearance');
+            setShowHelpModal(false);
+            setShowSettingsModal(true);
+          }}
+          onOpenHelp={() => {
+            setShowSettingsModal(false);
+            setShowHelpModal(true);
+          }}
+          onOpenSearch={() => setShowCommandPalette(true)}
+          onOpenWorkspaceSwitcher={() => setShowWorkspaceModal(true)}
+          onOpenTrash={() => {
+            setShowSettingsModal(false);
+            setShowHelpModal(false);
+            setShowFeedbackModal(false);
+            setShowTrashModal(true);
+          }}
+          onLogout={handleLogout}
+        />
+      )}
     </div>
     </WorkspaceAccessProvider>
     </ToastProvider>

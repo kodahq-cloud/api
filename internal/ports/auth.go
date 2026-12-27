@@ -93,6 +93,7 @@ type AuthClient interface {
 	SetPassword(ctx context.Context, accessToken, newPassword string) error
 	GetOAuthConfig(ctx context.Context, provider string) (*domain.OAuthProviderConfig, error)
 	OAuthLogin(ctx context.Context, provider, code, codeVerifier, redirectURI, deviceName string) (*domain.AuthResponse, error)
+	OAuthLoginWithIDToken(ctx context.Context, provider, idToken, deviceName string) (*domain.AuthResponse, error)
 	ListLinkedIdentities(ctx context.Context, accessToken string) (*domain.LinkedIdentitiesResult, error)
 	LinkOAuthIdentity(ctx context.Context, accessToken, provider, code, codeVerifier, redirectURI string) (*domain.OAuthIdentity, error)
 	UnlinkOAuthIdentity(ctx context.Context, accessToken, provider string) error
@@ -209,6 +210,8 @@ type Auth interface {
 	ResetEncryptionKeys(ctx context.Context) (string, error)
 	SetPassword(ctx context.Context, newPassword string) error
 	OAuthLogin(ctx context.Context, provider string) (*domain.AuthResponse, error)
+	GetGoogleWebClientID(ctx context.Context) (string, error)
+	OAuthLoginWithIDToken(ctx context.Context, provider, idToken string) (*domain.AuthResponse, error)
 	ListLinkedIdentities(ctx context.Context) (*domain.LinkedIdentitiesResult, error)
 	LinkOAuthIdentity(ctx context.Context, provider string) (*domain.OAuthIdentity, error)
 	UnlinkOAuthIdentity(ctx context.Context, provider string) error

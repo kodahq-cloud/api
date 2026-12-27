@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isNativeGoogleSignInAvailable, nativeGoogleOAuthLogin } from '../utils/nativeGoogleAuth';
 import {
   Login as apiLogin,
   OAuthLogin as apiOAuthLogin,
@@ -85,7 +86,10 @@ export const Login: React.FC<LoginProps> = ({
     setOauthLoading(provider);
     setError(null);
     try {
-      const resp = await apiOAuthLogin(provider);
+      const resp =
+        provider === 'google' && isNativeGoogleSignInAvailable()
+          ? await nativeGoogleOAuthLogin<any>()
+          : await apiOAuthLogin(provider);
       if (resp?.user) {
         if (resp.recovery_code) {
           setRecoveryCode(resp.recovery_code);

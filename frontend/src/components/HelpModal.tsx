@@ -69,7 +69,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
   return (
     <div
       className={`fixed inset-x-0 bottom-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none animate-fade-in ${
-        isFullscreen ? 'top-12 p-0' : 'top-0 p-4'
+        isFullscreen ? 'top-0 p-0' : 'top-0 p-4'
       }`}
       onClick={onClose}
     >
@@ -150,9 +150,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({
         </header>
 
         {/* Body */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           {/* Sidebar Navigation */}
-          <aside className="w-60 border-r border-outline-variant bg-surface-container-low p-3 space-y-1 shrink-0 overflow-y-auto">
+          <aside className="w-full md:w-60 border-b md:border-b-0 md:border-r border-outline-variant bg-surface-container-low p-2 md:p-3 flex flex-row md:flex-col gap-1 shrink-0 overflow-x-auto md:overflow-y-auto">
             {HELP_TABS.map((tab) => {
               const isActive = !searchQuery.trim() && activeTab === tab.id;
               return (

@@ -4,7 +4,22 @@ import { Window, System } from '@wailsio/runtime';
 export const dragStyle = { '--wails-draggable': 'drag' } as React.CSSProperties;
 export const noDragStyle = { '--wails-draggable': 'no-drag' } as React.CSSProperties;
 
+export const isMobile = (() => {
+  try {
+    if (System?.IsMobile?.() || System?.IsAndroid?.() || System?.IsIOS?.()) return true;
+    if (System?.IsMac?.() || System?.IsLinux?.() || System?.IsWindows?.()) return false;
+  } catch {
+    // fallback to navigator
+  }
+  if (typeof navigator !== 'undefined') {
+    const ua = `${navigator.userAgent || ''} ${navigator.platform || ''}`;
+    return /Android|iPhone|iPad|iPod/i.test(ua);
+  }
+  return false;
+})();
+
 export function detectControlsOnLeft(): boolean {
+  if (isMobile) return false;
   try {
     if (System?.IsMac?.() || System?.IsLinux?.()) return true;
     if (System?.IsWindows?.()) return false;

@@ -70,6 +70,26 @@ func (c *grpcClient) OAuthLogin(ctx context.Context, provider, code, codeVerifie
 	}, nil
 }
 
+func (c *grpcClient) OAuthLoginWithIDToken(ctx context.Context, provider, idToken, deviceName string) (*domain.AuthResponse, error) {
+	res, err := c.authClient.OAuthLogin(c.productCtx(ctx), &pb.OAuthLoginRequest{
+		Provider:   provider,
+		IdToken:    idToken,
+		DeviceName: deviceName,
+	})
+	if err != nil {
+		return nil, cleanGRPCError(err)
+	}
+	return &domain.AuthResponse{
+		User:      pbUserToDomain(res.GetUser()),
+		IsNewUser: res.GetIsNewUser(),
+		Tokens: domain.AuthTokens{
+			AccessToken:  res.GetTokens().GetAccessToken(),
+			RefreshToken: res.GetTokens().GetRefreshToken(),
+			ExpiresIn:    res.GetTokens().GetExpiresIn(),
+		},
+	}, nil
+}
+
 func (c *grpcClient) ListLinkedIdentities(ctx context.Context, accessToken string) (*domain.LinkedIdentitiesResult, error) {
 	ctx = c.authCtx(ctx, accessToken)
 	res, err := c.authClient.ListLinkedIdentities(ctx, &pb.ListLinkedIdentitiesRequest{})
