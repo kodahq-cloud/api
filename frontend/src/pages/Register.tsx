@@ -25,6 +25,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
   const [error, setError] = useState<string | null>(null);
   const [recoveryCode, setRecoveryCode] = useState('');
   const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+  const [pendingOAuthUser, setPendingOAuthUser] = useState<any | null>(null);
   const [showOTPModal, setShowOTPModal] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -65,7 +66,13 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
     try {
       const resp = await apiOAuthLogin(provider);
       if (resp?.user && onOAuthSuccess) {
-        onOAuthSuccess(resp.user);
+        if (resp.recovery_code) {
+          setRecoveryCode(resp.recovery_code);
+          setPendingOAuthUser(resp.user);
+          setShowRecoveryModal(true);
+        } else {
+          onOAuthSuccess(resp.user);
+        }
       }
     } catch (err: any) {
       setError(getErrorMessage(err, `Failed to continue with ${provider}.`));
@@ -238,12 +245,18 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
       {/* Recovery Code Backup Modal */}
       <RecoveryCodeModal
         isOpen={showRecoveryModal}
-        email={email}
+        email={pendingOAuthUser?.email || email}
         recoveryCode={recoveryCode}
-        continueLabel="Continue to Email Verification"
+        continueLabel={pendingOAuthUser ? 'Continue to Koda API' : 'Continue to Email Verification'}
         onContinue={() => {
           setShowRecoveryModal(false);
-          setShowOTPModal(true);
+          if (pendingOAuthUser && onOAuthSuccess) {
+            const u = pendingOAuthUser;
+            setPendingOAuthUser(null);
+            onOAuthSuccess(u);
+          } else {
+            setShowOTPModal(true);
+          }
         }}
       />
 

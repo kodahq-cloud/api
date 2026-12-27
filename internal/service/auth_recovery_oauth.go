@@ -315,6 +315,19 @@ func (s *auth) OAuthLogin(ctx context.Context, provider string) (*domain.AuthRes
 	}
 
 	resp.KeyStatus = s.computeKeyStatus(&resp.User)
+	if resp.KeyStatus == "needs_setup" && resp.Tokens.AccessToken != "" {
+		if rc, kErr := s.SetupEncryptionKeys(ctx); kErr == nil && rc != "" {
+			resp.RecoveryCode = rc
+			resp.KeyStatus = "unlocked"
+			s.mu.RLock()
+			if s.currentUser != nil {
+				resp.User = *s.currentUser
+			}
+			s.mu.RUnlock()
+		} else if kErr != nil {
+			log.Warn().Err(kErr).Str("email", resp.User.Email).Msg("Failed to auto-setup E2EE keys on OAuth login")
+		}
+	}
 	return resp, nil
 }
 

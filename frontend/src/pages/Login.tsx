@@ -4,6 +4,7 @@ import {
   OAuthLogin as apiOAuthLogin,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
+import { RecoveryCodeModal } from '../components/RecoveryCodeModal';
 import { GoogleLogo, GitHubLogo } from '../components/icons/OAuthIcons';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
@@ -31,6 +32,8 @@ export const Login: React.FC<LoginProps> = ({
   const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
   const [error, setError] = useState<string | null>(initialError || null);
   const [showOTPModal, setShowOTPModal] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [pendingOAuthUser, setPendingOAuthUser] = useState<any | null>(null);
   const [isDark, setIsDark] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   );
@@ -84,7 +87,12 @@ export const Login: React.FC<LoginProps> = ({
     try {
       const resp = await apiOAuthLogin(provider);
       if (resp?.user) {
-        onSuccess(resp.user);
+        if (resp.recovery_code) {
+          setRecoveryCode(resp.recovery_code);
+          setPendingOAuthUser(resp.user);
+        } else {
+          onSuccess(resp.user);
+        }
       }
     } catch (err: any) {
       setError(getErrorMessage(err, `Failed to sign in with ${provider}.`));
@@ -287,6 +295,20 @@ export const Login: React.FC<LoginProps> = ({
           </div>
         </div>
       </main>
+
+      {/* Recovery Code Backup Modal if OAuth created new E2EE keys */}
+      <RecoveryCodeModal
+        isOpen={!!pendingOAuthUser && !!recoveryCode}
+        email={pendingOAuthUser?.email || email}
+        recoveryCode={recoveryCode}
+        continueLabel="Continue to Koda API"
+        onContinue={() => {
+          const u = pendingOAuthUser;
+          setPendingOAuthUser(null);
+          setRecoveryCode('');
+          if (u) onSuccess(u);
+        }}
+      />
 
       {/* OTP Verification Modal if unverified email on login */}
       <OTPModal
