@@ -32,7 +32,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
 
   if (!isOpen) return null;
 
-  const requiresPassword = type === 'delete' || type === 'leave';
+  const requiresPassword = type === 'leave';
   const isDowngradeBlocked = type === 'downgrade' && activeMemberCount > 2;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -178,7 +178,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
             </div>
           )}
 
-          {/* Password Input for Delete and Leave */}
+          {/* Password Input for Leave */}
           {requiresPassword && (
             <div className="space-y-1.5 pt-1">
               <label className="block font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold">

@@ -514,11 +514,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
 
   const handleConfirmAction = async (password?: string) => {
     if (!targetWsForAction || !targetWsForAction.id) return;
-    if (!password) throw new Error('Password is required.');
 
     if (actionModalType === 'delete') {
-      await DeleteWorkspace(targetWsForAction.id, password);
+      await DeleteWorkspace(targetWsForAction.id, password || '');
     } else if (actionModalType === 'leave') {
+      if (!password) throw new Error('Password is required.');
       await LeaveWorkspace(targetWsForAction.id, password);
     }
 

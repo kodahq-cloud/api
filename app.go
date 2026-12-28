@@ -126,6 +126,29 @@ func (a *App) CheckForUpdate() (*domain.UpdateInfo, error) {
 	return a.UpdateHandler.CheckForUpdate(ctx)
 }
 
+// DownloadAndStage downloads and verifies the update archive, returning its staged path.
+func (a *App) DownloadAndStage(info domain.UpdateInfo) (string, error) {
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return a.UpdateHandler.DownloadAndStage(ctx, info)
+}
+
+// ApplyUpdate launches the staged installer and quits the running app instance.
+func (a *App) ApplyUpdate(filePath string) error {
+	if err := a.UpdateHandler.ApplyUpdate(filePath); err != nil {
+		return err
+	}
+	if a.wailsApp != nil {
+		go func() {
+			time.Sleep(500 * time.Millisecond)
+			a.wailsApp.Quit()
+		}()
+	}
+	return nil
+}
+
 // DownloadAndInstallUpdate downloads the update from the S3 presigned URL, verifies SHA256, and launches the installer
 func (a *App) DownloadAndInstallUpdate(info domain.UpdateInfo) error {
 	ctx := a.ctx
@@ -152,11 +175,6 @@ func (a *App) CancelUpdateDownload() {
 // Login handles user authentication from frontend
 func (a *App) Login(email, password string) (*domain.AuthResponse, error) {
 	return a.AuthHandler.Login(a.ctx, email, password)
-}
-
-// LoginGuest handles offline guest authentication from frontend
-func (a *App) LoginGuest() (*domain.AuthResponse, error) {
-	return a.AuthHandler.LoginGuest(a.ctx)
 }
 
 // Register handles user registration from frontend

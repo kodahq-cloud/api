@@ -7,7 +7,6 @@ import { Login } from './Login';
 // Mock Wails bindings
 vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   Login: vi.fn(),
-  LoginGuest: vi.fn(),
   OAuthLogin: vi.fn(),
   VerifyOTP: vi.fn(),
   ResendOTP: vi.fn(),
@@ -15,7 +14,6 @@ vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
 
 import {
   Login as mockApiLogin,
-  LoginGuest as mockApiLoginGuest,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 
 describe('Login Component', () => {
@@ -148,33 +146,5 @@ describe('Login Component', () => {
 
     fireEvent.click(registerBtns[0]);
     expect(handleNavigateRegister).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls LoginGuest API and triggers onSuccess when guest button is clicked', async () => {
-    const handleSuccess = vi.fn();
-    (mockApiLoginGuest as any).mockResolvedValue({
-      user: { id: 'guest-1', is_guest: true, name: 'Guest' },
-    });
-
-    render(
-      <Login
-        onSuccess={handleSuccess}
-        onNavigateRegister={vi.fn()}
-        onNavigateForgotPassword={vi.fn()}
-      />
-    );
-
-    const guestBtn = screen.getByTestId('login-guest-btn');
-    expect(guestBtn).toBeInTheDocument();
-    fireEvent.click(guestBtn);
-
-    await waitFor(() => {
-      expect(mockApiLoginGuest).toHaveBeenCalledTimes(1);
-      expect(handleSuccess).toHaveBeenCalledWith({
-        id: 'guest-1',
-        is_guest: true,
-        name: 'Guest',
-      });
-    });
   });
 });

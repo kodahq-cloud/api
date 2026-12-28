@@ -51,10 +51,6 @@ func (m *mockAuthService) Login(ctx context.Context, req domain.LoginRequest) (*
 	return &domain.AuthResponse{User: domain.User{ID: "usr-1"}}, nil
 }
 
-func (m *mockAuthService) LoginGuest(ctx context.Context) (*domain.AuthResponse, error) {
-	return &domain.AuthResponse{User: domain.User{ID: "guest", Email: "guest@local", IsGuest: true}}, nil
-}
-
 func (m *mockAuthService) Register(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error) {
 	if m.registerFunc != nil {
 		return m.registerFunc(ctx, req)
@@ -592,12 +588,6 @@ func TestAuthHandler_AllMethods(t *testing.T) {
 	resp, err := h.Login(ctx, "test@example.com", "password")
 	if err != nil || resp.User.ID != "usr-1" {
 		t.Errorf("Login failed: %v", err)
-	}
-
-	// 1b. LoginGuest
-	resp, err = h.LoginGuest(ctx)
-	if err != nil || resp.User.ID != "guest" || !resp.User.IsGuest {
-		t.Errorf("LoginGuest failed: %v", err)
 	}
 
 	// 2. Register

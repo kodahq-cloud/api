@@ -12,6 +12,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/ports"
+	corebilling "github.com/kodahq-cloud/core/billing"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -842,85 +843,70 @@ func (c *grpcClient) RejectInvitation(ctx context.Context, accessToken, invitati
 	return cleanGRPCError(err)
 }
 
-func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
-	res, err := c.invoiceClient.ListInvoices(c.authCtx(ctx, accessToken), &platformpb.ListInvoicesRequest{
-		WorkspaceId: workspaceID,
-		Page:        int32(page),
-		Limit:       int32(limit),
-		Statuses:    statuses,
-		Search:      search,
-		Product:     "api",
+func (c *grpcClient) billingClient() *corebilling.Client {
+	return corebilling.NewClient(corebilling.Config{
+		Service:        c.invoiceClient,
+		CleanError:     cleanGRPCError,
+		DefaultProduct: "api",
 	})
+}
+
+func billingItemToDomain(inv corebilling.InvoiceItem) *domain.Invoice {
+	var pStart, pEnd, paidAt *string
+	if inv.PeriodStart != "" {
+		val := inv.PeriodStart
+		pStart = &val
+	}
+	if inv.PeriodEnd != "" {
+		val := inv.PeriodEnd
+		pEnd = &val
+	}
+	if inv.PaidAt != "" {
+		val := inv.PaidAt
+		paidAt = &val
+	}
+	return &domain.Invoice{
+		ID:             inv.ID,
+		UserID:         inv.UserID,
+		WorkspaceID:    inv.WorkspaceID,
+		PlanID:         inv.PlanID,
+		PlanPricingID:  inv.PlanPricingID,
+		BillingPeriod:  inv.BillingPeriod,
+		Product:        inv.Product,
+		Products:       inv.Products,
+		Type:           inv.Type,
+		Seats:          int(inv.Seats),
+		Price:          inv.Price,
+		DiscountAmount: inv.DiscountAmount,
+		VoucherCode:    inv.VoucherCode,
+		TotalAmount:    float64(inv.Amount),
+		PeriodStart:    pStart,
+		PeriodEnd:      pEnd,
+		Status:         inv.Status,
+		PaymentMethod:  inv.PaymentMethod,
+		PaidAt:         paidAt,
+		CreatedAt:      inv.CreatedAt,
+		UpdatedAt:      inv.UpdatedAt,
+	}
+}
+
+func (c *grpcClient) ListInvoices(ctx context.Context, accessToken, workspaceID string, page, limit int, statuses []string, search string) (*domain.InvoiceListResponse, error) {
+	res, err := c.billingClient().ListInvoicesFilteredCtx(ctx, accessToken, workspaceID, int32(page), int32(limit), "api", statuses, search)
 	if err != nil {
-		return nil, cleanGRPCError(err)
+		return nil, err
 	}
 
-	var invoices []*domain.Invoice
-	for _, inv := range res.GetInvoices() {
-		var pStart, pEnd, paidAt *string
-		if inv.GetPeriodStart() != "" {
-			val := inv.GetPeriodStart()
-			pStart = &val
-		}
-		if inv.GetPeriodEnd() != "" {
-			val := inv.GetPeriodEnd()
-			pEnd = &val
-		}
-		if inv.GetPaidAt() != "" {
-			val := inv.GetPaidAt()
-			paidAt = &val
-		}
-
-		typeStr := "subscription"
-		switch inv.GetType() {
-		case platformpb.InvoiceType_INVOICE_TYPE_SUBSCRIPTION:
-			typeStr = "subscription"
-		case platformpb.InvoiceType_INVOICE_TYPE_RENEWAL:
-			typeStr = "renewal"
-		case platformpb.InvoiceType_INVOICE_TYPE_ADDON:
-			typeStr = "addon"
-		}
-
-		statusStr := "pending"
-		switch inv.GetStatus() {
-		case platformpb.InvoiceStatus_INVOICE_STATUS_PENDING:
-			statusStr = "pending"
-		case platformpb.InvoiceStatus_INVOICE_STATUS_PAID:
-			statusStr = "paid"
-		case platformpb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
-			statusStr = "cancelled"
-		case platformpb.InvoiceStatus_INVOICE_STATUS_EXPIRED:
-			statusStr = "expired"
-		}
-
-		invoices = append(invoices, &domain.Invoice{
-			ID:            inv.GetId(),
-			WorkspaceID:   inv.GetWorkspaceId(),
-			PlanID:        inv.GetPlanId(),
-			PlanPricingID: inv.GetPlanPricingId(),
-			BillingPeriod: inv.GetBillingPeriod(),
-			Product:       inv.GetProduct(),
-			Products:      inv.GetProducts(),
-			Type:          typeStr,
-			Seats:         int(inv.GetSeats()),
-			Price:         inv.GetPrice(),
-			TotalAmount:   float64(inv.GetAmount()),
-			PeriodStart:   pStart,
-			PeriodEnd:     pEnd,
-			Status:        statusStr,
-			PaymentMethod: inv.GetPaymentMethod(),
-			PaidAt:        paidAt,
-			CreatedAt:     inv.GetCreatedAt(),
-			UpdatedAt:     inv.GetUpdatedAt(),
-		})
+	invoices := make([]*domain.Invoice, 0, len(res.Invoices))
+	for _, inv := range res.Invoices {
+		invoices = append(invoices, billingItemToDomain(inv))
 	}
 
 	return &domain.InvoiceListResponse{
 		Invoices:   invoices,
-		Total:      int(res.GetTotal()),
-		Page:       int(res.GetPage()),
-		Limit:      int(res.GetLimit()),
-		TotalPages: int(res.GetTotalPages()),
+		Total:      int(res.Total),
+		Page:       int(res.Page),
+		Limit:      int(res.Limit),
+		TotalPages: int(res.TotalPages),
 	}, nil
 }
 
@@ -986,40 +972,7 @@ func (c *grpcClient) CreateSubscriptionInvoice(ctx context.Context, accessToken,
 		return nil, cleanGRPCError(err)
 	}
 	inv := res.GetInvoice()
-	var pStart, pEnd, paidAt *string
-	if inv.GetPeriodStart() != "" {
-		val := inv.GetPeriodStart()
-		pStart = &val
-	}
-	if inv.GetPeriodEnd() != "" {
-		val := inv.GetPeriodEnd()
-		pEnd = &val
-	}
-	if inv.GetPaidAt() != "" {
-		val := inv.GetPaidAt()
-		paidAt = &val
-	}
-	return &domain.Invoice{
-		ID:             inv.GetId(),
-		UserID:         inv.GetUserId(),
-		WorkspaceID:    inv.GetWorkspaceId(),
-		PlanID:         inv.GetPlanId(),
-		PlanPricingID:  inv.GetPlanPricingId(),
-		BillingPeriod:  inv.GetBillingPeriod(),
-		Type:           invType,
-		Seats:          int(inv.GetSeats()),
-		Price:          inv.GetPrice(),
-		TotalAmount:    float64(inv.GetAmount()),
-		PeriodStart:    pStart,
-		PeriodEnd:      pEnd,
-		Status:         strings.TrimPrefix(strings.ToLower(inv.GetStatus().String()), "invoice_status_"),
-		PaymentMethod:  inv.GetPaymentMethod(),
-		VoucherCode:    inv.GetVoucherCode(),
-		DiscountAmount: inv.GetDiscountAmount(),
-		PaidAt:         paidAt,
-		CreatedAt:      inv.GetCreatedAt(),
-		UpdatedAt:      inv.GetUpdatedAt(),
-	}, nil
+	return billingItemToDomain(corebilling.InvToItem(inv)), nil
 }
 
 func (c *grpcClient) ValidateVoucher(ctx context.Context, accessToken, planID, code string) (*domain.VoucherValidation, error) {
@@ -1071,43 +1024,7 @@ func (c *grpcClient) CreateInvoice(ctx context.Context, accessToken, workspaceID
 	}
 
 	inv := res.GetInvoice()
-	var pStart, pEnd, paidAt *string
-	if inv.GetPeriodStart() != "" {
-		val := inv.GetPeriodStart()
-		pStart = &val
-	}
-	if inv.GetPeriodEnd() != "" {
-		val := inv.GetPeriodEnd()
-		pEnd = &val
-	}
-	if inv.GetPaidAt() != "" {
-		val := inv.GetPaidAt()
-		paidAt = &val
-	}
-
-	statusStr := "pending"
-	switch inv.GetStatus() {
-	case platformpb.InvoiceStatus_INVOICE_STATUS_PAID:
-		statusStr = "paid"
-	case platformpb.InvoiceStatus_INVOICE_STATUS_CANCELLED:
-		statusStr = "cancelled"
-	}
-
-	return &domain.Invoice{
-		ID:            inv.GetId(),
-		WorkspaceID:   inv.GetWorkspaceId(),
-		Type:          invType,
-		Seats:         int(inv.GetSeats()),
-		Price:         inv.GetPrice(),
-		TotalAmount:   float64(inv.GetAmount()),
-		PeriodStart:   pStart,
-		PeriodEnd:     pEnd,
-		Status:        statusStr,
-		PaymentMethod: inv.GetPaymentMethod(),
-		PaidAt:        paidAt,
-		CreatedAt:     inv.GetCreatedAt(),
-		UpdatedAt:     inv.GetUpdatedAt(),
-	}, nil
+	return billingItemToDomain(corebilling.InvToItem(inv)), nil
 }
 
 func (c *grpcClient) GetPaymentMethods(ctx context.Context, accessToken string, amount int64) (*domain.PaymentMethodResponse, error) {
@@ -1165,36 +1082,7 @@ func pbInvoiceToDomain(inv *platformpb.Invoice) *domain.Invoice {
 	if inv == nil {
 		return nil
 	}
-	var pStart, pEnd, paidAt *string
-	if inv.GetPeriodStart() != "" {
-		val := inv.GetPeriodStart()
-		pStart = &val
-	}
-	if inv.GetPeriodEnd() != "" {
-		val := inv.GetPeriodEnd()
-		pEnd = &val
-	}
-	if inv.GetPaidAt() != "" {
-		val := inv.GetPaidAt()
-		paidAt = &val
-	}
-	return &domain.Invoice{
-		ID:            inv.GetId(),
-		UserID:        inv.GetUserId(),
-		WorkspaceID:   inv.GetWorkspaceId(),
-		PlanID:        inv.GetPlanId(),
-		Type:          strings.TrimPrefix(strings.ToLower(inv.GetType().String()), "invoice_type_"),
-		Seats:         int(inv.GetSeats()),
-		Price:         inv.GetPrice(),
-		TotalAmount:   float64(inv.GetAmount()),
-		PeriodStart:   pStart,
-		PeriodEnd:     pEnd,
-		Status:        strings.TrimPrefix(strings.ToLower(inv.GetStatus().String()), "invoice_status_"),
-		PaymentMethod: inv.GetPaymentMethod(),
-		PaidAt:        paidAt,
-		CreatedAt:     inv.GetCreatedAt(),
-		UpdatedAt:     inv.GetUpdatedAt(),
-	}
+	return billingItemToDomain(corebilling.InvToItem(inv))
 }
 
 func (c *grpcClient) CancelInvoice(ctx context.Context, accessToken, invoiceID string) (*domain.Invoice, error) {

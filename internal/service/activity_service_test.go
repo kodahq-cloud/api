@@ -553,21 +553,21 @@ func TestActivity_Read_RetentionWindowDependsOnWorkspaceType(t *testing.T) {
 		}
 		return strings.Join(out, ",")
 	}
-	// Reading never reaches the purge for fresh data, so pre-seeded old rows exercise the read-side window.
+	// 60-day retention applies uniformly to both Pro and Free workspaces.
 	e.setWorkspace("pro", nil)
 	if got := ids(); !strings.Contains(got, "a-3d") || !strings.Contains(got, "b-30d") {
 		t.Fatalf("Pro keeps 60 days: %s", got)
 	}
 	e.setWorkspace("free", nil)
-	if got := ids(); got != "a-3d" {
-		t.Fatalf("Free keeps 7 days, got %q", got)
+	if got := ids(); got != "a-3d,b-30d" {
+		t.Fatalf("Free keeps 60 days, got %q", got)
 	}
 }
 
 func TestActivity_Retention_PurgeRunsAfterAWorkspaceDowngrade(t *testing.T) {
 	e := newActivityEnv(t)
 	now := time.Now().UTC()
-	for id, age := range map[string]time.Duration{"keep": 2 * 24 * time.Hour, "drop": 20 * 24 * time.Hour} {
+	for id, age := range map[string]time.Duration{"keep": 20 * 24 * time.Hour, "drop": 70 * 24 * time.Hour} {
 		_ = e.projRepo.SaveProjectActivity(e.ctx, &domain.ProjectActivity{
 			ID: id, ProjectID: e.projID, WorkspaceID: e.wsID, EntityType: "folder", Action: "created",
 			OccurredAt: database.FormatActivityTime(now.Add(-age)), SyncedAt: database.FormatActivityTime(now),
@@ -577,7 +577,7 @@ func TestActivity_Retention_PurgeRunsAfterAWorkspaceDowngrade(t *testing.T) {
 		t.Fatalf("setup: expected 2 rows, got %d", got)
 	}
 
-	// The server reports the workspace as Free now (downgraded).
+	// The server reports the workspace as Free now; purge runs and removes rows beyond the 60-day window.
 	e.client.pullWorkspacesFunc = func(ctx context.Context, accessToken, lastSync string) ([]*domain.Workspace, error) {
 		return []*domain.Workspace{{ID: e.wsID, Name: "Team", Type: "free", Status: "active", Role: "owner"}}, nil
 	}
@@ -586,7 +586,7 @@ func TestActivity_Retention_PurgeRunsAfterAWorkspaceDowngrade(t *testing.T) {
 	}
 	left := e.raw()
 	if len(left) != 1 || left[0].ID != "keep" {
-		t.Fatalf("history beyond the Free window must be deleted right after the downgrade, got %+v", left)
+		t.Fatalf("history beyond the 60-day window must be deleted after purge, got %+v", left)
 	}
 }
 
@@ -774,44 +774,6 @@ func TestActivity_Push_DebouncesABurstIntoOneRequest(t *testing.T) {
 		t.Fatalf("a burst of changes must be sent as one batch, got %d calls", rec.count())
 	}
 }
-
-func TestActivity_Guest_RecordsLocallyAndNeverContactsTheServer(t *testing.T) {
-	e := newActivityEnv(t)
-	e.client.pushActivitiesFunc = func(ctx context.Context, accessToken, projectID string, activities []*domain.ProjectActivity) ([]string, error) {
-		t.Error("a guest must never push activity history")
-		return nil, errors.New("unexpected push")
-	}
-	e.client.pullActivitiesFunc = func(ctx context.Context, accessToken, projectID, cursor string, limit int) ([]*domain.ProjectActivity, string, bool, error) {
-		t.Error("a guest must never pull activity history")
-		return nil, "", false, errors.New("unexpected pull")
-	}
-
-	guestDB := filepath.Join(t.TempDir(), "guest.db")
-	if err := migration.RunMigrations(guestDB); err != nil {
-		t.Fatal(err)
-	}
-	db, _ := sql.Open("sqlite", guestDB+"?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)")
-	db.SetMaxOpenConns(1)
-	defer db.Close()
-	projRepo := database.NewProjectRepository(db)
-	wsRepo := database.NewWorkspaceRepository(db)
-	svc := service.NewAuth(e.client, &mockKeyManager{}, wsRepo, projRepo, nil, database.NewSyncPendingRepository(db), database.NewSyncLatestRepository(db), &mockSessionStore{})
-	if _, err := svc.LoginGuest(e.ctx); err != nil {
-		t.Fatalf("guest login failed: %v", err)
-	}
-	_ = projRepo.UpsertProjects(e.ctx, []*domain.Project{{ID: "guest-proj", WorkspaceID: "guest-ws", Name: "Local", Status: "active"}})
-
-	if _, err := svc.SaveFolder(e.ctx, "guest-proj", &domain.Folder{ID: uuid.NewString(), Name: "Local folder"}); err != nil {
-		t.Fatalf("guest SaveFolder failed: %v", err)
-	}
-	page, err := svc.GetProjectActivities(e.ctx, "guest-proj", "", "", 10)
-	if err != nil || len(page.Items) != 1 || page.Items[0].EntityName != "Local folder" {
-		t.Fatalf("a guest still gets local history: %+v err=%v", page, err)
-	}
-	time.Sleep(2500 * time.Millisecond) // longer than the push debounce
-}
-
-// ---------- pull ----------
 
 func TestActivity_Pull_StoresTeammatesEntriesAndPagesThroughTheCursor(t *testing.T) {
 	e := newActivityEnv(t)

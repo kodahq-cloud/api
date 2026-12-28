@@ -400,8 +400,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
     if (!currentWorkspace?.id) return;
 
     if (actionModalType === 'delete') {
-      if (!password) throw new Error('Password is required');
-      await DeleteWorkspace(currentWorkspace.id, password);
+      await DeleteWorkspace(currentWorkspace.id, password || '');
       if (onWorkspaceDeleted) onWorkspaceDeleted();
     } else if (actionModalType === 'leave') {
       if (!password) throw new Error('Password is required');

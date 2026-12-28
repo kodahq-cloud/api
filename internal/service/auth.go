@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"runtime"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/infrastructure/security"
 	"github.com/kodahq-cloud/api/internal/ports"
+	"github.com/kodahq-cloud/core/autosync"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 
 	"github.com/google/uuid"
@@ -41,7 +41,7 @@ type auth struct {
 	accessToken     string
 	refreshToken    string
 	syncTicker      *time.Ticker
-	syncStopCh      chan struct{}
+	syncWorker      *autosync.Worker
 	stopAutoSync    chan struct{}
 	autoSyncRunning bool
 	chatStreams     map[string]context.CancelFunc
@@ -159,107 +159,6 @@ func detectLocalTimezone() string {
 		}
 	}
 	return "UTC"
-}
-
-func (s *auth) LoginGuest(ctx context.Context) (*domain.AuthResponse, error) {
-	const guestEmail = "guest@local"
-	const guestID = "guest"
-
-	// Switch to isolated guest SQLite database before reading/creating guest data
-	if err := database.SwitchActiveUserDB(guestEmail); err != nil {
-		return nil, fmt.Errorf("failed to initialize guest database: %w", err)
-	}
-
-	// 1. Generate or retrieve RSA KeyPair locally for guest to encrypt/decrypt local workspaces and items
-	var pubKey string
-	if s.keyManager != nil {
-		pub, _, err := s.keyManager.GetOrGenerateKeyPair(guestEmail)
-		if err == nil {
-			pubKey = pub
-		} else {
-			log.Warn().Err(err).Msg("Failed to generate RSA keypair for guest, continuing without encryption keys")
-		}
-	}
-
-	now := time.Now().UTC().Format(time.RFC3339)
-	guestUser := domain.User{
-		ID:            guestID,
-		Email:         guestEmail,
-		Name:          "Guest",
-		PublicKey:     pubKey,
-		EmailVerified: true,
-		IsGuest:       true,
-		Timezone:      detectLocalTimezone(),
-		Language:      "en",
-		Theme:         "system",
-		CreatedAt:     now,
-	}
-
-	// 2. Restore any persisted profile customizations if returning guest
-	if s.userRepo != nil {
-		if localUser, err := s.userRepo.GetUser(ctx, guestEmail); err == nil && localUser != nil {
-			if localUser.Name != "" {
-				guestUser.Name = localUser.Name
-			}
-			if localUser.Timezone != "" {
-				guestUser.Timezone = localUser.Timezone
-			}
-			if localUser.Language != "" {
-				guestUser.Language = localUser.Language
-			}
-			if localUser.Theme != "" {
-				guestUser.Theme = localUser.Theme
-			}
-			if localUser.CreatedAt != "" {
-				guestUser.CreatedAt = localUser.CreatedAt
-			}
-		}
-	}
-
-	// 3. Set active user and offline tokens in memory
-	s.mu.Lock()
-	s.currentUser = &guestUser
-	s.accessToken = "guest-access-token"
-	s.refreshToken = "guest-refresh-token"
-	s.mu.Unlock()
-
-	// 4. Save session in SessionStore so it survives app restarts
-	if s.sessionStore != nil {
-		_ = s.sessionStore.SaveSession(&guestUser, "guest-access-token", "guest-refresh-token")
-	}
-
-	// 5. Persist profile to local SQLite users table
-	if s.userRepo != nil {
-		_ = s.userRepo.SaveUser(ctx, &guestUser)
-	}
-
-	// 6. Ensure at least one active local workspace exists
-	if s.workspaceRepo != nil {
-		existingWS, err := s.workspaceRepo.GetLocalWorkspaces(ctx)
-		hasActive := false
-		if err == nil {
-			for _, w := range existingWS {
-				if w.Status == "" || strings.EqualFold(w.Status, "active") {
-					hasActive = true
-					break
-				}
-			}
-		}
-		if !hasActive {
-			_, _ = s.CreateWorkspace(ctx, "Local Workspace")
-		}
-	}
-
-	log.Info().Msg("Guest user logged in successfully in offline mode")
-
-	return &domain.AuthResponse{
-		User: guestUser,
-		Tokens: domain.AuthTokens{
-			AccessToken:  "guest-access-token",
-			RefreshToken: "guest-refresh-token",
-			ExpiresIn:    315360000,
-		},
-	}, nil
 }
 
 func (s *auth) Login(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error) {
@@ -1653,9 +1552,6 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 	}
 
 	password = strings.TrimSpace(password)
-	if password == "" {
-		return errors.New("password is required")
-	}
 
 	// 1. Soft-delete in local SQLite (moves to Trash for 30 days)
 	if s.workspaceRepo != nil {
@@ -1955,186 +1851,72 @@ func (s *auth) syncWorkspace(ctx context.Context, workspaceID string) {
 
 
 func (s *auth) StartAutoSync(ctx context.Context) {
-	if s.isGuest() {
-		return
-	}
-
 	s.mu.Lock()
-	if s.syncStopCh != nil {
+	if s.syncWorker != nil {
 		s.mu.Unlock()
 		return
 	}
-	stopCh := make(chan struct{})
-	s.syncStopCh = stopCh
-	s.mu.Unlock()
-
-	go func() {
-		log.Info().Msg("gRPC real-time event streaming sync worker initialized")
-
-		// 1. Initial catch-up sync on startup
-		initCtx, initCancel := context.WithTimeout(ctx, 15*time.Second)
-		_ = s.TriggerSync(initCtx)
-		initCancel()
-
-		// Heartbeat safety net (5 minutes) in a dedicated goroutine so it runs even while stream.Recv() blocks
-		go func() {
-			heartbeat := time.NewTicker(5 * time.Minute)
-			defer heartbeat.Stop()
-			for {
-				select {
-				case <-stopCh:
-					return
-				case <-ctx.Done():
-					return
-				case <-heartbeat.C:
-					bgCtx, bgCancel := context.WithTimeout(ctx, 15*time.Second)
-					_ = s.TriggerSync(bgCtx)
-					bgCancel()
-				}
-			}
-		}()
-
-		for {
-			select {
-			case <-stopCh:
-				log.Info().Msg("gRPC streaming sync worker stopped")
-				return
-			case <-ctx.Done():
-				log.Info().Msg("gRPC streaming sync worker context cancelled")
-				return
-			default:
-			}
-
+	worker := autosync.NewWorker(autosync.Config{
+		GetToken: func() string {
 			s.mu.RLock()
-			token := s.accessToken
-			s.mu.RUnlock()
-
-			if token == "" {
-				select {
-				case <-stopCh:
-					return
-				case <-ctx.Done():
-					return
-				case <-time.After(2 * time.Second):
-					continue
-				}
-			}
-
-			// Open gRPC live event stream
-			streamCtx, streamCancel := context.WithCancel(ctx)
-			go func() {
-				select {
-				case <-stopCh:
-					streamCancel()
-				case <-ctx.Done():
-					streamCancel()
-				case <-streamCtx.Done():
-				}
-			}()
-
+			defer s.mu.RUnlock()
+			return s.accessToken
+		},
+		IsProActive: func() bool {
+			return s.isUserProActive()
+		},
+		OpenStream: func(streamCtx context.Context, _ string) (autosync.EventStream, func(), error) {
 			stream, err := withAuthRetryVal(s, streamCtx, func(tok string) (pb.EventService_StreamEventsClient, error) {
 				return s.client.StreamEvents(streamCtx, tok, nil)
 			})
-			if err != nil {
-				streamCancel()
-				log.Debug().Err(err).Msg("gRPC event stream connect failed, retrying in 3s...")
-				select {
-				case <-stopCh:
-					return
-				case <-ctx.Done():
-					return
-				case <-time.After(3 * time.Second):
-					continue
-				}
-			}
-
-			log.Info().Msg("Connected to gRPC live event stream for real-time synchronization")
-
-			// Re-sync catch up on stream connection/reconnection
-			catchUpCtx, catchUpCancel := context.WithTimeout(ctx, 10*time.Second)
-			_ = s.TriggerSync(catchUpCtx)
-			catchUpCancel()
-
-			// Event receiving loop
-			for {
-				select {
-				case <-stopCh:
-					streamCancel()
-					return
-				case <-ctx.Done():
-					streamCancel()
-					return
-				default:
-				}
-
-				event, recvErr := stream.Recv()
-				if recvErr != nil {
-					log.Debug().Err(recvErr).Msg("gRPC live event stream closed or lost, reconnecting...")
-					streamCancel()
-					break
-				}
-
-				if event != nil {
-					log.Info().Str("event_type", event.Type.String()).Str("workspace_id", event.WorkspaceId).Msg("Live workspace event received via gRPC, triggering instant targeted sync")
-					// Small jitter (100-500ms) prevents thundering-herd Pull* bursts when hundreds of clients receive an event at once.
-					jitter := time.Duration(100+rand.IntN(400)) * time.Millisecond
-					select {
-					case <-stopCh:
-						streamCancel()
-						return
-					case <-ctx.Done():
-						streamCancel()
-						return
-					case <-time.After(jitter):
-					}
-					syncCtx, syncCancel := context.WithTimeout(ctx, 10*time.Second)
-					if event.Type == pb.EventType_EVENT_TYPE_PROJECT_ACTIVITY {
-						// History entries only need a pull for that project, not a full workspace sync.
-						s.handleProjectActivityEvent(syncCtx, event.PayloadJson)
-						syncCancel()
-						continue
-					}
-					switch event.Type {
-					case pb.EventType_EVENT_TYPE_SUBSCRIPTION_CHANGED, pb.EventType_EVENT_TYPE_WORKSPACE_UPDATED:
-						// Refresh user status/plan and workspace records on subscription/workspace events.
-						if _, err := s.RefreshCurrentUser(syncCtx); err != nil {
-							log.Debug().Err(err).Msg("Failed to refresh user after subscription event")
-						}
-						if _, err := s.PullWorkspaces(syncCtx); err != nil {
-							log.Warn().Err(err).Msg("Failed to pull workspaces after subscription event")
-						} else {
-							emitEvent("workspaces:updated", event.WorkspaceId)
-						}
-					}
-					if event.WorkspaceId != "" {
-						s.syncWorkspace(syncCtx, event.WorkspaceId)
-					} else {
-						_ = s.TriggerSync(syncCtx)
-					}
-					syncCancel()
-				}
-			}
-
-			// Small backoff before reconnecting to prevent busy-looping
-			select {
-			case <-stopCh:
+			return stream, nil, err
+		},
+		OnCatchUp: func(syncCtx context.Context) {
+			_ = s.TriggerSync(syncCtx)
+		},
+		OnHeartbeat: func(bgCtx context.Context) {
+			_ = s.TriggerSync(bgCtx)
+		},
+		OnEvent: func(syncCtx context.Context, event *pb.WorkspaceEvent) {
+			log.Info().Str("event_type", event.Type.String()).Str("workspace_id", event.WorkspaceId).Msg("Live workspace event received via gRPC, triggering instant targeted sync")
+			if event.Type == pb.EventType_EVENT_TYPE_PROJECT_ACTIVITY {
+				s.handleProjectActivityEvent(syncCtx, event.PayloadJson)
 				return
-			case <-ctx.Done():
-				return
-			case <-time.After(1 * time.Second):
 			}
-		}
-	}()
+			switch event.Type {
+			case pb.EventType_EVENT_TYPE_SUBSCRIPTION_CHANGED, pb.EventType_EVENT_TYPE_WORKSPACE_UPDATED:
+				if _, err := s.RefreshCurrentUser(syncCtx); err != nil {
+					log.Debug().Err(err).Msg("Failed to refresh user after subscription event")
+				}
+				if _, err := s.PullWorkspaces(syncCtx); err != nil {
+					log.Warn().Err(err).Msg("Failed to pull workspaces after subscription event")
+				} else {
+					emitEvent("workspaces:updated", event.WorkspaceId)
+				}
+			}
+			if event.WorkspaceId != "" {
+				s.syncWorkspace(syncCtx, event.WorkspaceId)
+			} else {
+				_ = s.TriggerSync(syncCtx)
+			}
+		},
+	})
+	s.syncWorker = worker
+	s.mu.Unlock()
+
+	log.Info().Msg("gRPC real-time event streaming sync worker initialized")
+	worker.Start(ctx)
 }
 
 func (s *auth) StopAutoSync() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.syncStopCh != nil {
-		close(s.syncStopCh)
-		s.syncStopCh = nil
-	}
+	worker := s.syncWorker
+	s.syncWorker = nil
 	s.syncTicker = nil
+	s.mu.Unlock()
+	if worker != nil {
+		worker.Stop()
+	}
 	log.Info().Msg("Background auto-sync worker stopped")
 }
 

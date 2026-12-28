@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { DownloadAndInstallUpdate } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { ApplyUpdate, DownloadAndStage } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { EventsOn } from '../lib/wails';
 
@@ -77,7 +77,8 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
     });
 
     try {
-      await DownloadAndInstallUpdate(updateInfo);
+      const stagedPath = await DownloadAndStage(updateInfo);
+      await ApplyUpdate(stagedPath);
     } catch (err: any) {
       setIsInstalling(false);
       setErrorMsg(err?.message || String(err) || 'Failed to download and install update');

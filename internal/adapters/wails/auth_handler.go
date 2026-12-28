@@ -28,11 +28,6 @@ func (h *AuthHandler) Login(ctx context.Context, email, password string) (*domai
 	return h.auth.Login(ctx, req)
 }
 
-// LoginGuest handles guest login from Wails frontend
-func (h *AuthHandler) LoginGuest(ctx context.Context) (*domain.AuthResponse, error) {
-	return h.auth.LoginGuest(ctx)
-}
-
 // Register handles user registration from Wails frontend
 func (h *AuthHandler) Register(ctx context.Context, name, email, password string) (*domain.AuthResponse, error) {
 	req := domain.RegisterRequest{

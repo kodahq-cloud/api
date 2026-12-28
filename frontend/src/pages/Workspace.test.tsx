@@ -155,7 +155,7 @@ describe('Workspace Component', () => {
     });
   });
 
-  it('deletes workspace when delete button is clicked with password confirmation', async () => {
+  it('deletes workspace when delete button is clicked without password confirmation', async () => {
     const { DeleteWorkspace } = await import('../../bindings/github.com/kodahq-cloud/api/app');
 
     render(<Workspace user={mockUser} onLogout={vi.fn()} />);
@@ -171,17 +171,15 @@ describe('Workspace Component', () => {
     expect(deleteBtns.length).toBeGreaterThan(0);
     fireEvent.click(deleteBtns[0]);
 
-    // Check confirmation modal opened
+    // Check confirmation modal opened without password input
     expect(screen.getByText('Delete Workspace Permanently')).toBeInTheDocument();
-
-    const passwordInput = screen.getByPlaceholderText(/enter your password/i);
-    fireEvent.change(passwordInput, { target: { value: 'Secret123!' } });
+    expect(screen.queryByPlaceholderText(/enter your password/i)).not.toBeInTheDocument();
 
     const confirmBtn = screen.getByRole('button', { name: /yes, delete permanently/i });
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {
-      expect(DeleteWorkspace).toHaveBeenCalledWith('ws-1', 'Secret123!');
+      expect(DeleteWorkspace).toHaveBeenCalledWith('ws-1', '');
     });
   });
 

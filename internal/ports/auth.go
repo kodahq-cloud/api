@@ -109,7 +109,6 @@ type AuthClient interface {
 // Auth defines the primary port for authentication application logic
 type Auth interface {
 	Login(ctx context.Context, req domain.LoginRequest) (*domain.AuthResponse, error)
-	LoginGuest(ctx context.Context) (*domain.AuthResponse, error)
 	Register(ctx context.Context, req domain.RegisterRequest) (*domain.AuthResponse, error)
 	VerifyOTP(ctx context.Context, email, otp string) error
 	ResendOTP(ctx context.Context, email string) error

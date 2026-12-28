@@ -27,6 +27,14 @@ func (h *UpdateHandler) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo,
 	return h.updateSvc.CheckForUpdate(ctx)
 }
 
+func (h *UpdateHandler) DownloadAndStage(ctx context.Context, info domain.UpdateInfo) (string, error) {
+	return h.updateSvc.DownloadAndStage(ctx, info)
+}
+
+func (h *UpdateHandler) ApplyUpdate(filePath string) error {
+	return h.updateSvc.ApplyUpdate(filePath)
+}
+
 func (h *UpdateHandler) DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error {
 	return h.updateSvc.DownloadAndInstallUpdate(ctx, info)
 }

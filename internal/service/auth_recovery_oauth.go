@@ -11,6 +11,7 @@ import (
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/database"
 	"github.com/kodahq-cloud/api/internal/infrastructure/security"
+	"github.com/kodahq-cloud/core/mobile"
 	"github.com/rs/zerolog/log"
 )
 
@@ -231,7 +232,9 @@ func (s *auth) ViewRecoveryCodeViaOAuth(ctx context.Context, provider string) (s
 	if err != nil {
 		return "", err
 	}
+	stopKeepAlive := mobile.StartOAuthKeepAlive("Koda API")
 	code, verifier, redirectURI, err := runner(cfg.AuthURL, cfg.ClientID, cfg.Scopes)
+	stopKeepAlive()
 	if err != nil {
 		return "", err
 	}
@@ -350,7 +353,9 @@ func (s *auth) OAuthLogin(ctx context.Context, provider string) (*domain.AuthRes
 		return nil, err
 	}
 
+	stopKeepAlive := mobile.StartOAuthKeepAlive("Koda API")
 	code, verifier, redirectURI, err := runner(cfg.AuthURL, cfg.ClientID, cfg.Scopes)
+	stopKeepAlive()
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +393,9 @@ func (s *auth) LinkOAuthIdentity(ctx context.Context, provider string) (*domain.
 	if err != nil {
 		return nil, err
 	}
+	stopKeepAlive := mobile.StartOAuthKeepAlive("Koda API")
 	code, verifier, redirectURI, err := runner(cfg.AuthURL, cfg.ClientID, cfg.Scopes)
+	stopKeepAlive()
 	if err != nil {
 		return nil, err
 	}

@@ -17,6 +17,8 @@ type ReleaseClient interface {
 type UpdateService interface {
 	GetCurrentVersion() string
 	CheckForUpdate(ctx context.Context) (*domain.UpdateInfo, error)
+	DownloadAndStage(ctx context.Context, info domain.UpdateInfo) (string, error)
+	ApplyUpdate(filePath string) error
 	DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error
 	CancelDownload()
 	RecordDesktopHeartbeat(ctx context.Context) error
