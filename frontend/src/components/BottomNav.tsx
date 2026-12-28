@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { User } from '../types/user';
+import type { User } from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 
 interface BottomNavProps {
   activeTab: 'projects' | 'workspace' | 'invoices';

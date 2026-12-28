@@ -19,7 +19,7 @@ export async function nativeGoogleOAuthLogin<T>(): Promise<T> {
     throw new Error('Native Google Sign-In bridge is unavailable.');
   }
 
-  const serverClientId = await Call.ByName<string>('main.App.GetGoogleWebClientID');
+  const serverClientId = (await Call.ByName('main.App.GetGoogleWebClientID')) as string;
   const idToken = await new Promise<string>((resolve, reject) => {
     const callbackId = `gsignin_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const prev = win._kodaGoogleSignInCallback;
@@ -55,5 +55,5 @@ export async function nativeGoogleOAuthLogin<T>(): Promise<T> {
     }
   });
 
-  return Call.ByName<T>('main.App.OAuthLoginWithIDToken', 'google', idToken);
+  return Call.ByName('main.App.OAuthLoginWithIDToken', 'google', idToken) as Promise<T>;
 }
