@@ -311,6 +311,9 @@ export const App: React.FC = () => {
         <Workspace
           user={currentUser}
           onUserUpdated={(updatedUser) => useUserStore.getState().setUser(updatedUser)}
+          updateInfo={availableUpdate}
+          isUpdateModalOpen={isUpdateModalOpen}
+          onOpenUpdate={() => setIsUpdateModalOpen(true)}
           onLogout={async () => {
             await useUserStore.getState().logout();
             setAuthExpiredNotice(null);

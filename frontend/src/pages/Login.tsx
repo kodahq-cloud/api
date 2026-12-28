@@ -10,7 +10,6 @@ import { GoogleLogo, GitHubLogo } from '../components/icons/OAuthIcons';
 import { getErrorMessage } from '../utils/error';
 import logoImg from '../assets/images/logo.png';
 import { useI18n } from '../utils/i18n';
-import { toggleTheme } from '../utils/theme';
 
 interface LoginProps {
   onSuccess: (user: any) => void;
@@ -35,17 +34,6 @@ export const Login: React.FC<LoginProps> = ({
   const [showOTPModal, setShowOTPModal] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState('');
   const [pendingOAuthUser, setPendingOAuthUser] = useState<any | null>(null);
-  const [isDark, setIsDark] = useState(() =>
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-  );
-
-  React.useEffect(() => {
-    const observer = new MutationObserver(() => {
-      setIsDark(document.documentElement.classList.contains('dark'));
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
 
   React.useEffect(() => {
     if (initialError) {
@@ -272,29 +260,6 @@ export const Login: React.FC<LoginProps> = ({
                   <span>GitHub</span>
                 </>
               )}
-            </button>
-          </div>
-        </div>
-
-        {/* Footer Links */}
-        <div className="mt-6 text-center space-y-3">
-
-          <div>
-            <button
-              type="button"
-              data-testid="login-theme-toggle"
-              onClick={() => {
-                const next = toggleTheme();
-                setIsDark(next === 'dark');
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[15px]">
-                {isDark ? 'light_mode' : 'dark_mode'}
-              </span>
-              <span>
-                {isDark ? t('nav.switchToLight', 'Light Mode') : t('nav.switchToDark', 'Dark Mode')}
-              </span>
             </button>
           </div>
         </div>

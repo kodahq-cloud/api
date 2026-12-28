@@ -28,4 +28,7 @@ export interface WorkspaceProps {
   user: any;
   onLogout: () => void;
   onUserUpdated?: (updatedUser: any) => void;
+  updateInfo?: { has_update?: boolean; latest_version?: string } | null;
+  isUpdateModalOpen?: boolean;
+  onOpenUpdate?: () => void;
 }

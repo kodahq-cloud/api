@@ -641,7 +641,7 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL || 'https://api.kodahq.cloud' }}
           RELEASE_PUBLISH_SECRET: ${{ secrets.RELEASE_PUBLISH_SECRET }}
           R2_PREFIX: ${{ vars.R2_PREFIX || 'desktop' }}
-          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL || 'https://download.kodahq.cloud' }}
           TAG_NAME: ${{ needs.prepare-version.outputs.tag_name }}
           VERSION: ${{ needs.prepare-version.outputs.version }}
           RELEASE_CHANGELOG: ${{ needs.prepare-version.outputs.changelog }}

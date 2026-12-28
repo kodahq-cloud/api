@@ -83,7 +83,14 @@ const getTabStorageKey = (userId?: string) => {
   return `koda_api_last_tab_${userId || 'default'}`;
 };
 
-export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, onUserUpdated }) => {
+export const Workspace: React.FC<WorkspaceProps> = ({
+  user: propUser,
+  onLogout,
+  onUserUpdated,
+  updateInfo,
+  isUpdateModalOpen,
+  onOpenUpdate,
+}) => {
   const storeUser = useUserStore((state) => state.user);
   const user = propUser || storeUser;
   const { t } = useI18n();
@@ -589,6 +596,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
           {/* Top Navbar */}
           <TopBar
             user={user}
+            updateInfo={updateInfo}
+            isUpdateModalOpen={isUpdateModalOpen}
+            onOpenUpdate={onOpenUpdate}
             onLogout={handleLogout}
             onOpenProfile={() => {
               setSettingsTab('users');
@@ -728,6 +738,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({ user: propUser, onLogout, 
         activeTab={activeTab}
         isRequestView={activeTab === 'projects' && Boolean(activeProjectId)}
         user={user}
+        updateInfo={updateInfo}
+        isUpdateModalOpen={isUpdateModalOpen}
+        onOpenUpdate={onOpenUpdate}
         onLogout={handleLogout}
         onOpenProfile={() => {
           setSettingsTab('users');

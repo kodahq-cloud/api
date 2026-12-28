@@ -81,7 +81,7 @@ func successCallbackHTML(title, message string) string {
     <div class="badge">&#10003;</div>
     <h1>%s</h1>
     <p>%s</p>
-    <div class="hint">Silakan tutup tab ini dan langsung buka aplikasi Koda API.</div>
+    <div class="hint">You can close this tab and return to the Koda API app.</div>
   </div>
 </body>
 </html>`, html.EscapeString(title), html.EscapeString(title), html.EscapeString(message))

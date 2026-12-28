@@ -31,6 +31,9 @@ interface TopBarProps {
   activeProjectId?: string;
   isChatOpen?: boolean;
   onUpgradeToPro?: () => void;
+  updateInfo?: { has_update?: boolean; latest_version?: string } | null;
+  isUpdateModalOpen?: boolean;
+  onOpenUpdate?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -49,6 +52,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeProjectId,
   isChatOpen,
   onUpgradeToPro,
+  updateInfo,
+  isUpdateModalOpen,
+  onOpenUpdate,
 }) => {
   const storeUser = useUserStore((state) => state.user);
   const user = propUser || storeUser;
@@ -439,6 +445,19 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
         </div>
+        )}
+
+        {/* Update Available pill (matches koda-db WorkbenchHeader & koda-term TopBar) */}
+        {updateInfo?.has_update && !isUpdateModalOpen && (
+          <button
+            type="button"
+            onClick={onOpenUpdate}
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            title={`Update ${updateInfo.latest_version || ''} available`}
+          >
+            <span className="material-symbols-outlined text-[13px]">download</span>
+            <span>Update {updateInfo.latest_version || ''}</span>
+          </button>
         )}
 
         {/* Upgrade to Pro / Renew CTA next to user name */}
