@@ -46,6 +46,16 @@ func TestNewSQLiteDB(t *testing.T) {
 	}
 	defer db.Close()
 
+	// No _idle.db file should be created before login.
+	idlePath := filepath.Join(tempHome, ".koda-api", "users", "_idle.db")
+	if _, statErr := os.Stat(idlePath); !os.IsNotExist(statErr) {
+		t.Fatalf("expected no _idle.db before login, got statErr=%v", statErr)
+	}
+
+	if err := database.SwitchActiveUserDB("test@example.com"); err != nil {
+		t.Fatalf("expected SwitchActiveUserDB to succeed, got %v", err)
+	}
+
 	var exists bool
 	for _, tableName := range []string{"workspaces", "sync_pendings", "projects"} {
 		query := `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)`

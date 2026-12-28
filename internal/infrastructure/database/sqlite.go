@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -40,6 +41,8 @@ type SwitchableDB struct {
 var (
 	activeSwitchableMu sync.RWMutex
 	activeSwitchableDB *SwitchableDB
+	// ErrDatabaseNotInitialized is returned when querying before a user logs in.
+	ErrDatabaseNotInitialized = errors.New("database not initialized (login required)")
 )
 
 func userStorageKey(identifier string) string {
@@ -77,25 +80,19 @@ func openAndMigrateSQLite(dbPath string) (*sql.DB, error) {
 }
 
 // NewSQLiteDB initializes a per-user switchable SQLite database manager.
-// Until a user logs in (or a saved session is restored), it uses a clean temporary _idle.db.
+// No SQLite file is created on disk until a user logs in (or a saved session is restored).
 func NewSQLiteDB() (DB, error) {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
 		userHome = "."
 	}
 	baseDir := filepath.Join(userHome, ".koda-api", "users")
-	idlePath := filepath.Join(baseDir, "_idle.db")
-	_ = os.Remove(idlePath)
-	_ = os.Remove(idlePath + "-wal")
-	_ = os.Remove(idlePath + "-shm")
-
-	idleDB, err := openAndMigrateSQLite(idlePath)
-	if err != nil {
-		return nil, err
+	if err := os.MkdirAll(baseDir, 0700); err != nil {
+		return nil, fmt.Errorf("failed to create users directory: %w", err)
 	}
 
 	sdb := &SwitchableDB{
-		db:         idleDB,
+		db:         nil,
 		currentKey: "",
 		baseDir:    baseDir,
 	}
@@ -104,12 +101,12 @@ func NewSQLiteDB() (DB, error) {
 	activeSwitchableDB = sdb
 	activeSwitchableMu.Unlock()
 
-	log.Info().Str("users_dir", baseDir).Msg("Per-user Switchable SQLite database initialized")
+	log.Info().Str("users_dir", baseDir).Msg("Per-user Switchable SQLite database initialized (no DB file until login)")
 	return sdb, nil
 }
 
 // SwitchActiveUserDB switches the active SQLite database to the isolated DB for the given user identifier (email or "guest@local").
-// Passing an empty string switches back to a fresh empty _idle.db (e.g. on logout).
+// Passing an empty string closes the active DB without creating any _idle.db file (e.g. on logout).
 func SwitchActiveUserDB(userIdentifier string) error {
 	activeSwitchableMu.RLock()
 	sdb := activeSwitchableDB
@@ -137,12 +134,10 @@ func (s *SwitchableDB) ResetCurrentUser() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	var dbPath string
-	if s.currentKey != "" {
-		dbPath = filepath.Join(s.baseDir, s.currentKey, "app.db")
-	} else {
-		dbPath = filepath.Join(s.baseDir, "_idle.db")
+	if s.currentKey == "" {
+		return ErrDatabaseNotInitialized
 	}
+	dbPath := filepath.Join(s.baseDir, s.currentKey, "app.db")
 
 	if s.db != nil {
 		_ = s.db.Close()
@@ -164,33 +159,32 @@ func (s *SwitchableDB) ResetCurrentUser() error {
 }
 
 // SwitchUser swaps the underlying SQLite database to the given user's isolated database file.
+// Passing an empty userIdentifier closes the active DB without creating any file on disk.
 func (s *SwitchableDB) SwitchUser(userIdentifier string) error {
 	targetKey := userStorageKey(userIdentifier)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if targetKey == "" {
+		if s.db != nil {
+			_ = s.db.Close()
+			s.db = nil
+		}
+		s.currentKey = ""
+		log.Info().Msg("Closed active user SQLite database (no user logged in)")
+		return nil
+	}
+
 	if s.currentKey == targetKey && s.db != nil {
 		return nil
 	}
 
-	var dbPath string
-	if targetKey != "" {
-		dbPath = filepath.Join(s.baseDir, targetKey, "app.db")
-	} else {
-		dbPath = filepath.Join(s.baseDir, "_idle.db")
-	}
+	dbPath := filepath.Join(s.baseDir, targetKey, "app.db")
 
-	// Close previous DB before removing/recreating _idle.db
 	if s.db != nil {
 		_ = s.db.Close()
 		s.db = nil
-	}
-
-	if targetKey == "" {
-		_ = os.Remove(dbPath)
-		_ = os.Remove(dbPath + "-wal")
-		_ = os.Remove(dbPath + "-shm")
 	}
 
 	newDB, err := openAndMigrateSQLite(dbPath)
@@ -212,27 +206,51 @@ func (s *SwitchableDB) current() *sql.DB {
 }
 
 func (s *SwitchableDB) BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error) {
-	return s.current().BeginTx(ctx, opts)
+	db := s.current()
+	if db == nil {
+		return nil, ErrDatabaseNotInitialized
+	}
+	return db.BeginTx(ctx, opts)
 }
 
 func (s *SwitchableDB) PrepareContext(ctx context.Context, query string) (*sql.Stmt, error) {
-	return s.current().PrepareContext(ctx, query)
+	db := s.current()
+	if db == nil {
+		return nil, ErrDatabaseNotInitialized
+	}
+	return db.PrepareContext(ctx, query)
 }
 
 func (s *SwitchableDB) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
-	return s.current().QueryContext(ctx, query, args...)
+	db := s.current()
+	if db == nil {
+		return nil, ErrDatabaseNotInitialized
+	}
+	return db.QueryContext(ctx, query, args...)
 }
 
 func (s *SwitchableDB) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
-	return s.current().QueryRowContext(ctx, query, args...)
+	db := s.current()
+	if db == nil {
+		return nil
+	}
+	return db.QueryRowContext(ctx, query, args...)
 }
 
 func (s *SwitchableDB) QueryRow(query string, args ...any) *sql.Row {
-	return s.current().QueryRow(query, args...)
+	db := s.current()
+	if db == nil {
+		return nil
+	}
+	return db.QueryRow(query, args...)
 }
 
 func (s *SwitchableDB) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
-	return s.current().ExecContext(ctx, query, args...)
+	db := s.current()
+	if db == nil {
+		return nil, ErrDatabaseNotInitialized
+	}
+	return db.ExecContext(ctx, query, args...)
 }
 
 func (s *SwitchableDB) Close() error {
