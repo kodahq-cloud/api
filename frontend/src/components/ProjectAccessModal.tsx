@@ -206,7 +206,7 @@ export const ProjectAccessModal: React.FC<ProjectAccessModalProps> = ({
           )}
 
           {!isOwner && isAdmin && (
-            <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center gap-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/20 text-[var(--koda-accent)] flex items-center gap-2 text-xs">
               <span className="material-symbols-outlined text-[16px] shrink-0">admin_panel_settings</span>
               <span>
                 As Workspace Admin, you can grant or edit access only for projects where you have been assigned as <strong>Project Admin</strong> by the Owner.

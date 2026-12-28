@@ -360,7 +360,7 @@ export const RequestHeadersTab: React.FC<RequestHeadersTabProps> = ({
       case 'API Key Auth':
         return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
       case 'Body':
-        return 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30';
+        return 'bg-[var(--koda-accent-hover)]/15 text-blue-600 dark:text-[var(--koda-accent)] border-[var(--koda-accent)]/30';
       case 'Calculated':
         return 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30';
       default:

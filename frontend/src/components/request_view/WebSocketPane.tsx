@@ -59,29 +59,29 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
     const unsubOpen = EventsOn(`ws:open:${connectionId}`, (payload: any) => {
       setConnectionStatus('connected');
       const protoInfo = payload?.subprotocol ? ` (Subprotocol: ${payload.subprotocol})` : '';
-      setMessages((prev) => [
-        ...prev,
-        {
+      setMessages((prev) => {
+        const next = {
           id: generateUUID(),
-          direction: 'received',
+          direction: 'received' as const,
           data: `[System] Connected${protoInfo}`,
           timestamp: payload?.timestamp || new Date().toLocaleTimeString(),
           sizeBytes: 0,
-        },
-      ]);
+        };
+        return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+      });
     });
 
     const unsubMsg = EventsOn(`ws:message:${connectionId}`, (payload: any) => {
-      setMessages((prev) => [
-        ...prev,
-        {
+      setMessages((prev) => {
+        const next = {
           id: generateUUID(),
-          direction: 'received',
+          direction: 'received' as const,
           data: payload?.data ?? '',
           timestamp: payload?.timestamp || new Date().toLocaleTimeString(),
           sizeBytes: payload?.size_bytes ?? 0,
-        },
-      ]);
+        };
+        return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+      });
     });
 
     const unsubErr = EventsOn(`ws:error:${connectionId}`, (payload: any) => {
@@ -93,16 +93,16 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
       setConnectionStatus('disconnected');
       const code = payload?.code ?? 1000;
       const reason = payload?.reason ? `, Reason: ${payload.reason}` : '';
-      setMessages((prev) => [
-        ...prev,
-        {
+      setMessages((prev) => {
+        const next = {
           id: generateUUID(),
-          direction: 'received',
+          direction: 'received' as const,
           data: `[System] Disconnected (Code: ${code}${reason})`,
           timestamp: payload?.timestamp || new Date().toLocaleTimeString(),
           sizeBytes: 0,
-        },
-      ]);
+        };
+        return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+      });
     });
 
     return () => {
@@ -195,30 +195,30 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
 
       ws.onopen = () => {
         setConnectionStatus('connected');
-        setMessages((prev) => [
-          ...prev,
-          {
+        setMessages((prev) => {
+          const next = {
             id: generateUUID(),
-            direction: 'received',
+            direction: 'received' as const,
             data: `[System] Connected to ${targetUrl}`,
             timestamp: new Date().toLocaleTimeString(),
             sizeBytes: 0,
-          },
-        ]);
+          };
+          return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+        });
       };
 
       ws.onmessage = (event) => {
         const text = typeof event.data === 'string' ? event.data : '[Binary data received]';
-        setMessages((prev) => [
-          ...prev,
-          {
+        setMessages((prev) => {
+          const next = {
             id: generateUUID(),
-            direction: 'received',
+            direction: 'received' as const,
             data: text,
             timestamp: new Date().toLocaleTimeString(),
             sizeBytes: new Blob([text]).size,
-          },
-        ]);
+          };
+          return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+        });
       };
 
       ws.onerror = () => {
@@ -228,16 +228,16 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
 
       ws.onclose = (event) => {
         setConnectionStatus('disconnected');
-        setMessages((prev) => [
-          ...prev,
-          {
+        setMessages((prev) => {
+          const next = {
             id: generateUUID(),
-            direction: 'received',
+            direction: 'received' as const,
             data: `[System] Disconnected (Code: ${event.code}${event.reason ? `, Reason: ${event.reason}` : ''})`,
             timestamp: new Date().toLocaleTimeString(),
             sizeBytes: 0,
-          },
-        ]);
+          };
+          return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+        });
       };
     } catch (err: any) {
       setConnectionStatus('error');
@@ -274,16 +274,16 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
         }
         wsRef.current.send(outgoingMessage);
       }
-      setMessages((prev) => [
-        ...prev,
-        {
+      setMessages((prev) => {
+        const next = {
           id: generateUUID(),
-          direction: 'sent',
+          direction: 'sent' as const,
           data: outgoingMessage,
           timestamp: new Date().toLocaleTimeString(),
           sizeBytes: new Blob([outgoingMessage]).size,
-        },
-      ]);
+        };
+        return prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next];
+      });
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to send message frame');
     }
@@ -601,7 +601,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                   key={msg.id}
                   className={`p-2.5 rounded-xl border flex flex-col gap-1 transition-all ${
                     msg.direction === 'sent'
-                      ? 'bg-blue-500/5 border-blue-500/25 ml-4'
+                      ? 'bg-[var(--koda-accent-hover)]/5 border-[var(--koda-accent)]/25 ml-4'
                       : 'bg-emerald-500/5 border-emerald-500/25 mr-4'
                   }`}
                 >
@@ -609,7 +609,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                     <span
                       className={`px-1.5 py-0.5 rounded font-bold uppercase ${
                         msg.direction === 'sent'
-                          ? 'bg-blue-500/15 text-blue-400'
+                          ? 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)]'
                           : 'bg-emerald-500/15 text-emerald-400'
                       }`}
                     >

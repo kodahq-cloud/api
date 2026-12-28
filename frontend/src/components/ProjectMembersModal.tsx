@@ -200,7 +200,7 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
         {/* Notice & Search Bar */}
         <div className="px-5 py-3 border-b border-outline-variant/40 bg-surface-container-low space-y-2.5">
           {!isWorkspaceOwner && isWorkspaceAdmin && (
-            <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center gap-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-[var(--koda-accent-hover)]/10 border border-[var(--koda-accent)]/20 text-[var(--koda-accent)] flex items-center gap-2 text-xs">
               <span className="material-symbols-outlined text-[16px] shrink-0">admin_panel_settings</span>
               <span>
                 As Project Admin, you can grant or change access for workspace <strong>Members</strong> only. Workspace Owner and Admins have fixed permissions.

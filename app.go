@@ -167,8 +167,8 @@ func (a *App) DownloadAndInstallUpdate(info domain.UpdateInfo) error {
 	return nil
 }
 
-// CancelUpdateDownload cancels an in-progress update download.
-func (a *App) CancelUpdateDownload() {
+// CancelDownload cancels an in-progress update download.
+func (a *App) CancelDownload() {
 	a.UpdateHandler.CancelDownload()
 }
 
@@ -809,6 +809,7 @@ func (a *App) ExecuteHttpRequest(req domain.HttpRequestPayload) (*domain.HttpRes
 	tr := &http.Transport{
 		TLSClientConfig: tlsCfg,
 	}
+	defer tr.CloseIdleConnections()
 	if strings.TrimSpace(req.ProxyURL) != "" {
 		if parsedProxy, err := url.Parse(strings.TrimSpace(req.ProxyURL)); err == nil {
 			tr.Proxy = http.ProxyURL(parsedProxy)

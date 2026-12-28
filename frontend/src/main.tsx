@@ -1,5 +1,7 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
+import { initKodaTheme } from '../../../core/ui/theme'
+import '../../../core/ui/themes.css'
 import './style.css'
 import App from './App'
 import { initTheme } from './utils/theme'
@@ -9,6 +11,7 @@ import { initSentry, Sentry } from './utils/sentry'
 // Initialize Sentry crash reporting and theme
 initSentry();
 initTheme();
+initKodaTheme();
 
 const container = document.getElementById('root')
 

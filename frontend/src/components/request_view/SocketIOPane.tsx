@@ -74,35 +74,35 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
       const d = ev?.data ?? ev;
       if (d?.connection_id === request.id) {
         setStatus('connected');
-        setMessages((prev) => [
-          { id: `${Date.now()}-c`, direction: 'sys', event: 'connected', data: d.data || '', timestamp: new Date().toLocaleTimeString() },
-          ...prev,
-        ]);
+        setMessages((prev) => {
+          const next = { id: `${Date.now()}-c`, direction: 'sys' as const, event: 'connected', data: d.data || '', timestamp: new Date().toLocaleTimeString() };
+          return prev.length >= 500 ? [next, ...prev.slice(0, 499)] : [next, ...prev];
+        });
       }
     });
     const u2 = Events?.On?.('socketio:message', (ev: any) => {
       const d = ev?.data ?? ev;
       if (d?.connection_id === request.id) {
-        setMessages((prev) => [
-          {
+        setMessages((prev) => {
+          const next = {
             id: `${Date.now()}-${Math.random()}`,
-            direction: d.direction === 'out' ? 'out' : 'in',
+            direction: (d.direction === 'out' ? 'out' : 'in') as 'in' | 'out',
             event: d.event || 'message',
             data: d.data || '',
             timestamp: new Date().toLocaleTimeString(),
-          },
-          ...prev,
-        ]);
+          };
+          return prev.length >= 500 ? [next, ...prev.slice(0, 499)] : [next, ...prev];
+        });
       }
     });
     const u3 = Events?.On?.('socketio:disconnected', (ev: any) => {
       const d = ev?.data ?? ev;
       if (d?.connection_id === request.id) {
         setStatus('disconnected');
-        setMessages((prev) => [
-          { id: `${Date.now()}-d`, direction: 'sys', event: 'disconnected', data: d.reason || '', timestamp: new Date().toLocaleTimeString() },
-          ...prev,
-        ]);
+        setMessages((prev) => {
+          const next = { id: `${Date.now()}-d`, direction: 'sys' as const, event: 'disconnected', data: d.reason || '', timestamp: new Date().toLocaleTimeString() };
+          return prev.length >= 500 ? [next, ...prev.slice(0, 499)] : [next, ...prev];
+        });
       }
     });
     return () => {

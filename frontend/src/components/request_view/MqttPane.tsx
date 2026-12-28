@@ -92,17 +92,17 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
     const u2 = Events?.On?.('mqtt:message', (ev: any) => {
       const d = ev?.data ?? ev;
       if (d?.connection_id === request.id) {
-        setMessages((prev) => [
-          {
+        setMessages((prev) => {
+          const next = {
             id: `${Date.now()}-${Math.random()}`,
-            direction: d.direction === 'out' ? 'out' : 'in',
+            direction: (d.direction === 'out' ? 'out' : 'in') as 'in' | 'out',
             topic: d.topic || '',
             payload: d.payload || '',
             qos: d.qos || 0,
             timestamp: new Date().toLocaleTimeString(),
-          },
-          ...prev,
-        ]);
+          };
+          return prev.length >= 500 ? [next, ...prev.slice(0, 499)] : [next, ...prev];
+        });
       }
     });
     const u3 = Events?.On?.('mqtt:disconnected', (ev: any) => {

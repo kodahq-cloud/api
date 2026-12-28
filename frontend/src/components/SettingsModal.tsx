@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ThemeMode, getStoredTheme, applyTheme } from '../utils/theme';
+import { applyKodaTheme, getStoredKodaTheme, type KodaThemeId } from '../../../../core/ui/theme';
+import { ThemePicker } from '../../../../core/ui/ThemePicker';
 import { useI18n, SUPPORTED_LANGUAGES, Language } from '../utils/i18n';
 import {
   UpdateProfile,
@@ -97,7 +99,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       : initialTab
   );
   const [currentTheme, setCurrentTheme] = useState<ThemeMode>(getStoredTheme());
-  const [isFullscreen, setIsFullscreen] = useState(true);
+  const [kodaThemeId, setKodaThemeId] = useState<KodaThemeId>(getStoredKodaTheme());
   const [showLangDropdown, setShowLangDropdown] = useState(false);
   const langDropdownRef = useRef<HTMLDivElement>(null);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
@@ -430,296 +432,169 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none animate-fade-in ${
-        isFullscreen ? 'top-0 p-0' : 'top-0 p-4'
-      }`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none p-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className={`bg-background text-on-surface overflow-hidden flex flex-col ${
-          isFullscreen
-            ? 'w-full h-full rounded-none border-0'
-            : 'w-[90vw] max-w-5xl h-[80vh] max-h-[80vh] rounded-2xl border border-outline-variant shadow-2xl animate-scale-up'
-        }`}
+        className="w-[90vw] h-[90vh] max-w-[90vw] max-h-[90vh] rounded-xl bg-[var(--koda-surface)] text-[var(--koda-text)] border border-[var(--koda-border)] shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
       {/* Top Navigation Bar */}
-      <header className="h-14 border-b border-outline-variant bg-surface-container-low px-6 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center shadow-xs">
-            <img src={logoImg} alt="Koda API" className="w-5 h-5 object-contain" />
+      <header
+        className="flex min-h-13 items-center justify-between border-b border-[var(--koda-border)] px-5 bg-[var(--koda-bg)] shrink-0"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-[var(--koda-accent)]/15 border border-[var(--koda-accent)]/30 text-[var(--koda-accent)] flex items-center justify-center">
+            <img src={logoImg} alt="Koda API" className="w-4 h-4 object-contain" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-headline-sm text-sm font-bold text-on-surface">{t('settings.title', 'Settings')}</h1>
-              <span className="text-[11px] text-on-surface-variant font-mono">/</span>
-              <span className="text-xs text-primary font-medium capitalize">{activeTab}</span>
-            </div>
+            <h1 className="text-sm font-semibold text-[var(--koda-text)] flex items-center gap-2">
+              {t('settings.title', 'Settings & Preferences')}
+            </h1>
+            <p className="text-[11px] text-[var(--koda-text-muted)] hidden sm:block">
+              Configure theme appearance, certificates, sessions, account, and updates
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-block text-[11px] text-on-surface-variant font-mono bg-surface-container px-2 py-0.5 rounded border border-outline-variant mr-1">
-            {t('common.escToClose', 'ESC to close')}
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((prev) => !prev)}
-            className="w-8 h-8 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center cursor-pointer"
-            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          >
-            <span className="material-symbols-outlined text-[18px]">
-              {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-            </span>
-          </button>
+          <kbd className="hidden sm:inline-block rounded bg-[var(--koda-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--koda-text-muted)] font-mono border border-[var(--koda-border-strong)]">
+            ESC
+          </kbd>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--koda-text-muted)] hover:text-white hover:bg-[var(--koda-hover)] transition-colors flex items-center justify-center cursor-pointer"
             title="Close Settings (Esc)"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
       </header>
 
-      {/* Main Body: Fullscreen Split Layout */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+      {/* Main Body: Tabs Sidebar + Content */}
+      <div className="flex flex-col md:flex-row flex-1 min-h-0">
         {/* Sidebar Tabs */}
-        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-outline-variant bg-surface-container-low p-2 md:p-4 flex flex-row md:flex-col justify-between overflow-x-auto md:overflow-y-auto shrink-0">
-          <div className="flex flex-row md:flex-col gap-1.5 md:space-y-1.5">
-            <div className="hidden md:block px-3 py-1 mb-2 text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
-              Preferences
-            </div>
-
+        <aside className="w-full md:w-48 border-b md:border-b-0 md:border-r border-[var(--koda-border)] bg-[var(--koda-bg)] p-2 md:p-2.5 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-y-auto shrink-0">
             <button
               onClick={() => setActiveTab('appearance')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-xs text-xs transition-all cursor-pointer text-left ${
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
                 activeTab === 'appearance'
-                  ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <span className="material-symbols-outlined text-[19px]">palette</span>
-              <div>
-                <div className="font-medium leading-tight">{t('settings.appearance', 'Appearance')}</div>
-                <div className="text-[10px] opacity-70">{t('settings.appearanceDesc', 'Theme, Display & Language')}</div>
-              </div>
+              <span className="material-symbols-outlined text-[16px]">palette</span>
+              <span>{t('settings.appearance', 'Appearance')}</span>
             </button>
 
             <button
               onClick={() => setActiveTab('certificates')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-xs text-xs transition-all cursor-pointer text-left ${
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
                 activeTab === 'certificates'
-                  ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <span className="material-symbols-outlined text-[19px]">verified_user</span>
-              <div>
-                <div className="font-medium leading-tight">SSL & Certificates</div>
-                <div className="text-[10px] opacity-70">mTLS, Custom CA & Verify</div>
-              </div>
+              <span className="material-symbols-outlined text-[16px]">verified_user</span>
+              <span>SSL & Certificates</span>
             </button>
 
             {!user?.is_guest && (
               <button
                 onClick={() => setActiveTab('sessions')}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-xs text-xs transition-all cursor-pointer text-left ${
+                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
                   activeTab === 'sessions'
-                    ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                    ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[19px]">devices</span>
-                <div>
-                  <div className="font-medium leading-tight flex items-center gap-2">
-                    <span>{t('settings.sessions', 'Sessions')}</span>
-                    {sessions.length > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono bg-primary/20 text-primary font-bold">
-                        {sessions.length}/3
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[10px] opacity-70">{t('settings.sessionsDesc', 'Active Devices & Sessions')}</div>
-                </div>
+                <span className="flex items-center gap-2.5">
+                  <span className="material-symbols-outlined text-[16px]">devices</span>
+                  <span>{t('settings.sessions', 'Sessions')}</span>
+                </span>
+                {sessions.length > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold ${
+                      activeTab === 'sessions'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)]'
+                    }`}
+                  >
+                    {sessions.length}/3
+                  </span>
+                )}
               </button>
             )}
 
             {!user?.is_guest && (
               <button
                 onClick={() => setActiveTab('users')}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-xs text-xs transition-all cursor-pointer text-left ${
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
                   activeTab === 'users'
-                    ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                    ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                    : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[19px]">person</span>
-                <div>
-                  <div className="font-medium leading-tight">{t('settings.users', 'Users')}</div>
-                  <div className="text-[10px] opacity-70">{t('settings.usersDesc', 'Profile, Email & Password')}</div>
-                </div>
+                <span className="material-symbols-outlined text-[16px]">person</span>
+                <span>{t('settings.users', 'Users')}</span>
               </button>
             )}
 
-            <div className="px-3 py-1 pt-4 mb-2 text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
-              System
-            </div>
-
             <button
               onClick={() => setActiveTab('about')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-xs text-xs transition-all cursor-pointer text-left ${
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
                 activeTab === 'about'
-                  ? 'bg-primary/10 text-primary font-semibold border border-primary/20 shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                  ? 'bg-[var(--koda-accent)] text-white shadow-xs'
+                  : 'text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] hover:bg-[var(--koda-elevated)]'
               }`}
             >
-              <span className="material-symbols-outlined text-[19px]">info</span>
-              <div>
-                <div className="font-medium leading-tight">{t('settings.about', 'About')}</div>
-                <div className="text-[10px] opacity-70">{t('settings.aboutDesc', 'Koda API Info & Stack')}</div>
-              </div>
+              <span className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-[16px]">info</span>
+                <span>{t('settings.version', 'Version')}</span>
+              </span>
+              {updateCheckInfo?.update_available && (
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    activeTab === 'about' ? 'bg-emerald-300' : 'bg-emerald-400'
+                  }`}
+                />
+              )}
             </button>
-          </div>
         </aside>
 
         {/* Content View Area */}
-        <main className="flex-1 overflow-y-auto p-8 bg-surface-container-lowest">
+        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-[var(--koda-surface)]">
           <div className="max-w-3xl mx-auto space-y-8">
             {/* TAB: APPEARANCE */}
             {activeTab === 'appearance' && (
               <div className="space-y-8 animate-fade-in">
-                {/* 1. Theme Selection */}
-                <div className="space-y-4">
+                {/* 0. Shared Koda Color Themes (3 Dark + 3 Light) */}
+                <div className="space-y-3 rounded-xl border border-[var(--koda-border)] bg-[var(--koda-bg)] p-4">
                   <div>
-                    <h2 className="font-headline-sm text-lg font-bold text-on-surface">
-                      {t('settings.themeTitle', 'Appearance & Theme')}
-                    </h2>
-                    <p className="text-xs text-on-surface-variant mt-1">
-                      {t('settings.themeDesc', 'Customize the visual look and theme mode of Koda API.')}
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--koda-text)]">
+                      Koda Color Themes
+                    </h3>
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
+                      Shared across Koda API, Koda DB, and Koda Term (6 dark, 4 light).
                     </p>
                   </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {/* Light Theme Card */}
-                    <div
-                      onClick={() => handleSelectTheme('light')}
-                      className={`cursor-pointer rounded-xl border p-4 transition-all flex flex-col gap-3 ${
-                        currentTheme === 'light'
-                          ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm'
-                          : 'border-outline-variant hover:border-outline bg-surface-container hover:bg-surface-container-high'
-                      }`}
-                    >
-                      <div className="h-24 rounded-lg bg-[#eeeff2] border border-[#cdd2d9] p-2 flex flex-col justify-between overflow-hidden shadow-inner">
-                        <div className="flex items-center justify-between border-b border-[#dadee3] pb-1">
-                          <div className="w-12 h-2 rounded bg-[#d8dbe1]"></div>
-                          <div className="w-3 h-3 rounded-full bg-primary"></div>
-                        </div>
-                        <div className="flex gap-1.5">
-                          <div className="w-1/3 h-10 rounded bg-[#ebecf0]"></div>
-                          <div className="w-2/3 h-10 rounded bg-[#f7f8fa] border border-[#dadee3]"></div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[18px] text-amber-500">light_mode</span>
-                          <span className="font-label-xs text-xs font-semibold text-on-surface">{t('settings.light', 'Light')}</span>
-                        </div>
-                        {currentTheme === 'light' && (
-                          <span className="material-symbols-outlined text-primary text-[18px]">check_circle</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Dark Theme Card */}
-                    <div
-                      onClick={() => handleSelectTheme('dark')}
-                      className={`cursor-pointer rounded-xl border p-4 transition-all flex flex-col gap-3 ${
-                        currentTheme === 'dark'
-                          ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm'
-                          : 'border-outline-variant hover:border-outline bg-surface-container hover:bg-surface-container-high'
-                      }`}
-                    >
-                      <div className="h-24 rounded-lg bg-[#0A0F1D] border border-[#242E42] p-2 flex flex-col justify-between overflow-hidden shadow-inner">
-                        <div className="flex items-center justify-between border-b border-[#242E42] pb-1">
-                          <div className="w-12 h-2 rounded bg-[#242E42]"></div>
-                          <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                        </div>
-                        <div className="flex gap-1.5">
-                          <div className="w-1/3 h-10 rounded bg-[#111827]"></div>
-                          <div className="w-2/3 h-10 rounded bg-[#1A2234] border border-[#242E42]"></div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[18px] text-primary">dark_mode</span>
-                          <span className="font-label-xs text-xs font-semibold text-on-surface">{t('settings.dark', 'Dark')}</span>
-                        </div>
-                        {currentTheme === 'dark' && (
-                          <span className="material-symbols-outlined text-primary text-[18px]">check_circle</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* System Theme Card */}
-                    <div
-                      onClick={() => handleSelectTheme('system')}
-                      className={`cursor-pointer rounded-xl border p-4 transition-all flex flex-col gap-3 ${
-                        currentTheme === 'system'
-                          ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-sm'
-                          : 'border-outline-variant hover:border-outline bg-surface-container hover:bg-surface-container-high'
-                      }`}
-                    >
-                      <div className="h-24 rounded-lg bg-gradient-to-r from-[#ffffff] to-[#0A0F1D] border border-outline-variant p-2 flex flex-col justify-between overflow-hidden shadow-inner">
-                        <div className="flex items-center justify-between border-b border-gray-400/20 pb-1">
-                          <div className="w-12 h-2 rounded bg-gray-400/40"></div>
-                          <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                        </div>
-                        <div className="flex gap-1.5">
-                          <div className="w-1/3 h-10 rounded bg-gray-400/20"></div>
-                          <div className="w-2/3 h-10 rounded bg-gray-400/30"></div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[18px] text-on-surface-variant">devices</span>
-                          <span className="font-label-xs text-xs font-semibold text-on-surface">{t('settings.system', 'System')}</span>
-                        </div>
-                        {currentTheme === 'system' && (
-                          <span className="material-symbols-outlined text-primary text-[18px]">check_circle</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/60">
-                    <div className="flex items-start gap-3">
-                      <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">info</span>
-                      <div>
-                        <h3 className="text-xs font-semibold text-on-surface">{t('settings.keyboardShortcut', 'Keyboard Shortcut')}</h3>
-                        <p className="text-[11px] text-on-surface-variant mt-0.5">
-                          {t('settings.shortcutDesc', 'You can toggle between Dark and Light mode anytime by pressing')}{' '}
-                          <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-surface-container-highest rounded border border-outline-variant text-on-surface">
-                            Ctrl+Shift+L
-                          </kbd>
-                          .
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  <ThemePicker
+                    value={kodaThemeId}
+                    onChange={(id) => {
+                      setKodaThemeId(id);
+                      const applied = applyKodaTheme(id);
+                      handleSelectTheme(applied.mode);
+                    }}
+                  />
                 </div>
 
                 {/* 2. Language Selection Section */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-4">
                   <div>
-                    <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">
                       {t('settings.languageTitle', 'Language & Region')}
                     </h3>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                       {t('settings.languageDesc', 'Select your preferred display language for Koda API application interface.')}
                     </p>
                   </div>
@@ -735,19 +610,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           aria-haspopup="listbox"
                           aria-expanded={showLangDropdown}
                           onClick={() => setShowLangDropdown((prev) => !prev)}
-                          className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant focus:border-primary text-xs text-on-surface transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[var(--koda-surface-alt)] hover:bg-[var(--koda-elevated)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] text-xs text-[var(--koda-text)] transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0">
+                            <span className="material-symbols-outlined text-[16px] text-[var(--koda-text-muted)] shrink-0">
                               language
                             </span>
                             <span className="font-semibold truncate">{activeLang.nativeName}</span>
-                            <span className="text-[11px] text-on-surface-variant font-mono shrink-0">
+                            <span className="text-[11px] text-[var(--koda-text-muted)] font-mono shrink-0">
                               {activeLang.name} ({activeLang.code.toUpperCase()})
                             </span>
                           </div>
                           <span
-                            className={`material-symbols-outlined text-[18px] text-on-surface-variant shrink-0 transition-transform ${
+                            className={`material-symbols-outlined text-[18px] text-[var(--koda-text-muted)] shrink-0 transition-transform ${
                               showLangDropdown ? 'rotate-180' : ''
                             }`}
                           >
@@ -760,7 +635,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {showLangDropdown && (
                       <div
                         role="listbox"
-                        className="absolute left-0 right-0 top-full mt-1.5 bg-surface-container-high border border-outline-variant rounded-xl shadow-2xl z-50 py-1 max-h-60 overflow-y-auto animate-fade-in"
+                        className="absolute left-0 right-0 top-full mt-1.5 bg-[var(--koda-elevated)] border border-[var(--koda-border)] rounded-xl shadow-2xl z-50 py-1 max-h-60 overflow-y-auto animate-fade-in"
                       >
                         {SUPPORTED_LANGUAGES.map((lang) => {
                           const isSelected = language === lang.code;
@@ -776,18 +651,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               }}
                               className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs text-left transition-colors cursor-pointer ${
                                 isSelected
-                                  ? 'bg-primary/15 text-primary font-semibold'
-                                  : 'text-on-surface hover:bg-surface-container-highest'
+                                  ? 'bg-[var(--koda-accent)]/15 text-[var(--koda-accent)] font-semibold'
+                                  : 'text-[var(--koda-text)] hover:bg-[var(--koda-hover)]'
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="truncate">{lang.nativeName}</span>
-                                <span className="text-[10px] text-on-surface-variant font-mono shrink-0">
+                                <span className="text-[10px] text-[var(--koda-text-muted)] font-mono shrink-0">
                                   {lang.name} ({lang.code.toUpperCase()})
                                 </span>
                               </div>
                               {isSelected && (
-                                <span className="material-symbols-outlined text-[15px] text-primary shrink-0">
+                                <span className="material-symbols-outlined text-[15px] text-[var(--koda-accent)] shrink-0">
                                   check
                                 </span>
                               )}
@@ -800,18 +675,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Timezone Section */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Timezone</h3>
-                      <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">Timezone</h3>
+                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                         Your preferred timezone for displaying timestamps, activity logs, and workspace events.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleDetectTimezone}
-                      className="px-2.5 py-1 text-[11px] font-mono bg-surface-container-high hover:bg-surface-container-highest text-primary border border-primary/20 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
+                      className="px-2.5 py-1 text-[11px] font-mono bg-[var(--koda-elevated)] hover:bg-[var(--koda-hover)] text-[var(--koda-accent)] border border-[var(--koda-accent)]/20 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
                       title="Detect timezone from browser"
                     >
                       <span className="material-symbols-outlined text-[14px]">my_location</span>
@@ -839,27 +714,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <select
                         value={timezone}
                         onChange={(e) => setTimezone(e.target.value)}
-                        className="w-full px-3.5 py-2 pr-9 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-xs text-on-surface outline-none cursor-pointer appearance-none"
+                        className="w-full px-3.5 py-2 pr-9 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-xs text-[var(--koda-text)] outline-none cursor-pointer appearance-none"
                       >
                         {TIMEZONE_OPTIONS.map((tz) => (
-                          <option key={tz.value} value={tz.value} className="bg-surface-container-lowest text-on-surface">
+                          <option key={tz.value} value={tz.value} className="bg-[var(--koda-surface-alt)] text-[var(--koda-text)]">
                             {tz.label}
                           </option>
                         ))}
                         {!TIMEZONE_OPTIONS.some((opt) => opt.value === timezone) && timezone && (
-                          <option value={timezone} className="bg-surface-container-lowest text-on-surface">
+                          <option value={timezone} className="bg-[var(--koda-surface-alt)] text-[var(--koda-text)]">
                             {timezone} (Custom / System)
                           </option>
                         )}
                       </select>
-                      <span className="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+                      <span className="material-symbols-outlined text-[18px] text-[var(--koda-text-muted)] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
                         expand_more
                       </span>
                     </div>
                     <button
                       type="submit"
                       disabled={isSavingTimezone || !timezone.trim() || (Boolean(user?.timezone) && timezone.trim() === user.timezone)}
-                      className="px-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                      className="px-4 py-2 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
                     >
                       {isSavingTimezone ? 'Saving...' : 'Save Timezone'}
                     </button>
@@ -873,17 +748,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="space-y-6 animate-fade-in">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="font-headline-sm text-lg font-bold text-on-surface">
+                    <h2 className="font-headline-sm text-lg font-bold text-[var(--koda-text)]">
                       {t('settings.sessionsTitle', 'Active Sessions')}
                     </h2>
-                    <p className="text-xs text-on-surface-variant mt-1">
+                    <p className="text-xs text-[var(--koda-text-muted)] mt-1">
                       {t('settings.sessionsSubDesc', 'Manage logged in devices. Koda API enforces a maximum of 3 concurrent sessions per user.')}
                     </p>
                   </div>
                   <button
                     onClick={fetchSessions}
                     disabled={isLoadingSessions}
-                    className="px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-xl border border-[var(--koda-border)] hover:bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                     title="Refresh Sessions"
                   >
                     <span className={`material-symbols-outlined text-[16px] ${isLoadingSessions ? 'animate-spin' : ''}`}>
@@ -894,18 +769,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Session Slots & Overview Card */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">
                           {t('settings.activeSessionsCount', 'Active Sessions')}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[var(--koda-accent)]/10 text-[var(--koda-accent)] border border-[var(--koda-accent)]/20">
                           {sessions.length} / 3
                         </span>
                       </div>
-                      <p className="text-[11px] text-on-surface-variant mt-1">
+                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-1">
                         When you sign in on a 4th device, the oldest active session is automatically evicted.
                       </p>
                     </div>
@@ -934,25 +809,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           className={`p-2.5 rounded-xl border flex items-center gap-2 transition-all ${
                             isOccupied
                               ? isCurrent
-                                ? 'bg-primary/5 border-primary/40 ring-1 ring-primary/20'
-                                : 'bg-surface-container-high border-outline-variant'
-                              : 'bg-surface-container-lowest/50 border-dashed border-outline-variant/60 opacity-60'
+                                ? 'bg-[var(--koda-accent)]/10 border-[var(--koda-accent)]/40 ring-1 ring-primary/20'
+                                : 'bg-[var(--koda-elevated)] border-[var(--koda-border)]'
+                              : 'bg-[var(--koda-surface-alt)]/50 border-dashed border-[var(--koda-border)]/60 opacity-60'
                           }`}
                         >
                           <div
                             className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                               isOccupied
                                 ? isCurrent
-                                  ? 'bg-primary shadow-xs'
+                                  ? 'bg-[var(--koda-accent)] shadow-xs'
                                   : 'bg-emerald-500'
                                 : 'bg-outline-variant'
                             }`}
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-semibold text-on-surface truncate">
+                            <p className="text-[11px] font-semibold text-[var(--koda-text)] truncate">
                               {isOccupied ? slotSession.device_name || `Session ${slotIdx + 1}` : `Slot ${slotIdx + 1} Available`}
                             </p>
-                            <p className="text-[9px] font-mono text-on-surface-variant truncate">
+                            <p className="text-[9px] font-mono text-[var(--koda-text-muted)] truncate">
                               {isOccupied ? (isCurrent ? 'Current Session' : 'Active Session') : 'Unused'}
                             </p>
                           </div>
@@ -971,19 +846,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Sessions List */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider px-1">
+                  <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider px-1">
                     Connected Devices ({sessions.length})
                   </h3>
 
                   {isLoadingSessions && sessions.length === 0 ? (
-                    <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant text-center space-y-2">
-                      <div className="w-8 h-8 mx-auto border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                      <p className="text-xs text-on-surface-variant">Loading active sessions...</p>
+                    <div className="p-8 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] text-center space-y-2">
+                      <div className="w-8 h-8 mx-auto border-2 border-[var(--koda-accent)] border-t-transparent rounded-full animate-spin"></div>
+                      <p className="text-xs text-[var(--koda-text-muted)]">Loading active sessions...</p>
                     </div>
                   ) : sessions.length === 0 ? (
-                    <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant text-center space-y-2">
-                      <span className="material-symbols-outlined text-on-surface-variant text-[32px]">devices</span>
-                      <p className="text-xs text-on-surface-variant">{t('settings.noSessions', 'No active sessions found')}</p>
+                    <div className="p-8 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] text-center space-y-2">
+                      <span className="material-symbols-outlined text-[var(--koda-text-muted)] text-[32px]">devices</span>
+                      <p className="text-xs text-[var(--koda-text-muted)]">{t('settings.noSessions', 'No active sessions found')}</p>
                     </div>
                   ) : (
                     sessions.map((sess) => {
@@ -1005,16 +880,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           key={sess.id}
                           className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                             sess.is_current
-                              ? 'bg-surface-container border-primary/30 ring-1 ring-primary/20 shadow-xs'
-                              : 'bg-surface-container border-outline-variant hover:border-outline'
+                              ? 'bg-[var(--koda-bg)] border-[var(--koda-accent)]/30 ring-1 ring-primary/20 shadow-xs'
+                              : 'bg-[var(--koda-bg)] border-[var(--koda-border)] hover:border-[var(--koda-border-strong)]'
                           }`}
                         >
                           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                             <div
                               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                                 sess.is_current
-                                  ? 'bg-primary/10 text-primary border border-primary/20'
-                                  : 'bg-surface-container-high text-on-surface-variant border border-outline-variant'
+                                  ? 'bg-[var(--koda-accent)]/10 text-[var(--koda-accent)] border border-[var(--koda-accent)]/20'
+                                  : 'bg-[var(--koda-elevated)] text-[var(--koda-text-muted)] border border-[var(--koda-border)]'
                               }`}
                             >
                               <span className="material-symbols-outlined text-[22px]">{deviceIcon}</span>
@@ -1022,7 +897,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                             <div className="min-w-0 space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-label-xs text-xs font-bold text-on-surface">
+                                <span className="font-label-xs text-xs font-bold text-[var(--koda-text)]">
                                   {sess.device_name || 'Desktop Client'}
                                 </span>
                                 {sess.is_current && (
@@ -1033,7 +908,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 )}
                               </div>
 
-                              <div className="flex items-center gap-3 text-[11px] text-on-surface-variant font-mono flex-wrap">
+                              <div className="flex items-center gap-3 text-[11px] text-[var(--koda-text-muted)] font-mono flex-wrap">
                                 {sess.ip_address && (
                                   <span className="flex items-center gap-1">
                                     <span className="material-symbols-outlined text-[13px]">location_on</span>
@@ -1073,17 +948,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === 'users' && !user?.is_guest && (
               <div className="space-y-8 animate-fade-in">
                 <div>
-                  <h2 className="font-headline-sm text-lg font-bold text-on-surface">User Profile & Account</h2>
-                  <p className="text-xs text-on-surface-variant mt-1">
+                  <h2 className="font-headline-sm text-lg font-bold text-[var(--koda-text)]">User Profile & Account</h2>
+                  <p className="text-xs text-[var(--koda-text-muted)] mt-1">
                     Manage your account profile name, email address, and security credentials.
                   </p>
                 </div>
 
                 {/* 0. Subscription & Plan Section */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Subscription Plan</h3>
+                      <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">Subscription Plan</h3>
                       {isProActive ? (
                         <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[10px] font-bold rounded">
                           PRO
@@ -1093,16 +968,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           PRO EXPIRED
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 bg-surface-container-highest text-on-surface-variant border border-outline-variant text-[10px] font-bold rounded">
+                        <span className="px-2 py-0.5 bg-[var(--koda-hover)] text-[var(--koda-text-muted)] border border-[var(--koda-border)] text-[10px] font-bold rounded">
                           FREE
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-on-surface-variant">
+                    <p className="text-[11px] text-[var(--koda-text-muted)]">
                       {isProActive ? (
                         formattedSubscriptionEnd ? (
                           <>
-                            Valid until <span className="font-semibold text-on-surface">{formattedSubscriptionEnd}</span>
+                            Valid until <span className="font-semibold text-[var(--koda-text)]">{formattedSubscriptionEnd}</span>
                             {daysRemaining !== null && (
                               <span> ({daysRemaining === 1 ? '1 day left' : `${daysRemaining} days left`})</span>
                             )}
@@ -1134,7 +1009,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className={`px-4 py-2 rounded-xl font-label-xs text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
                         isProExpired
                           ? 'bg-error hover:bg-error/90 text-white'
-                          : 'bg-primary hover:bg-primary-fixed text-on-primary'
+                          : 'bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white'
                       }`}
                     >
                       <span className="material-symbols-outlined text-[15px]">workspace_premium</span>
@@ -1146,11 +1021,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* 1. Name Profile Section */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Display Name</h3>
-                      <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">Display Name</h3>
+                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                         Your public name visible to workspace team members.
                       </p>
                     </div>
@@ -1177,12 +1052,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your full name"
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-xs text-on-surface outline-hidden"
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-xs text-[var(--koda-text)] outline-hidden"
                     />
                     <button
                       type="submit"
                       disabled={isSavingName || !name.trim() || name.trim() === user?.name}
-                      className="px-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                      className="px-4 py-2 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
                     >
                       {isSavingName ? 'Saving...' : 'Save Name'}
                     </button>
@@ -1190,11 +1065,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* 2. Email Section with OTP Change Workflow */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Email Address</h3>
-                      <p className="text-[11px] text-on-surface-variant mt-0.5">
+                      <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">Email Address</h3>
+                      <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                         The primary email address associated with your Koda API account.
                       </p>
                     </div>
@@ -1232,7 +1107,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="email"
                       disabled
                       value={user?.email || ''}
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-surface-container-highest/50 border border-outline-variant/60 text-xs text-on-surface-variant cursor-not-allowed opacity-75"
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--koda-hover)]/50 border border-[var(--koda-border)]/60 text-xs text-[var(--koda-text-muted)] cursor-not-allowed opacity-75"
                     />
                     {!isEditingEmail && (
                       <button
@@ -1241,7 +1116,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           setIsEditingEmail(true);
                           setEmailMessage(null);
                         }}
-                        className="px-4 py-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant rounded-xl font-label-xs text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                        className="px-4 py-2 bg-[var(--koda-elevated)] hover:bg-[var(--koda-hover)] text-[var(--koda-text)] border border-[var(--koda-border)] rounded-xl font-label-xs text-xs font-semibold transition-colors cursor-pointer shrink-0"
                       >
                         Change Email
                       </button>
@@ -1250,9 +1125,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   {/* Step 1: Input New Email & Request OTP */}
                   {isEditingEmail && !otpSent && (
-                    <form onSubmit={handleRequestOtp} className="pt-2 border-t border-outline-variant/60 space-y-3">
+                    <form onSubmit={handleRequestOtp} className="pt-2 border-t border-[var(--koda-border)]/60 space-y-3">
                       <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-medium text-on-surface">Enter New Email Address</label>
+                        <label className="text-[11px] font-medium text-[var(--koda-text)]">Enter New Email Address</label>
                         <button
                           type="button"
                           onClick={() => {
@@ -1260,7 +1135,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             setNewEmail('');
                             setEmailMessage(null);
                           }}
-                          className="text-[11px] text-on-surface-variant hover:text-on-surface cursor-pointer"
+                          className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1272,12 +1147,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={newEmail}
                           onChange={(e) => setNewEmail(e.target.value)}
                           placeholder="new.email@example.com"
-                          className="flex-1 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-xs text-on-surface outline-hidden"
+                          className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-xs text-[var(--koda-text)] outline-hidden"
                         />
                         <button
                           type="submit"
                           disabled={isSendingOtp || !newEmail.trim()}
-                          className="px-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                          className="px-4 py-2 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer shrink-0"
                         >
                           {isSendingOtp ? 'Sending Code...' : 'Send Verification OTP'}
                         </button>
@@ -1287,10 +1162,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   {/* Step 2: OTP Verification */}
                   {isEditingEmail && otpSent && (
-                    <form onSubmit={handleVerifyEmail} className="pt-2 border-t border-outline-variant/60 space-y-3">
+                    <form onSubmit={handleVerifyEmail} className="pt-2 border-t border-[var(--koda-border)]/60 space-y-3">
                       <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-medium text-on-surface">
-                          Enter 6-Digit OTP Code sent to <strong className="text-primary">{newEmail}</strong>
+                        <label className="text-[11px] font-medium text-[var(--koda-text)]">
+                          Enter 6-Digit OTP Code sent to <strong className="text-[var(--koda-accent)]">{newEmail}</strong>
                         </label>
                         <button
                           type="button"
@@ -1299,7 +1174,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             setOtpCode('');
                             setEmailMessage(null);
                           }}
-                          className="text-[11px] text-on-surface-variant hover:text-on-surface cursor-pointer"
+                          className="text-[11px] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                         >
                           Change Email Address
                         </button>
@@ -1312,7 +1187,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={otpCode}
                           onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                           placeholder="123456"
-                          className="w-36 text-center font-mono tracking-widest text-sm px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-on-surface outline-hidden"
+                          className="w-36 text-center font-mono tracking-widest text-sm px-3.5 py-2 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-[var(--koda-text)] outline-hidden"
                         />
                         <button
                           type="submit"
@@ -1327,10 +1202,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* 3. Password Update Section */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-4">
                   <div>
-                    <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Change Password</h3>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5">
+                    <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">Change Password</h3>
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5">
                       Ensure your account uses a strong password of at least 8 characters.
                     </p>
                   </div>
@@ -1353,7 +1228,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <form onSubmit={handleUpdatePassword} className="space-y-3">
                     {/* Old Password */}
                     <div>
-                      <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                      <label className="text-[11px] font-medium text-[var(--koda-text-muted)] block mb-1">
                         Current Password
                       </label>
                       <div className="relative">
@@ -1363,12 +1238,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           value={oldPassword}
                           onChange={(e) => setOldPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="w-full px-3.5 py-2 pr-10 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-xs text-on-surface outline-hidden"
+                          className="w-full px-3.5 py-2 pr-10 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-xs text-[var(--koda-text)] outline-hidden"
                         />
                         <button
                           type="button"
                           onClick={() => setShowOldPass(!showOldPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[16px]">
                             {showOldPass ? 'visibility_off' : 'visibility'}
@@ -1380,7 +1255,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {/* New Password */}
                       <div>
-                        <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                        <label className="text-[11px] font-medium text-[var(--koda-text-muted)] block mb-1">
                           New Password
                         </label>
                         <div className="relative">
@@ -1390,12 +1265,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full px-3.5 py-2 pr-10 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-xs text-on-surface outline-hidden"
+                            className="w-full px-3.5 py-2 pr-10 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-xs text-[var(--koda-text)] outline-hidden"
                           />
                           <button
                             type="button"
                             onClick={() => setShowNewPass(!showNewPass)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">
                               {showNewPass ? 'visibility_off' : 'visibility'}
@@ -1406,7 +1281,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                       {/* Confirm New Password */}
                       <div>
-                        <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                        <label className="text-[11px] font-medium text-[var(--koda-text-muted)] block mb-1">
                           Confirm New Password
                         </label>
                         <div className="relative">
@@ -1416,12 +1291,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full px-3.5 py-2 pr-10 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-xs text-on-surface outline-hidden"
+                            className="w-full px-3.5 py-2 pr-10 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)] focus:border-[var(--koda-accent)] focus:ring-1 focus:ring-primary text-xs text-[var(--koda-text)] outline-hidden"
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmPass(!showConfirmPass)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--koda-text-muted)] hover:text-[var(--koda-text)] cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">
                               {showConfirmPass ? 'visibility_off' : 'visibility'}
@@ -1435,7 +1310,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <button
                         type="submit"
                         disabled={isUpdatingPassword || !oldPassword || !newPassword || !confirmPassword}
-                        className="px-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                        className="px-4 py-2 bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white rounded-xl font-label-xs text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
                       >
                         {isUpdatingPassword ? 'Updating Password...' : 'Update Password'}
                       </button>
@@ -1454,64 +1329,64 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === 'about' && (
               <div className="space-y-6 animate-fade-in">
                 <div>
-                  <h2 className="font-headline-sm text-lg font-bold text-on-surface">About Koda API</h2>
-                  <p className="text-xs text-on-surface-variant mt-1">
+                  <h2 className="font-headline-sm text-lg font-bold text-[var(--koda-text)]">About Koda API</h2>
+                  <p className="text-xs text-[var(--koda-text-muted)] mt-1">
                     Application information, version details, and release notes.
                   </p>
                 </div>
 
                 {/* Main Software Card */}
-                <div className="p-6 rounded-2xl bg-surface-container border border-outline-variant flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                  <div className="w-16 h-16 rounded-2xl bg-surface-container-high border border-outline-variant flex items-center justify-center p-2 shrink-0 shadow-sm">
+                <div className="p-6 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                  <div className="w-16 h-16 rounded-2xl bg-[var(--koda-elevated)] border border-[var(--koda-border)] flex items-center justify-center p-2 shrink-0 shadow-sm">
                     <img src={logoImg} alt="Koda API Logo" className="w-12 h-12 object-contain" />
                   </div>
 
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2.5">
-                      <h3 className="font-headline-sm text-base font-bold text-on-surface">Koda API Desktop</h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
+                      <h3 className="font-headline-sm text-base font-bold text-[var(--koda-text)]">Koda API Desktop</h3>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[var(--koda-accent)]/10 text-[var(--koda-accent)] border border-[var(--koda-accent)]/20">
                         v{APP_VERSION}
                       </span>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
                         Stable Release
                       </span>
                     </div>
-                    <p className="text-xs text-on-surface-variant leading-relaxed">
+                    <p className="text-xs text-[var(--koda-text-muted)] leading-relaxed">
                       Next-generation local-first API client, secure collaborative workspaces, and zero-trust microservice orchestration tool.
                     </p>
                   </div>
                 </div>
 
                 {/* App Information Card */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-3">
-                  <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-3">
+                  <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">
                     Application Details
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
-                      <span className="text-on-surface-variant text-[11px] block">Client Version</span>
-                      <span className="font-mono text-on-surface font-semibold">{APP_VERSION}</span>
+                    <div className="p-3 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)]/60">
+                      <span className="text-[var(--koda-text-muted)] text-[11px] block">Client Version</span>
+                      <span className="font-mono text-[var(--koda-text)] font-semibold">{APP_VERSION}</span>
                     </div>
-                    <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
-                      <span className="text-on-surface-variant text-[11px] block">Update Channel</span>
-                      <span className="text-on-surface font-semibold">Stable</span>
+                    <div className="p-3 rounded-xl bg-[var(--koda-surface-alt)] border border-[var(--koda-border)]/60">
+                      <span className="text-[var(--koda-text-muted)] text-[11px] block">Update Channel</span>
+                      <span className="text-[var(--koda-text)] font-semibold">Stable</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Software Update Card */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-3">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                      <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">
                         Software Update
                       </h3>
-                      <p className="text-xs text-on-surface-variant mt-0.5">
+                      <p className="text-xs text-[var(--koda-text-muted)] mt-0.5">
                         {updateCheckError ? (
                           <span className="text-error">{updateCheckError}</span>
                         ) : updateCheckInfo ? (
                           updateCheckInfo.update_available ? (
-                            <span className="text-primary font-medium">
+                            <span className="text-[var(--koda-accent)] font-medium">
                               New version v{updateCheckInfo.latest_version} is available!
                             </span>
                           ) : (
@@ -1529,7 +1404,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setIsUpdateModalOpen(true)}
-                          className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-fixed text-on-primary text-xs font-semibold transition-colors cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-[var(--koda-accent)] hover:bg-[var(--koda-accent-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
                         >
                           Update Now
                         </button>
@@ -1552,7 +1427,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             setIsCheckingUpdate(false);
                           }
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-on-surface text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5"
+                        className="px-3.5 py-2 rounded-xl bg-[var(--koda-elevated)] hover:bg-[var(--koda-hover)] border border-[var(--koda-border)] text-[var(--koda-text)] text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5"
                       >
                         <span className={`material-symbols-outlined text-[16px] ${isCheckingUpdate ? 'animate-spin' : ''}`}>
                           {isCheckingUpdate ? 'progress_activity' : 'refresh'}
@@ -1564,12 +1439,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Startup Update Check Preference */}
-                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container border border-outline-variant">
+                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)]">
                   <div>
-                    <h4 className="text-xs font-semibold text-on-surface">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)]">
                       Check for updates automatically on startup
                     </h4>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5 leading-relaxed">
                       When enabled, Koda API automatically checks for a newer version when opened and displays an update prompt modal if one is found.
                     </p>
                   </div>
@@ -1588,7 +1463,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
                       checkUpdatesOnStartup
                         ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-surface-container-high border-outline-variant text-on-surface-variant hover:text-on-surface'
+                        : 'bg-[var(--koda-elevated)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {checkUpdatesOnStartup ? 'Enabled' : 'Disabled'}
@@ -1596,12 +1471,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Periodic Update Check Preference */}
-                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container border border-outline-variant">
+                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)]">
                   <div>
-                    <h4 className="text-xs font-semibold text-on-surface">
+                    <h4 className="text-xs font-semibold text-[var(--koda-text)]">
                       Check for updates periodically (every 10 minutes)
                     </h4>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">
+                    <p className="text-[11px] text-[var(--koda-text-muted)] mt-0.5 leading-relaxed">
                       When enabled, Koda API checks for a newer version every 10 minutes while the app is open.
                     </p>
                   </div>
@@ -1620,7 +1495,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
                       checkUpdatesPeriodically
                         ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-surface-container-high border-outline-variant text-on-surface-variant hover:text-on-surface'
+                        : 'bg-[var(--koda-elevated)] border-[var(--koda-border)] text-[var(--koda-text-muted)] hover:text-[var(--koda-text)]'
                     }`}
                   >
                     {checkUpdatesPeriodically ? 'Enabled' : 'Disabled'}
@@ -1628,20 +1503,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Cryptography & Security Card */}
-                <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-2">
+                <div className="p-5 rounded-2xl bg-[var(--koda-bg)] border border-[var(--koda-border)] space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[18px]">enhanced_encryption</span>
-                    <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                    <span className="material-symbols-outlined text-[var(--koda-accent)] text-[18px]">enhanced_encryption</span>
+                    <h3 className="text-xs font-bold text-[var(--koda-text)] uppercase tracking-wider">
                       Security & Privacy
                     </h3>
                   </div>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">
+                  <p className="text-xs text-[var(--koda-text-muted)] leading-relaxed">
                     Koda API utilizes zero-knowledge end-to-end data encryption. Your workspace keys and requests are encrypted on your local machine and never transmitted in plaintext.
                   </p>
                 </div>
 
                 {/* Footer Copyright */}
-                <div className="pt-4 text-center text-[11px] font-mono text-on-surface-variant/70">
+                <div className="pt-4 text-center text-[11px] font-mono text-[var(--koda-text-muted)]/70">
                   © 2026 Koda (kodahq.cloud). All rights reserved.
                 </div>
               </div>

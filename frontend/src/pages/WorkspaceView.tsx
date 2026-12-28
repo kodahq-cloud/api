@@ -324,7 +324,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const getAvatarBg = (role: string, _name: string) => {
     const r = (role || '').toLowerCase();
     if (r === 'owner') return 'bg-primary/20 text-primary border-primary/30';
-    if (r === 'admin') return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
+    if (r === 'admin') return 'bg-[var(--koda-accent-hover)]/20 text-[var(--koda-accent)] border-[var(--koda-accent)]/30';
     if (r === 'member') return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
     return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
   };
@@ -826,7 +826,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             isMemberOwner
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : isMemberAdmin
-                              ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+                              ? 'bg-[var(--koda-accent-hover)]/10 text-[var(--koda-accent)] border-[var(--koda-accent)]/30'
                               : 'bg-secondary-container/20 text-secondary border-secondary-container/30'
                           }`}
                         >

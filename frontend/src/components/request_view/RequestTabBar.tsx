@@ -223,7 +223,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[16px] text-blue-400">hub</span>
+              <span className="material-symbols-outlined text-[16px] text-[var(--koda-accent)]">hub</span>
               <span>gRPC</span>
             </button>
             <button

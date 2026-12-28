@@ -94,7 +94,10 @@ func NewManager(db DB, emit func(string, any)) *Manager {
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 			Transport: &http.Transport{
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: false},
+				TLSClientConfig:     &tls.Config{InsecureSkipVerify: false},
+				MaxIdleConns:        20,
+				MaxIdleConnsPerHost: 5,
+				IdleConnTimeout:     60 * time.Second,
 			},
 		},
 	}
@@ -369,21 +372,31 @@ func (m *Manager) executeMonitor(mon *Monitor) *MonitorRun {
 			}
 		}
 		reqClient := m.client
+		var customTr *http.Transport
 		if spec.VerifySSL != nil {
 			if tlsCfg, terr := tlsconfig.Build(tlsconfig.Options{VerifySSL: spec.VerifySSL}); terr == nil {
+				customTr = &http.Transport{TLSClientConfig: tlsCfg}
 				reqClient = &http.Client{
 					Timeout:   30 * time.Second,
-					Transport: &http.Transport{TLSClientConfig: tlsCfg},
+					Transport: customTr,
 				}
 			}
 		}
 		resp, err := reqClient.Do(httpReq)
+		if customTr != nil {
+			customTr.CloseIdleConnections()
+		}
 		detail.TimeMs = time.Since(reqStart).Milliseconds()
 		if err != nil {
 			detail.Error = err.Error()
 			failed++
 		} else {
-			bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
+			var bodyBytes []byte
+			if spec.BodyContains != "" {
+				bodyBytes, _ = io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
+			} else {
+				_, _ = io.Copy(io.Discard, resp.Body)
+			}
 			resp.Body.Close()
 			detail.Status = resp.StatusCode
 			statusOK := resp.StatusCode >= 200 && resp.StatusCode < 400

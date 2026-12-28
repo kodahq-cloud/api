@@ -1815,11 +1815,12 @@ func (s *auth) TriggerSync(ctx context.Context) error {
 	}
 
 	// 3. Pull projects gradually for all local workspaces (paced to avoid bursting server after long offline/free periods)
+	// Skip redundant syncPendingMutations inside each PullProjects since we already flushed once above.
 	for i, ws := range workspaces {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		_, _ = s.PullProjects(ctx, ws.ID)
+		_, _ = s.pullProjects(ctx, ws.ID, false)
 		if i+1 < len(workspaces) {
 			select {
 			case <-ctx.Done():
@@ -1922,6 +1923,10 @@ func (s *auth) StopAutoSync() {
 
 
 func (s *auth) PullProjects(ctx context.Context, workspaceID string) ([]*domain.Project, error) {
+	return s.pullProjects(ctx, workspaceID, true)
+}
+
+func (s *auth) pullProjects(ctx context.Context, workspaceID string, flushPending bool) ([]*domain.Project, error) {
 	if s.isGuest() || !s.isUserProActive() {
 		return s.GetLocalProjects(ctx, workspaceID)
 	}
@@ -1931,7 +1936,9 @@ func (s *auth) PullProjects(ctx context.Context, workspaceID string) ([]*domain.
 		return nil, domain.ErrInvalidInput
 	}
 
-	s.syncPendingMutations(ctx, s.GetSessionToken())
+	if flushPending {
+		s.syncPendingMutations(ctx, s.GetSessionToken())
+	}
 
 	syncType := "pull_projects:" + workspaceID
 	var lastSync string

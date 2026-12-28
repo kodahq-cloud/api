@@ -361,3 +361,24 @@ input[type=number] {
   animation: pulseGlow 2.5s ease-in-out infinite;
 }
 
+
+/* Dynamic theme overrides driven by core/ui/themes.css ([data-koda-theme]) */
+[data-koda-theme] body,
+[data-koda-theme] .bg-background {
+  background-color: var(--koda-bg);
+  color: var(--koda-text);
+}
+[data-koda-theme] .bg-surface { background-color: var(--koda-surface); }
+[data-koda-theme] .bg-surface-container,
+[data-koda-theme] .bg-surface-container-low { background-color: var(--koda-bg); }
+[data-koda-theme] .bg-surface-container-lowest { background-color: var(--koda-surface-alt); }
+[data-koda-theme] .bg-surface-container-high,
+[data-koda-theme] .bg-surface-container-highest { background-color: var(--koda-elevated); }
+[data-koda-theme] .border-outline-variant { border-color: var(--koda-border); }
+[data-koda-theme] .border-outline { border-color: var(--koda-border-strong); }
+[data-koda-theme] .text-on-surface,
+[data-koda-theme] .text-on-background { color: var(--koda-text); }
+[data-koda-theme] .text-on-surface-variant { color: var(--koda-text-muted); }
+[data-koda-theme] .bg-primary { background-color: var(--koda-accent); }
+[data-koda-theme] .text-primary { color: var(--koda-accent); }
+[data-koda-theme] .border-primary { border-color: var(--koda-accent); }

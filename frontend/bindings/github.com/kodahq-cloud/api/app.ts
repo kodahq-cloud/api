@@ -57,6 +57,13 @@ export function BatchImportCollection(projectID: string, folders: (domain$0.Fold
 }
 
 /**
+ * CancelDownload cancels an in-progress update download.
+ */
+export function CancelDownload(): $CancellablePromise<void> {
+    return $Call.ByID(2532515671);
+}
+
+/**
  * CancelInvoice cancels a pending invoice on the server
  */
 export function CancelInvoice(invoiceID: string): $CancellablePromise<domain$0.Invoice | null> {
@@ -70,13 +77,6 @@ export function CancelInvoice(invoiceID: string): $CancellablePromise<domain$0.I
  */
 export function CancelOAuth2Flow(): $CancellablePromise<void> {
     return $Call.ByID(2417494040);
-}
-
-/**
- * CancelUpdateDownload cancels an in-progress update download.
- */
-export function CancelUpdateDownload(): $CancellablePromise<void> {
-    return $Call.ByID(786380562);
 }
 
 /**

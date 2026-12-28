@@ -59,17 +59,15 @@ export const SsePane: React.FC<SsePaneProps> = ({
     });
 
     const unsubEvent = EventsOn(`sse:event:${connectionId}`, (payload: any) => {
-      setEvents((prev) => [
-        ...prev,
-        {
-          id: generateUUID(),
-          eventId: payload?.id || undefined,
-          event: payload?.event || 'message',
-          data: payload?.data ?? '',
-          timestamp: payload?.timestamp || new Date().toLocaleTimeString(),
-          sizeBytes: payload?.size_bytes ?? 0,
-        },
-      ]);
+      const next = {
+        id: generateUUID(),
+        eventId: payload?.id || undefined,
+        event: payload?.event || 'message',
+        data: payload?.data ?? '',
+        timestamp: payload?.timestamp || new Date().toLocaleTimeString(),
+        sizeBytes: payload?.size_bytes ?? 0,
+      };
+      setEvents((prev) => (prev.length >= 500 ? [...prev.slice(-499), next] : [...prev, next]));
     });
 
     const unsubErr = EventsOn(`sse:error:${connectionId}`, (payload: any) => {
