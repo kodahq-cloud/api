@@ -114,6 +114,15 @@ func NewAuth(
 					if localUser.EncryptedPrivateKey != "" && a.currentUser.EncryptedPrivateKey == "" {
 						a.currentUser.EncryptedPrivateKey = localUser.EncryptedPrivateKey
 					}
+					if localUser.Plan != "" && (a.currentUser.Plan == "" || strings.EqualFold(a.currentUser.Plan, "free")) {
+						a.currentUser.Plan = localUser.Plan
+					}
+					if localUser.CurrentPeriodStart != nil && a.currentUser.CurrentPeriodStart == nil {
+						a.currentUser.CurrentPeriodStart = localUser.CurrentPeriodStart
+					}
+					if localUser.SubscriptionEndAt != nil && a.currentUser.SubscriptionEndAt == nil {
+						a.currentUser.SubscriptionEndAt = localUser.SubscriptionEndAt
+					}
 					if localUser.CreatedAt != "" && a.currentUser.CreatedAt == "" {
 						a.currentUser.CreatedAt = localUser.CreatedAt
 					}

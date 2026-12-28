@@ -6,6 +6,7 @@ import { Workspace } from './pages/Workspace';
 import {
   Logout,
   RefreshToken,
+  RefreshCurrentUser,
   CheckForUpdate,
   GetKeyStatus,
   SetupEncryptionKeys,
@@ -158,6 +159,20 @@ export const App: React.FC = () => {
           setShowPlanOnboarding(shouldPromptPlanSelection(user));
           await syncKeyStatus(user);
           setCurrentView('workspace');
+
+          // Sync latest plan/subscription status from server in the background on startup
+          if (typeof RefreshCurrentUser === 'function') {
+            RefreshCurrentUser()
+              .then((refreshed) => {
+                if (refreshed && refreshed.email) {
+                  useUserStore.getState().setUser(refreshed);
+                  setShowPlanOnboarding(shouldPromptPlanSelection(refreshed));
+                }
+              })
+              .catch(() => {
+                // Keep cached session user when offline or server is unreachable
+              });
+          }
         }
       } catch (e) {
         // No session active

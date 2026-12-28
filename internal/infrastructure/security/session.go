@@ -38,14 +38,17 @@ func NewSessionStore() SessionStore {
 
 // sessionProfile is a lightweight JSON representation stored in OS Keyring to avoid credential size limits on Windows
 type sessionProfile struct {
-	ID        string `json:"id"`
-	Email     string `json:"email"`
-	Name      string `json:"name"`
-	Timezone  string `json:"timezone,omitempty"`
-	Language  string `json:"language,omitempty"`
-	Theme     string `json:"theme,omitempty"`
-	PublicKey string `json:"public_key,omitempty"`
-	CreatedAt string `json:"created_at,omitempty"`
+	ID                 string  `json:"id"`
+	Email              string  `json:"email"`
+	Name               string  `json:"name"`
+	Timezone           string  `json:"timezone,omitempty"`
+	Language           string  `json:"language,omitempty"`
+	Theme              string  `json:"theme,omitempty"`
+	PublicKey          string  `json:"public_key,omitempty"`
+	Plan               string  `json:"plan,omitempty"`
+	CurrentPeriodStart *string `json:"current_period_start,omitempty"`
+	SubscriptionEndAt  *string `json:"subscription_end_at,omitempty"`
+	CreatedAt          string  `json:"created_at,omitempty"`
 }
 
 func (s *keyringSessionStore) SaveSession(user *domain.User, accessToken, refreshToken string) error {
@@ -54,14 +57,17 @@ func (s *keyringSessionStore) SaveSession(user *domain.User, accessToken, refres
 	}
 
 	profile := sessionProfile{
-		ID:        user.ID,
-		Email:     user.Email,
-		Name:      user.Name,
-		Timezone:  user.Timezone,
-		Language:  user.Language,
-		Theme:     user.Theme,
-		PublicKey: user.PublicKey,
-		CreatedAt: user.CreatedAt,
+		ID:                 user.ID,
+		Email:              user.Email,
+		Name:               user.Name,
+		Timezone:           user.Timezone,
+		Language:           user.Language,
+		Theme:              user.Theme,
+		PublicKey:          user.PublicKey,
+		Plan:               user.Plan,
+		CurrentPeriodStart: user.CurrentPeriodStart,
+		SubscriptionEndAt:  user.SubscriptionEndAt,
+		CreatedAt:          user.CreatedAt,
 	}
 
 	userBytes, err := json.Marshal(profile)
@@ -116,14 +122,17 @@ func (s *keyringSessionStore) GetSession() (*domain.User, string, string, error)
 		var profile sessionProfile
 		if err := json.Unmarshal([]byte(userJSON), &profile); err == nil {
 			user = domain.User{
-				ID:        profile.ID,
-				Email:     profile.Email,
-				Name:      profile.Name,
-				Timezone:  profile.Timezone,
-				Language:  profile.Language,
-				Theme:     profile.Theme,
-				PublicKey: profile.PublicKey,
-				CreatedAt: profile.CreatedAt,
+				ID:                 profile.ID,
+				Email:              profile.Email,
+				Name:               profile.Name,
+				Timezone:           profile.Timezone,
+				Language:           profile.Language,
+				Theme:              profile.Theme,
+				PublicKey:          profile.PublicKey,
+				Plan:               profile.Plan,
+				CurrentPeriodStart: profile.CurrentPeriodStart,
+				SubscriptionEndAt:  profile.SubscriptionEndAt,
+				CreatedAt:          profile.CreatedAt,
 			}
 		}
 	}
