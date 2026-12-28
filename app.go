@@ -137,11 +137,16 @@ func (a *App) DownloadAndInstallUpdate(info domain.UpdateInfo) error {
 	}
 	if a.wailsApp != nil {
 		go func() {
-			time.Sleep(600 * time.Millisecond)
+			time.Sleep(500 * time.Millisecond)
 			a.wailsApp.Quit()
 		}()
 	}
 	return nil
+}
+
+// CancelUpdateDownload cancels an in-progress update download.
+func (a *App) CancelUpdateDownload() {
+	a.UpdateHandler.CancelDownload()
 }
 
 // Login handles user authentication from frontend

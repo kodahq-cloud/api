@@ -37,6 +37,9 @@ type updateService struct {
 	clientID       string
 	verifiedMu     sync.RWMutex
 	verifiedUpdate *domain.UpdateInfo
+	downloadMu     sync.Mutex
+	cancelDownload context.CancelFunc
+	isDownloading  bool
 }
 
 // NewUpdateService creates a new UpdateService instance.
@@ -67,8 +70,7 @@ func (s *updateService) CheckForUpdate(ctx context.Context) (*domain.UpdateInfo,
 	currentVersion := s.GetCurrentVersion()
 
 	emitEvent("update:progress", domain.UpdateProgress{
-		Status:  "checking",
-		Message: "Checking for updates...",
+		Status: "checking",
 	})
 
 	info, err := s.releaseClient.CheckUpdate(ctx, currentVersion, platform, arch, pkgType)
@@ -121,7 +123,25 @@ func (s *updateService) resolveVerifiedUpdate(ctx context.Context, requestedVers
 }
 
 func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error {
-	verified, err := s.resolveVerifiedUpdate(ctx, strings.TrimSpace(info.LatestVersion))
+	s.downloadMu.Lock()
+	if s.isDownloading {
+		s.downloadMu.Unlock()
+		return errors.New("download already in progress")
+	}
+	dlCtx, cancel := context.WithCancel(ctx)
+	s.cancelDownload = cancel
+	s.isDownloading = true
+	s.downloadMu.Unlock()
+
+	defer func() {
+		cancel()
+		s.downloadMu.Lock()
+		s.isDownloading = false
+		s.cancelDownload = nil
+		s.downloadMu.Unlock()
+	}()
+
+	verified, err := s.resolveVerifiedUpdate(dlCtx, strings.TrimSpace(info.LatestVersion))
 	if err != nil {
 		return err
 	}
@@ -162,12 +182,11 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 	destPath := filepath.Join(tmpDir, fmt.Sprintf("koda-api-update-%s-%s", sanitizeFilePart(info.LatestVersion), sanitizeFilePart(fileName)))
 
 	emitEvent("update:progress", domain.UpdateProgress{
-		Status:     "downloading",
-		TotalBytes: info.FileSizeBytes,
-		Message:    fmt.Sprintf("Downloading %s...", fileName),
+		Status: "downloading",
+		Total:  info.FileSizeBytes,
 	})
 
-	if err := s.downloadFile(ctx, downloadURL, destPath, info.FileSizeBytes); err != nil {
+	if err := s.downloadFile(dlCtx, downloadURL, destPath, info.FileSizeBytes); err != nil {
 		_ = os.RemoveAll(tmpDir)
 		emitEvent("update:progress", domain.UpdateProgress{
 			Status: "error",
@@ -177,9 +196,8 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 	}
 
 	emitEvent("update:progress", domain.UpdateProgress{
-		Status:     "verifying",
-		Percentage: 100,
-		Message:    "Verifying package checksum...",
+		Status:  "verifying",
+		Percent: 100,
 	})
 
 	actual, err := computeFileSHA256(destPath)
@@ -202,9 +220,8 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 	}
 
 	emitEvent("update:progress", domain.UpdateProgress{
-		Status:     "installing",
-		Percentage: 100,
-		Message:    "Launching installer...",
+		Status:  "installing",
+		Percent: 100,
 	})
 
 	if err := s.installFn(destPath, info); err != nil {
@@ -217,16 +234,28 @@ func (s *updateService) DownloadAndInstallUpdate(ctx context.Context, info domai
 	}
 
 	emitEvent("update:progress", domain.UpdateProgress{
-		Status:     "completed",
-		Percentage: 100,
-		Message:    "Update ready. Restarting application...",
+		Status:  "completed",
+		Percent: 100,
 	})
 
 	if s.quitFn != nil {
-		s.quitFn()
+		go func() {
+			time.Sleep(500 * time.Millisecond)
+			s.quitFn()
+		}()
 	}
 
 	return nil
+}
+
+func (s *updateService) CancelDownload() {
+	s.downloadMu.Lock()
+	cancel := s.cancelDownload
+	s.isDownloading = false
+	s.downloadMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 func (s *updateService) downloadFile(ctx context.Context, downloadURL, destPath string, expectedSize int64) error {
@@ -268,7 +297,7 @@ func (s *updateService) downloadFile(ctx context.Context, downloadURL, destPath 
 			}
 			downloaded += int64(n)
 
-			if time.Since(lastEmit) >= 120*time.Millisecond || readErr == io.EOF {
+			if time.Since(lastEmit) >= 100*time.Millisecond || readErr == io.EOF {
 				var pct float64
 				if totalBytes > 0 {
 					pct = float64(downloaded) / float64(totalBytes) * 100
@@ -277,11 +306,10 @@ func (s *updateService) downloadFile(ctx context.Context, downloadURL, destPath 
 					}
 				}
 				emitEvent("update:progress", domain.UpdateProgress{
-					Status:          "downloading",
-					BytesDownloaded: downloaded,
-					TotalBytes:      totalBytes,
-					Percentage:      pct,
-					Message:         "Downloading update...",
+					Status:     "downloading",
+					Downloaded: downloaded,
+					Total:      totalBytes,
+					Percent:    pct,
 				})
 				lastEmit = time.Now()
 			}

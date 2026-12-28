@@ -31,6 +31,10 @@ func (h *UpdateHandler) DownloadAndInstallUpdate(ctx context.Context, info domai
 	return h.updateSvc.DownloadAndInstallUpdate(ctx, info)
 }
 
+func (h *UpdateHandler) CancelDownload() {
+	h.updateSvc.CancelDownload()
+}
+
 //wails:ignore
 func (h *UpdateHandler) RecordDesktopHeartbeat(ctx context.Context) error {
 	return h.updateSvc.RecordDesktopHeartbeat(ctx)

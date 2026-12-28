@@ -20,10 +20,9 @@ type UpdateInfo struct {
 
 // UpdateProgress represents real-time download/install progress emitted to the frontend.
 type UpdateProgress struct {
-	Status          string  `json:"status"` // "checking", "downloading", "verifying", "installing", "completed", "error"
-	BytesDownloaded int64   `json:"bytes_downloaded"`
-	TotalBytes      int64   `json:"total_bytes"`
-	Percentage      float64 `json:"percentage"`
-	Message         string  `json:"message"`
-	Error           string  `json:"error,omitempty"`
+	Status     string  `json:"status"` // "checking", "downloading", "verifying", "installing", "completed", "error"
+	Downloaded int64   `json:"downloaded"`
+	Total      int64   `json:"total"`
+	Percent    float64 `json:"percent"`
+	Error      string  `json:"error,omitempty"`
 }

@@ -18,5 +18,6 @@ type UpdateService interface {
 	GetCurrentVersion() string
 	CheckForUpdate(ctx context.Context) (*domain.UpdateInfo, error)
 	DownloadAndInstallUpdate(ctx context.Context, info domain.UpdateInfo) error
+	CancelDownload()
 	RecordDesktopHeartbeat(ctx context.Context) error
 }

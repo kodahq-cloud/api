@@ -5,10 +5,9 @@ import { EventsOn } from '../lib/wails';
 
 interface UpdateProgress {
   status: 'checking' | 'downloading' | 'verifying' | 'installing' | 'completed' | 'error';
-  bytes_downloaded: number;
-  total_bytes: number;
-  percentage: number;
-  message: string;
+  downloaded: number;
+  total: number;
+  percent: number;
   error?: string;
 }
 
@@ -71,10 +70,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
     setIsInstalling(true);
     setProgress({
       status: 'downloading',
-      bytes_downloaded: 0,
-      total_bytes: updateInfo.file_size_bytes || 0,
-      percentage: 0,
-      message: `Downloading ${updateInfo.file_name || 'update'}...`,
+      downloaded: 0,
+      total: updateInfo.file_size_bytes || 0,
+      percent: 0,
       error: '',
     });
 
@@ -86,7 +84,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
     }
   };
 
-  const pct = Math.min(100, Math.max(0, Math.round(progress?.percentage || 0)));
+  const pct = Math.min(100, Math.max(0, Math.round(progress?.percent || 0)));
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
@@ -148,7 +146,13 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
             <div className="space-y-2 p-3.5 rounded-xl bg-surface-container border border-outline-variant">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-on-surface font-medium">
-                  {progress?.message || 'Preparing update...'}
+                  {progress?.status === 'verifying'
+                    ? 'Verifying package checksum...'
+                    : progress?.status === 'installing'
+                      ? 'Launching installer...'
+                      : progress?.status === 'completed'
+                        ? 'Update ready. Restarting application...'
+                        : 'Downloading update...'}
                 </span>
                 <span className="font-mono text-primary font-semibold">{pct}%</span>
               </div>
@@ -158,9 +162,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              {progress?.total_bytes ? (
+              {progress?.total ? (
                 <div className="text-[11px] font-mono text-on-surface-variant text-right">
-                  {formatBytes(progress.bytes_downloaded)} / {formatBytes(progress.total_bytes)}
+                  {formatBytes(progress.downloaded)} / {formatBytes(progress.total)}
                 </div>
               ) : null}
             </div>
