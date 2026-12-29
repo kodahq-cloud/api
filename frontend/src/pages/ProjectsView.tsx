@@ -54,6 +54,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
   const { success, error, showToast } = useToast();
   const [activeMenuProjectId, setActiveMenuProjectId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    project: LocalProject | null;
+  } | null>(null);
 
   const isWorkspaceDisabled =
     currentWorkspace?.status === 'inactive' ||
@@ -73,12 +78,36 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     return currentWorkspace?.role === 'owner' || project.role === 'admin';
   };
 
-  // Close card menu on click outside
+  // Close card menu & context menu on click outside or Escape
   useEffect(() => {
-    const handleDocumentClick = () => setActiveMenuProjectId(null);
+    const handleDocumentClick = () => {
+      setActiveMenuProjectId(null);
+      setContextMenu(null);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveMenuProjectId(null);
+        setContextMenu(null);
+      }
+    };
     document.addEventListener('click', handleDocumentClick);
-    return () => document.removeEventListener('click', handleDocumentClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleDocumentClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
+
+  const handleContextMenu = (e: React.MouseEvent, project: LocalProject | null) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setActiveMenuProjectId(null);
+    const menuWidth = 192;
+    const menuHeight = project ? 220 : 96;
+    const x = Math.min(e.clientX, window.innerWidth - menuWidth - 8);
+    const y = Math.min(e.clientY, window.innerHeight - menuHeight - 8);
+    setContextMenu({ x: Math.max(8, x), y: Math.max(8, y), project });
+  };
 
   const handleDuplicateProject = async (project: LocalProject, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -308,7 +337,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       </div>
 
       {/* Project Grid */}
-      <div className="flex-1 overflow-y-auto px-6 py-5">
+      <div
+        className="flex-1 overflow-y-auto px-6 py-5"
+        onContextMenu={(e) => handleContextMenu(e, null)}
+      >
         {filteredProjects.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-56 text-center border border-dashed border-outline-variant/60 rounded-2xl p-6 bg-surface-container-low animate-fade-in">
             <div className="size-12 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant/50 mb-2 border border-outline-variant/50 shadow-2xs">
@@ -339,6 +371,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     onOpenProject(project);
                   }
                 }}
+                onContextMenu={(e) => handleContextMenu(e, project)}
                 className={`bg-surface-container-low border rounded-xl p-3.5 transition-all duration-150 flex flex-col justify-between shadow-2xs ${
                   isWorkspaceDisabled
                     ? 'opacity-60 border-outline-variant/40 cursor-not-allowed select-none'
@@ -472,6 +505,148 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Right-click Context Menu */}
+      {contextMenu && (
+        <div
+          style={{
+            position: 'fixed',
+            left: `${contextMenu.x}px`,
+            top: `${contextMenu.y}px`,
+            zIndex: 9999,
+          }}
+          onClick={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
+          className="w-48 bg-surface border border-outline-variant rounded-xl shadow-xl py-1 text-xs animate-scale-up"
+        >
+          {contextMenu.project ? (
+            <>
+              {onOpenProject && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = contextMenu.project!;
+                    setContextMenu(null);
+                    if (isWorkspaceDisabled) {
+                      error(t('projects.workspaceDisabledToast', 'Ruang kerja ini tidak aktif atau kedaluwarsa. Pembuatan dan pengelolaan project dinonaktifkan.'));
+                      return;
+                    }
+                    onOpenProject(target);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">open_in_new</span>
+                  <span>{t('projects.openProject', 'Open Project')}</span>
+                </button>
+              )}
+
+              {!writeBlocked && canEdit(contextMenu.project) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const target = contextMenu.project!;
+                    setContextMenu(null);
+                    handleOpenEdit(target, e);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">edit</span>
+                  <span>{t('projects.editProject', 'Edit Project')}</span>
+                </button>
+              )}
+
+              {!writeBlocked && !isGuest && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = contextMenu.project!;
+                    setContextMenu(null);
+                    setSelectedProjectForMembers(target);
+                    setShowMembersModal(true);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">group</span>
+                  <span>{t('projects.manageMembers', 'Manage Members')}</span>
+                </button>
+              )}
+
+              {!writeBlocked && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const target = contextMenu.project!;
+                    setContextMenu(null);
+                    handleDuplicateProject(target, e);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
+                  <span>{t('projects.duplicate', 'Duplicate')}</span>
+                </button>
+              )}
+
+              {!writeBlocked && canEdit(contextMenu.project) && (
+                <>
+                  <div className="my-1 border-t border-outline-variant/50" />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const target = contextMenu.project!;
+                      setContextMenu(null);
+                      handleOpenDelete(target, e);
+                    }}
+                    className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-icon-sm text-error">delete</span>
+                    <span>{t('projects.delete', 'Delete Project')}</span>
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              {canCreate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContextMenu(null);
+                    if (writeBlocked) {
+                      error(writeBlockedMessage);
+                      return;
+                    }
+                    setShowCreateModal(true);
+                  }}
+                  disabled={writeBlocked}
+                  className={`w-full px-3 py-1.5 text-left flex items-center gap-2 transition-colors ${
+                    writeBlocked
+                      ? 'text-on-surface-variant/40 cursor-not-allowed'
+                      : 'text-on-surface hover:bg-surface-container-high cursor-pointer'
+                  }`}
+                >
+                  <span className={`material-symbols-outlined text-icon-sm ${writeBlocked ? 'text-on-surface-variant/40' : 'text-primary'}`}>add</span>
+                  <span>{t('projects.createNew', 'Create New Project')}</span>
+                </button>
+              )}
+
+              {onRefresh && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContextMenu(null);
+                    onRefresh();
+                  }}
+                  disabled={isLoading}
+                  className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <span className={`material-symbols-outlined text-icon-sm text-on-surface-variant ${isLoading ? 'animate-spin' : ''}`}>sync</span>
+                  <span>{t('projects.refresh', 'Refresh Projects')}</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Create Project Modal */}
       {showCreateModal && (
