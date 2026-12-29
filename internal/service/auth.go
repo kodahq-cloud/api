@@ -4903,17 +4903,8 @@ func (s *auth) SetProjectMembers(ctx context.Context, workspaceID, projectID str
 }
 
 func (s *auth) ListSessions(ctx context.Context) ([]*domain.UserSession, error) {
-	if s.isGuest() {
-		return []*domain.UserSession{
-			{
-				ID:         "guest-session",
-				DeviceName: "Local Device (Offline Guest)",
-				IPAddress:  "127.0.0.1",
-				IsCurrent:  true,
-				CreatedAt:  time.Now().UTC().Format(time.RFC3339),
-			},
-		}, nil
-	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 
 	return withAuthRetryVal(s, ctx, func(tok string) ([]*domain.UserSession, error) {
 		return s.client.ListSessions(ctx, tok)
@@ -4926,12 +4917,18 @@ func (s *auth) RevokeSession(ctx context.Context, sessionID string) error {
 		return domain.ErrInvalidInput
 	}
 
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
 	return s.withAuthRetry(ctx, func(tok string) error {
 		return s.client.RevokeSession(ctx, tok, sessionID)
 	})
 }
 
 func (s *auth) RevokeAllOtherSessions(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
 	return s.withAuthRetry(ctx, func(tok string) error {
 		return s.client.RevokeAllOtherSessions(ctx, tok)
 	})

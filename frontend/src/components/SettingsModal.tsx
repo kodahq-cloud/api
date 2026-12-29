@@ -24,6 +24,7 @@ import { APP_VERSION } from '../constants/headers';
 import { useUserStore } from '../stores/userStore';
 import { CertificatesSettingsTab } from './CertificatesSettingsTab';
 import { AccountSecurityPanel } from './AccountSecurityPanel';
+import { useToast } from './Toast';
 import {
   isUserProActive,
   isUserExpired,
@@ -97,6 +98,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       })
     : null;
   const { language, setLanguage, t } = useI18n();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<SettingsTabType>(initialTab);
   const [currentTheme, setCurrentTheme] = useState<ThemeMode>(getStoredTheme());
   const [kodaThemeId, setKodaThemeId] = useState<KodaThemeId>(getStoredKodaTheme());
@@ -220,9 +222,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      fetchSessions();
     }
   }, [isOpen, initialTab, user]);
+
+  useEffect(() => {
+    if (isOpen && sessions.length === 0 && !isLoadingSessions) {
+      fetchSessions();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && activeTab === 'sessions') {
@@ -363,9 +370,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (typeof RevokeSession === 'function') {
         await RevokeSession(sessionId);
         await fetchSessions();
+        toast.success('Session signed out.');
       }
     } catch (err: any) {
-      alert(err?.message || 'Failed to sign out session.');
+      toast.error(err?.message || 'Failed to sign out session.');
     } finally {
       setRevokingSessionId(null);
     }
@@ -380,9 +388,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (typeof RevokeAllOtherSessions === 'function') {
         await RevokeAllOtherSessions();
         await fetchSessions();
+        toast.success('Signed out all other devices.');
       }
     } catch (err: any) {
-      alert(err?.message || 'Failed to sign out all other devices.');
+      toast.error(err?.message || 'Failed to sign out all other devices.');
     } finally {
       setIsRevokingAll(false);
     }
@@ -543,32 +552,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>SSL & Certificates</span>
             </button>
 
-            {!user?.is_guest && (
-              <button
-                onClick={() => setActiveTab('sessions')}
-                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
-                  activeTab === 'sessions'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-base">devices</span>
-                  <span>{t('settings.sessions', 'Sessions')}</span>
+            <button
+              onClick={() => setActiveTab('sessions')}
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
+                activeTab === 'sessions'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-base">devices</span>
+                <span>{t('settings.sessions', 'Sessions')}</span>
+              </span>
+              {sessions.length > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-2xs font-mono font-semibold border ${
+                    activeTab === 'sessions'
+                      ? 'bg-white/20 border-white/30 text-white'
+                      : 'bg-primary-hover/15 border-primary/30 text-primary-hover'
+                  }`}
+                >
+                  {sessions.length}/3
                 </span>
-                {sessions.length > 0 && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-3xs font-mono font-bold ${
-                      activeTab === 'sessions'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-primary-hover/15 text-primary'
-                    }`}
-                  >
-                    {sessions.length}/3
-                  </span>
-                )}
-              </button>
-            )}
+              )}
+            </button>
 
             <button
               onClick={() => setActiveTab('users')}
@@ -826,9 +833,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {/* TAB: SESSIONS */}
-            {activeTab === 'sessions' && !user?.is_guest && (
+            {activeTab === 'sessions' && (
               <div className="space-y-6 animate-fade-in">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-headline-sm text-lg font-bold text-foreground">
                       {t('settings.sessionsTitle', 'Active Sessions')}
@@ -837,17 +844,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {t('settings.sessionsSubDesc', 'Manage logged in devices. Koda API enforces a maximum of 3 concurrent sessions per user.')}
                     </p>
                   </div>
-                  <button
-                    onClick={fetchSessions}
-                    disabled={isLoadingSessions}
-                    className="px-3 py-1.5 rounded-xl border border-border hover:bg-elevated text-muted-foreground hover:text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                    title="Refresh Sessions"
-                  >
-                    <span className={`material-symbols-outlined text-base ${isLoadingSessions ? 'animate-spin' : ''}`}>
-                      refresh
-                    </span>
-                    <span>Refresh</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={fetchSessions}
+                      disabled={isLoadingSessions}
+                      className="px-3 py-1.5 rounded-xl border border-border hover:bg-elevated text-muted-foreground hover:text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Refresh Sessions"
+                    >
+                      <span className={`material-symbols-outlined text-base ${isLoadingSessions ? 'animate-spin' : ''}`}>
+                        refresh
+                      </span>
+                      <span>Refresh</span>
+                    </button>
+
+                    {sessions.filter((s) => !s.is_current).length > 0 && (
+                      <button
+                        onClick={handleRevokeAllOther}
+                        disabled={isRevokingAll}
+                        className="px-3.5 py-1.5 rounded-xl bg-error/10 hover:bg-error/20 text-error border border-error/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-base">logout</span>
+                        <span>{isRevokingAll ? 'Signing out...' : t('settings.signOutAllOther', 'Sign Out All Other Devices')}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Session Slots & Overview Card */}
@@ -859,28 +879,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {t('settings.activeSessionsCount', 'Active Sessions')}
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary border border-primary/20">
-                          {sessions.length} / 3
+                          {Math.min(sessions.length, 3)} / 3
                         </span>
                       </div>
                       <p className="text-label text-muted-foreground mt-1">
                         When you sign in on a 4th device, the oldest active session is automatically evicted.
                       </p>
                     </div>
-
-                    {sessions.filter((s) => !s.is_current).length > 0 && (
-                      <button
-                        onClick={handleRevokeAllOther}
-                        disabled={isRevokingAll}
-                        className="px-3.5 py-2 rounded-xl bg-error/10 hover:bg-error/20 text-error border border-error/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-base">logout</span>
-                        <span>{isRevokingAll ? 'Signing out...' : t('settings.signOutAllOther', 'Sign Out All Other Devices')}</span>
-                      </button>
-                    )}
                   </div>
 
                   {/* 3 Session Slot Visual Indicator */}
-                  <div className="grid grid-cols-3 gap-2 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
                     {[0, 1, 2].map((slotIdx) => {
                       const slotSession = sessions[slotIdx];
                       const isOccupied = !!slotSession;
