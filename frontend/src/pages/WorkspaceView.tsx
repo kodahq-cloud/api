@@ -1,6 +1,6 @@
 import { compact } from '../lib/compact';
 import React, { useState, useEffect, useCallback } from 'react';
-import { GetTeams, GetPlans, InviteMember, DowngradeWorkspace, CreateInvoice, CreatePaymentTransaction, RemoveWorkspaceUser, DeleteWorkspace, LeaveWorkspace, ResendInvitation, RevokeInvitation } from '../../bindings/github.com/kodahq-cloud/api/app';
+import { GetTeams, GetPlans, InviteMember, DowngradeWorkspace, CreateInvoice, CreatePaymentTransaction, RemoveWorkspaceUser, DeleteWorkspace, LeaveWorkspace, ResendInvitation, RevokeInvitation, UpdateWorkspaceName } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { BrowserOpenURL } from '../lib/wails';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { LocalWorkspace } from '../types/workspace';
@@ -88,6 +88,28 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const [additionalSeats, setAdditionalSeats] = useState(1);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('BC');
   const [isAddingSeats, setIsAddingSeats] = useState(false);
+  const [isRenamingWs, setIsRenamingWs] = useState(false);
+  const [renameWsDraft, setRenameWsDraft] = useState(currentWorkspace?.name || '');
+
+  useEffect(() => {
+    setRenameWsDraft(currentWorkspace?.name || teamsData?.workspace_name || '');
+  }, [currentWorkspace?.name, teamsData?.workspace_name]);
+
+  const handleConfirmRenameWs = async () => {
+    const trimmed = renameWsDraft.trim();
+    if (!trimmed || !currentWorkspace?.id) {
+      setIsRenamingWs(false);
+      return;
+    }
+    try {
+      await UpdateWorkspaceName(currentWorkspace.id, trimmed);
+      setIsRenamingWs(false);
+      onWorkspaceUpdated?.();
+      handleShowToast('Workspace renamed successfully', 'success');
+    } catch (err: any) {
+      handleShowToast(getErrorMessage(err, 'Failed to rename workspace'), 'error');
+    }
+  };
 
   const fetchTeams = useCallback(async (workspaceId?: string) => {
     if (!workspaceId) {
@@ -647,8 +669,53 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   )}
                 </div>
                 <p className="font-body-sm text-label text-on-surface-variant mt-0.5 flex items-center gap-2 flex-wrap">
-                  <span>
-                    Active members in workspace <span className="font-medium text-on-surface">{currentWorkspace?.name || teamsData?.workspace_name || 'Workspace'}</span>
+                  <span className="inline-flex items-center gap-1.5 flex-wrap">
+                    <span>Active members in workspace</span>
+                    {isRenamingWs ? (
+                      <span className="inline-flex items-center gap-1">
+                        <input
+                          autoFocus
+                          value={renameWsDraft}
+                          onChange={(e) => setRenameWsDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void handleConfirmRenameWs();
+                            if (e.key === 'Escape') setIsRenamingWs(false);
+                          }}
+                          className="h-6 px-2 rounded bg-surface border border-primary text-xs text-on-surface outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleConfirmRenameWs()}
+                          className="p-0.5 text-primary hover:bg-surface-container-high rounded cursor-pointer"
+                          title="Save"
+                        >
+                          <span className="material-symbols-outlined text-sm">check</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsRenamingWs(false)}
+                          className="p-0.5 text-on-surface-variant hover:bg-surface-container-high rounded cursor-pointer"
+                          title="Cancel"
+                        >
+                          <span className="material-symbols-outlined text-sm">close</span>
+                        </button>
+                      </span>
+                    ) : (
+                      <>
+                        <span className="font-medium text-on-surface">{currentWorkspace?.name || teamsData?.workspace_name || 'Workspace'}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRenameWsDraft(currentWorkspace?.name || teamsData?.workspace_name || '');
+                            setIsRenamingWs(true);
+                          }}
+                          className="inline-flex items-center justify-center p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high cursor-pointer"
+                          title="Rename Workspace"
+                        >
+                          <span className="material-symbols-outlined text-xs">edit</span>
+                        </button>
+                      </>
+                    )}
                   </span>
                   {(isPro || isEnterprise) && formattedExpiryDate && (
                     <span className="inline-flex items-center gap-1 font-mono text-label text-warning/90 font-medium">
@@ -662,6 +729,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
+                {/* Manual Sync button */}
+                {currentWorkspace?.id && (
+                  <button
+                    type="button"
+                    onClick={() => fetchTeams(currentWorkspace.id)}
+                    disabled={isLoading}
+                    className="bg-surface-container-highest hover:bg-surface-container-high text-on-surface border border-outline-variant px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                    title="Sync teams & workspace data from server"
+                  >
+                    <span className={`material-symbols-outlined text-sm ${isLoading ? 'animate-spin' : ''}`}>cloud_sync</span>
+                    <span>{isLoading ? 'Syncing...' : 'Sync'}</span>
+                  </button>
+                )}
+
                 {/* Pro/Enterprise workspace: Renew button */}
                 {(isPro || isEnterprise) && (
                   <button

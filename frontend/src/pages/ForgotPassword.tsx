@@ -197,14 +197,23 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
   };
 
   return (
-    <div className="bg-background text-on-background font-body-md min-h-screen flex items-center justify-center p-4 antialiased selection:bg-primary-container selection:text-on-primary-container">
+    <div className="bg-surface-alt text-on-background font-body-md min-h-screen flex items-center justify-center p-4 antialiased selection:bg-primary-container selection:text-on-primary-container">
       {/* Decorative ambient background effect */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 flex justify-center items-center">
         <div className="w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] opacity-50 absolute mix-blend-screen"></div>
       </div>
 
       {/* Main Card Container */}
-      <main className="relative z-10 w-full max-w-[480px] bg-surface-container rounded-xl border border-outline-variant shadow-2xl shadow-black/50 p-7 flex flex-col gap-5">
+      <main className="relative z-10 w-full max-w-[480px] bg-surface rounded-xl border border-outline-variant shadow-2xl shadow-black/50 p-7 flex flex-col gap-5">
+        <button
+          type="button"
+          onClick={onNavigateLogin}
+          className="inline-flex items-center gap-1 self-start text-label font-semibold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-sm">arrow_back</span>
+          <span>Back to Login</span>
+        </button>
+
         {/* Header */}
         <header className="flex flex-col items-center gap-2.5 text-center">
           <div className="size-14 flex items-center justify-center">
@@ -421,17 +430,6 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
             </fieldset>
           </form>
         )}
-
-        {/* Back to Login */}
-        <div className="mt-1 text-center">
-          <button
-            onClick={onNavigateLogin}
-            className="text-on-surface-variant hover:text-on-surface text-body-sm flex items-center justify-center gap-1 mx-auto transition-colors"
-          >
-            <span className="material-symbols-outlined text-base">arrow_back</span>
-            <span>Back to Login</span>
-          </button>
-        </div>
       </main>
     </div>
   );

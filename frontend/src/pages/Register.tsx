@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { isNativeGoogleSignInAvailable, nativeGoogleOAuthLogin } from '../utils/nativeGoogleAuth';
 import {
   Register as apiRegister,
+  Login as apiLogin,
   OAuthLogin as apiOAuthLogin,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { OTPModal } from '../components/OTPModal';
@@ -85,8 +86,22 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
     }
   };
 
-  const handleOTPSuccess = () => {
+  const handleOTPSuccess = async () => {
     setShowOTPModal(false);
+    if (email && password && onOAuthSuccess) {
+      try {
+        setLoading(true);
+        const resp = await apiLogin(email, password);
+        if (resp?.user) {
+          onOAuthSuccess(resp.user);
+          return;
+        }
+      } catch (err: any) {
+        setError(getErrorMessage(err, 'Account verified, but auto-login failed. Please sign in.'));
+      } finally {
+        setLoading(false);
+      }
+    }
     if (onSuccess) {
       onSuccess();
     } else {
@@ -95,11 +110,11 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 bg-background text-on-background">
+    <div className="relative min-h-screen flex items-center justify-center p-4 bg-surface-alt text-on-background">
       {/* Ambient background glow matching Postman developer theme */}
       <div className="fixed inset-0 z-0 pointer-events-none opacity-30 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/15 via-background to-background"></div>
 
-      <div className="w-full max-w-md bg-surface-container-low border border-outline-variant rounded-xl p-8 shadow-2xl shadow-black/50 flex flex-col gap-element-gap z-10">
+      <div className="w-full max-w-md bg-surface border border-outline-variant rounded-xl p-8 shadow-2xl shadow-black/50 flex flex-col gap-element-gap z-10">
         {/* Header */}
         <div className="flex flex-col items-center mb-6">
           <div className="size-16 mb-2 flex items-center justify-center">
@@ -196,7 +211,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
 
         <div className="relative my-3 flex items-center justify-center">
           <div className="border-t border-outline-variant/60 w-full"></div>
-          <span className="bg-surface-container-low px-2 text-label text-on-surface-variant uppercase tracking-wider font-medium">
+          <span className="bg-surface px-2 text-label text-on-surface-variant uppercase tracking-wider font-medium">
             or
           </span>
           <div className="border-t border-outline-variant/60 w-full"></div>

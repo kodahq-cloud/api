@@ -107,7 +107,7 @@ export const Login: React.FC<LoginProps> = ({
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 bg-background text-on-background">
+    <div className="relative min-h-screen flex items-center justify-center p-4 bg-surface-alt text-on-background">
       {/* Ambient background glow matching Postman developer theme */}
       <div className="fixed inset-0 z-0 pointer-events-none opacity-30 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/15 via-background to-background"></div>
 
@@ -124,7 +124,7 @@ export const Login: React.FC<LoginProps> = ({
         </div>
 
         {/* Login Card */}
-        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 shadow-2xl shadow-black/50">
+        <div className="bg-surface border border-outline-variant rounded-xl p-6 shadow-2xl shadow-black/50">
           {error && (
             <div className="mb-4 p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
               <span className="material-symbols-outlined text-lg">error</span>
@@ -147,6 +147,7 @@ export const Login: React.FC<LoginProps> = ({
                   name="email"
                   type="email"
                   required
+                  autoFocus
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="developer@company.com"
@@ -223,7 +224,7 @@ export const Login: React.FC<LoginProps> = ({
           {/* Divider */}
           <div className="relative my-4 flex items-center justify-center">
             <div className="border-t border-outline-variant/60 w-full"></div>
-            <span className="bg-surface-container-low px-2 text-label text-on-surface-variant uppercase tracking-wider font-medium">
+            <span className="bg-surface px-2 text-label text-on-surface-variant uppercase tracking-wider font-medium">
               {t('auth.or', 'or')}
             </span>
             <div className="border-t border-outline-variant/60 w-full"></div>

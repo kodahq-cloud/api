@@ -102,6 +102,7 @@ interface WindowControlsProps {
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onClose: () => void;
+  showDivider?: boolean;
 }
 
 export const TrafficLightControls: React.FC<WindowControlsProps> = ({
@@ -109,6 +110,7 @@ export const TrafficLightControls: React.FC<WindowControlsProps> = ({
   onMinimize,
   onToggleMaximize,
   onClose,
+  showDivider = true,
 }) => (
   <div className="flex items-center gap-3 shrink-0" style={noDragStyle}>
     <div className="group/traffic flex items-center gap-2 pr-0.5">
@@ -168,7 +170,7 @@ export const TrafficLightControls: React.FC<WindowControlsProps> = ({
         </svg>
       </button>
     </div>
-    <div className="h-4 w-px bg-outline-variant/60" />
+    {showDivider && <div className="h-4 w-px bg-outline-variant/60" />}
   </div>
 );
 
@@ -262,6 +264,7 @@ export const FramelessTitleBar: React.FC = () => {
             onMinimize={handleMinimize}
             onToggleMaximize={handleToggleMaximize}
             onClose={handleCloseWindow}
+            showDivider={false}
           />
         )}
       </div>

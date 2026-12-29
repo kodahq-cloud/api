@@ -9,7 +9,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/google/wire v0.7.0
 	github.com/kodahq-cloud/core v0.0.4
-	github.com/kodahq-cloud/proto v0.0.8
+	github.com/kodahq-cloud/proto v0.0.9
 	github.com/rs/zerolog v1.35.1
 	github.com/spf13/viper v1.21.0
 	github.com/wailsapp/wails/v3 v3.2.0

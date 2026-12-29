@@ -32,6 +32,7 @@ export interface InvoiceItem {
   payment_method?: string;
   payment_url?: string;
   payment_reference?: string;
+  voucher_code?: string;
   paid_at?: string;
   created_at: string;
   updated_at: string;
@@ -224,16 +225,16 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     try {
       const res = await CheckPaymentStatus(selectedInvoice.id);
       if (res && res.is_paid) {
-        setModalMessage({ type: 'success', text: t('workspace.paymentSuccess', 'Pembayaran Berhasil & Ruang Kerja Aktif!') });
+        setModalMessage({ type: 'success', text: t('workspace.paymentSuccess', 'Payment confirmed and subscription updated!') });
         setSelectedInvoice((prev) => (prev ? { ...prev, status: 'paid' } : null));
         void fetchInvoices();
         await syncCurrentUser();
       } else {
-        setModalMessage({ type: 'error', text: 'Pembayaran belum terkonfirmasi dari payment gateway.' });
+        setModalMessage({ type: 'error', text: t('invoices.paymentPending', 'Payment has not been confirmed by the payment gateway yet.') });
       }
     } catch (err: any) {
       console.error('Failed to check payment status:', err);
-      setModalMessage({ type: 'error', text: err?.message || 'Gagal memeriksa status pembayaran.' });
+      setModalMessage({ type: 'error', text: err?.message || t('invoices.checkStatusError', 'Failed to check payment status.') });
     } finally {
       setIsCheckingPayment(false);
     }
@@ -686,18 +687,25 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {inv.type || 'Subscription'}
                       </td>
                       <td className="px-4 py-3 text-on-surface-variant font-mono text-xs">
-                        {inv.plan_id?.toLowerCase().includes('enterprise')
-                          ? `${inv.seats} seats`
-                          : inv.billing_period === 'yearly' ||
-                              inv.plan_pricing_id === 'plan_pro_yearly' ||
-                              inv.plan_id === 'plan_pro_yearly'
-                            ? t('subscription.proYearlyName', 'Pro (Yearly)')
-                            : inv.billing_period === 'monthly' ||
-                                inv.plan_pricing_id === 'plan_pro_monthly'
-                              ? t('subscription.proMonthlyName', 'Pro (Monthly)')
-                              : inv.plan_id === 'plan_free'
-                                ? 'Free'
-                                : 'Pro'}
+                        <div>
+                          {inv.plan_id?.toLowerCase().includes('enterprise')
+                            ? `${inv.seats} seats`
+                            : inv.billing_period === 'yearly' ||
+                                inv.plan_pricing_id === 'plan_pro_yearly' ||
+                                inv.plan_id === 'plan_pro_yearly'
+                              ? t('subscription.proYearlyName', 'Pro (Yearly)')
+                              : inv.billing_period === 'monthly' ||
+                                  inv.plan_pricing_id === 'plan_pro_monthly'
+                                ? t('subscription.proMonthlyName', 'Pro (Monthly)')
+                                : inv.plan_id === 'plan_free'
+                                  ? 'Free'
+                                  : 'Pro'}
+                        </div>
+                        {inv.voucher_code && (
+                          <div className="text-2xs text-success font-mono mt-0.5">
+                            {t('invoices.voucher', 'Voucher')}: {inv.voucher_code}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-on-surface font-mono text-xs font-semibold">
                         {formatAmount(inv.total_amount)}
@@ -733,7 +741,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             }}
                             className="inline-flex items-center gap-1 text-label font-semibold text-primary hover:underline cursor-pointer bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors"
                           >
-                            {inv.status === 'pending' ? t('invoices.payNow', 'Bayar') : t('invoices.viewReceipt', 'Rincian')}
+                            {inv.status === 'pending' ? t('invoices.payNow', 'Pay Now') : t('invoices.viewReceipt', 'View Details')}
                             <span className="material-symbols-outlined text-sm">chevron_right</span>
                           </button>
                         </div>
@@ -872,30 +880,35 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60 space-y-3">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                   <div>
-                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Tipe / Paket</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">{t('invoices.colTypePlan', 'Type / Plan')}</span>
                     <span className="font-bold text-on-surface capitalize">{selectedInvoice.type || 'Subscription'}</span>
                     {selectedInvoice.plan_id?.toLowerCase().includes('enterprise') && (
                       <span className="text-label text-on-surface-variant font-mono block">({selectedInvoice.seats} seats)</span>
                     )}
+                    {selectedInvoice.voucher_code && (
+                      <span className="text-2xs text-success font-mono block mt-0.5">
+                        {t('invoices.voucher', 'Voucher')}: {selectedInvoice.voucher_code}
+                      </span>
+                    )}
                   </div>
                   <div>
-                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Total Tagihan</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">{t('invoices.colTotal', 'Total Amount')}</span>
                     <span className="font-bold text-primary text-sm font-mono block">
                       {formatAmount(selectedInvoice.total_amount)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Metode Pembayaran</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">{t('invoices.colPaymentMethod', 'Payment Method')}</span>
                     <span className="font-bold text-on-surface text-xs block">
                       {formatPaymentMethod(selectedInvoice.payment_method)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Tanggal Terbit</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">{t('invoices.colDate', 'Issue Date')}</span>
                     <span className="text-on-surface font-medium block">{formatDate(selectedInvoice.created_at)}</span>
                   </div>
                   <div>
-                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Status</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">{t('invoices.colStatus', 'Status')}</span>
                     <div className="mt-0.5">{renderStatusBadge(selectedInvoice.status)}</div>
                   </div>
                 </div>
@@ -907,15 +920,15 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <div className="size-12 rounded-full bg-success/20 text-success flex items-center justify-center mx-auto">
                     <span className="material-symbols-outlined text-icon-xl">verified</span>
                   </div>
-                  <h4 className="text-base font-bold text-success">Tagihan Sudah Lunas</h4>
+                  <h4 className="text-base font-bold text-success">{t('invoices.paidTitle', 'Invoice Paid')}</h4>
                   <p className="text-xs text-success/80">
                     {selectedInvoice.plan_id?.toLowerCase().includes('enterprise')
-                      ? `Pembayaran telah diverifikasi. Kapasitas ${selectedInvoice.seats} seat aktif untuk workspace Anda.`
-                      : 'Pembayaran telah diverifikasi. Langganan Pro Anda telah aktif.'}
+                      ? t('invoices.paidEnterpriseDesc', `Payment verified. Capacity of ${selectedInvoice.seats} seats is active for your workspace.`)
+                      : t('invoices.paidProDesc', 'Payment verified. Your Pro subscription is now active.')}
                   </p>
                   {selectedInvoice.paid_at && (
                     <p className="text-label text-on-surface-variant font-mono">
-                      Waktu Bayar: {formatDate(selectedInvoice.paid_at)}
+                      {t('invoices.paidAt', 'Paid At')}: {formatDate(selectedInvoice.paid_at)}
                     </p>
                   )}
                 </div>
@@ -929,7 +942,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         <span className="material-symbols-outlined text-icon-xl text-primary animate-spin">
                           progress_activity
                         </span>
-                        <p className="text-xs font-medium text-on-surface-variant">Memuat rincian pembayaran...</p>
+                        <p className="text-xs font-medium text-on-surface-variant">{t('invoices.loadingPayment', 'Loading payment details...')}</p>
                       </div>
                     ) : (
                       <>
@@ -937,7 +950,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {paymentTransaction?.va_number && (
                           <div className="space-y-2">
                             <label className="block text-xs font-semibold text-on-surface uppercase tracking-wider">
-                              {t('workspace.vaNumber', 'Nomor Virtual Account')}
+                              {t('workspace.vaNumber', 'Virtual Account Number')}
                             </label>
                             <div className="flex items-center justify-between p-4 rounded-xl bg-surface-container-lowest border border-primary/40 shadow-inner">
                               <span className="text-xl font-mono font-black text-on-surface tracking-wider">
@@ -951,7 +964,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                                 <span className="material-symbols-outlined text-base">
                                   {isCopiedVA ? 'check' : 'content_copy'}
                                 </span>
-                                {isCopiedVA ? t('workspace.copiedVA', 'Tersalin!') : t('workspace.copyVA', 'Salin')}
+                                {isCopiedVA ? t('workspace.copiedVA', 'Copied!') : t('workspace.copyVA', 'Copy')}
                               </button>
                             </div>
                           </div>
@@ -961,12 +974,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {paymentTransaction?.qr_string && (
                           <div className="space-y-2 text-center p-4 rounded-xl bg-surface-container-lowest border border-outline-variant">
                             <span className="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">
-                              {t('workspace.scanQRIS', 'Pindai QRIS untuk Membayar')}
+                              {t('workspace.scanQRIS', 'Scan QRIS to Pay')}
                             </span>
                             <QrCodeImage
                               qrString={paymentTransaction.qr_string}
-                              loadingText={t('workspace.loadingQRIS', 'Memuat QR Code...')}
-                              errorText={t('workspace.errorQRIS', 'Gagal memuat QR Code')}
+                              loadingText={t('workspace.loadingQRIS', 'Loading QR Code...')}
+                              errorText={t('workspace.errorQRIS', 'Failed to load QR Code')}
                             />
                           </div>
                         )}
@@ -979,14 +992,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-hover transition-colors cursor-pointer shadow-sm"
                           >
                             <span className="material-symbols-outlined text-lg">open_in_new</span>
-                            {t('workspace.openPaymentPage', 'Buka Halaman Pembayaran')}
+                            {t('workspace.openPaymentPage', 'Open Payment Page')}
                           </button>
                         )}
 
                         {/* Status Check Bar */}
                         <div className="pt-3 border-t border-outline-variant/60 flex items-center justify-between text-xs">
                           <span className="text-on-surface-variant text-label">
-                            Menunggu konfirmasi pembayaran...
+                            {t('invoices.waitingConfirmation', 'Waiting for payment confirmation...')}
                           </span>
                           <button
                             type="button"
@@ -997,7 +1010,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             <span className={`material-symbols-outlined text-base ${isCheckingPayment ? 'animate-spin' : ''}`}>
                               refresh
                             </span>
-                            {t('workspace.checkStatus', 'Cek Status Pembayaran')}
+                            {t('workspace.checkStatus', 'Check Payment Status')}
                           </button>
                         </div>
                       </>
@@ -1010,10 +1023,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                     <span className="material-symbols-outlined text-icon-xl">cancel</span>
                   </div>
                   <h4 className="text-base font-bold text-error">
-                    {t('invoices.cancelledTitle', 'Tagihan Dibatalkan')}
+                    {t('invoices.cancelledTitle', 'Invoice Cancelled')}
                   </h4>
                   <p className="text-xs text-on-surface-variant">
-                    {t('invoices.cancelledDesc', 'Tagihan ini telah dibatalkan dan tidak perlu dibayar.')}
+                    {t('invoices.cancelledDesc', 'This invoice has been cancelled and does not need to be paid.')}
                   </p>
                 </div>
               ) : null}
@@ -1040,7 +1053,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 onClick={() => setSelectedInvoice(null)}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest text-on-surface hover:bg-surface-container-highest/80 transition-colors cursor-pointer"
               >
-                {t('common.close', 'Tutup')}
+                {t('common.close', 'Close')}
               </button>
             </div>
           </div>

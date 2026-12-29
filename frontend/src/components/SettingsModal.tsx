@@ -13,9 +13,12 @@ import {
   RevokeSession,
   RevokeAllOtherSessions,
   CheckForUpdate,
+  DownloadAndStage,
+  ApplyUpdate,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
-import { UpdateModal } from './UpdateModal';
+import { EventsOn } from '../lib/wails';
+import { UpdateModal, formatBytes } from './UpdateModal';
 import logoImg from '../assets/images/logo.png';
 import { APP_VERSION } from '../constants/headers';
 import { useUserStore } from '../stores/userStore';
@@ -82,8 +85,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const storeUser = useUserStore((state) => state.user);
   const user = propUser || storeUser;
-  const isProActive = Boolean(user) && !user.is_guest && isUserProActive(user);
-  const isProExpired = Boolean(user) && !user.is_guest && isUserExpired(user);
+  const isProActive = Boolean(user) && isUserProActive(user);
+  const isProExpired = Boolean(user) && isUserExpired(user);
   const daysRemaining = getSubscriptionDaysRemaining(user);
   const subscriptionEndMs = parseSubscriptionEnd(user?.subscription_end_at);
   const formattedSubscriptionEnd = subscriptionEndMs !== null
@@ -94,11 +97,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       })
     : null;
   const { language, setLanguage, t } = useI18n();
-  const [activeTab, setActiveTab] = useState<SettingsTabType>(
-    user?.is_guest && (initialTab === 'users' || initialTab === 'sessions')
-      ? 'appearance'
-      : initialTab
-  );
+  const [activeTab, setActiveTab] = useState<SettingsTabType>(initialTab);
   const [currentTheme, setCurrentTheme] = useState<ThemeMode>(getStoredTheme());
   const [kodaThemeId, setKodaThemeId] = useState<KodaThemeId>(getStoredKodaTheme());
   const [showLangDropdown, setShowLangDropdown] = useState(false);
@@ -106,7 +105,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [updateCheckInfo, setUpdateCheckInfo] = useState<domain.UpdateInfo | null>(null);
   const [updateCheckError, setUpdateCheckError] = useState<string | null>(null);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [isDownloadingUpdate, setIsDownloadingUpdate] = useState(false);
+  const [isReadyToInstall, setIsReadyToInstall] = useState(false);
+  const [isInstallingUpdate, setIsInstallingUpdate] = useState(false);
+  const [stagedUpdatePath, setStagedUpdatePath] = useState<string | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<{
+    status: string;
+    downloaded: number;
+    total: number;
+    percent: number;
+    error?: string;
+  }>({ status: 'idle', downloaded: 0, total: 0, percent: 0 });
+  const hasAutoCheckedOpenRef = useRef(false);
   const [checkUpdatesOnStartup, setCheckUpdatesOnStartup] = useState<boolean>(() => {
     try {
       return localStorage.getItem('koda_api_check_updates_startup') !== 'false';
@@ -217,6 +229,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       fetchSessions();
     }
   }, [isOpen, activeTab]);
+
+  // Auto-check update once when Settings opens (matches koda-db)
+  useEffect(() => {
+    if (!isOpen) {
+      hasAutoCheckedOpenRef.current = false;
+      return;
+    }
+    if (!hasAutoCheckedOpenRef.current && !updateCheckInfo && !isCheckingUpdate) {
+      hasAutoCheckedOpenRef.current = true;
+      setIsCheckingUpdate(true);
+      CheckForUpdate()
+        .then((info) => {
+          setUpdateCheckInfo(info);
+          setLastCheckedAt(new Date().toLocaleTimeString());
+        })
+        .catch(() => {
+          // silent auto-check
+        })
+        .finally(() => {
+          setIsCheckingUpdate(false);
+        });
+    }
+  }, [isOpen, updateCheckInfo, isCheckingUpdate]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const unsub = EventsOn('update:progress', (data: any) => {
+      if (!data) return;
+      setUpdateProgress(data);
+      if (data.status === 'completed') {
+        setIsDownloadingUpdate(false);
+        setIsReadyToInstall(true);
+      } else if (data.status === 'error') {
+        setIsDownloadingUpdate(false);
+        setIsInstallingUpdate(false);
+        setIsReadyToInstall(false);
+        setUpdateCheckError(data.error || 'Failed to download update');
+      }
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -515,19 +570,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             )}
 
-            {!user?.is_guest && (
-              <button
-                onClick={() => setActiveTab('users')}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
-                  activeTab === 'users'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
-                }`}
-              >
-                <span className="material-symbols-outlined text-base">person</span>
-                <span>{t('settings.users', 'Users')}</span>
-              </button>
-            )}
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left cursor-pointer shrink-0 ${
+                activeTab === 'users'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
+              }`}
+            >
+              <span className="material-symbols-outlined text-base">person</span>
+              <span>{t('settings.users', 'Users')}</span>
+            </button>
 
             <button
               onClick={() => setActiveTab('about')}
@@ -543,10 +596,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </span>
               {updateCheckInfo?.update_available && (
                 <span
-                  className={`size-2 rounded-full ${
-                    activeTab === 'about' ? 'bg-success/80' : 'bg-success'
+                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-2xs font-semibold border ${
+                    activeTab === 'about'
+                      ? 'bg-white/20 border-white/35 text-white'
+                      : 'bg-success/15 border-success/40 text-success'
                   }`}
-                />
+                >
+                  <span
+                    className={`size-1.5 rounded-full animate-pulse ${
+                      activeTab === 'about' ? 'bg-white' : 'bg-success'
+                    }`}
+                  />
+                  <span>New</span>
+                </span>
               )}
             </button>
         </aside>
@@ -554,6 +616,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Content View Area */}
         <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-surface">
           <div className="max-w-3xl mx-auto space-y-8">
+            {activeTab !== 'about' && updateCheckInfo?.update_available && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-success/10 border border-success/30 px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="material-symbols-outlined text-base text-success shrink-0">auto_awesome</span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-success truncate">
+                      Update Available: v{updateCheckInfo.latest_version.replace(/^v/i, '')}
+                    </p>
+                    <p className="text-2xs text-muted-foreground truncate">
+                      Current version v{APP_VERSION.replace(/^v/i, '')} • New release is ready to download and install
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('about')}
+                    className="px-2.5 py-1 rounded-md border border-success/30 bg-surface hover:bg-hover text-success text-label font-medium cursor-pointer"
+                  >
+                    View Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsUpdateModalOpen(true)}
+                    className="px-2.5 py-1 rounded-md bg-success hover:bg-success/90 text-white text-label font-semibold cursor-pointer"
+                  >
+                    Update Now
+                  </button>
+                </div>
+              </div>
+            )}
             {/* TAB: APPEARANCE */}
             {activeTab === 'appearance' && (
               <div className="space-y-8 animate-fade-in">
@@ -934,7 +1027,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {/* TAB: USERS */}
-            {activeTab === 'users' && !user?.is_guest && (
+            {activeTab === 'users' && (
               <div className="space-y-8 animate-fade-in">
                 <div>
                   <h2 className="font-headline-sm text-lg font-bold text-foreground">User Profile & Account</h2>
@@ -1195,7 +1288,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div>
                     <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Change Password</h3>
                     <p className="text-label text-muted-foreground mt-0.5">
-                      Ensure your account uses a strong password of at least 8 characters.
+                      Ensure your account uses a strong password of at least 6 characters.
                     </p>
                   </div>
 
@@ -1363,69 +1456,224 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                {/* Software Update Card */}
-                <div className="p-5 rounded-2xl bg-background border border-border space-y-3">
+                {/* Software Update Card (matches koda-db Version panel) */}
+                <div className="p-5 rounded-2xl bg-background border border-border space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-                        Software Update
-                      </h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {updateCheckError ? (
-                          <span className="text-error">{updateCheckError}</span>
-                        ) : updateCheckInfo ? (
-                          updateCheckInfo.update_available ? (
-                            <span className="text-primary font-medium">
-                              New version v{updateCheckInfo.latest_version} is available!
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`p-2 rounded-xl border ${
+                          updateCheckInfo?.update_available
+                            ? 'bg-success/15 border-success/30 text-success'
+                            : 'bg-primary/15 border-primary/30 text-primary'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-base">auto_awesome</span>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
+                            Update Status
+                          </h3>
+                          {isCheckingUpdate ? (
+                            <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-primary/15 text-primary border border-primary/30">
+                              Checking...
+                            </span>
+                          ) : updateCheckInfo?.update_available ? (
+                            <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-success/15 text-success border border-success/30">
+                              New Update Available
+                            </span>
+                          ) : updateCheckInfo ? (
+                            <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-success/10 text-success border border-success/25">
+                              Up to Date
                             </span>
                           ) : (
-                            <span className="text-success font-medium">
-                              You are on the latest version (v{APP_VERSION}).
+                            <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-elevated text-muted-foreground border border-border">
+                              Not Checked
                             </span>
-                          )
-                        ) : (
-                          'Check for the latest Koda API Desktop release.'
+                          )}
+                        </div>
+                        {lastCheckedAt && (
+                          <p className="text-2xs text-muted-foreground font-mono mt-0.5">
+                            Last checked: {lastCheckedAt}
+                          </p>
                         )}
-                      </p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {updateCheckInfo?.update_available && (
-                        <button
-                          type="button"
-                          onClick={() => setIsUpdateModalOpen(true)}
-                          className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                          Update Now
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={isCheckingUpdate}
-                        onClick={async () => {
-                          setIsCheckingUpdate(true);
-                          setUpdateCheckError(null);
-                          try {
-                            const info = await CheckForUpdate();
-                            setUpdateCheckInfo(info);
-                            if (info?.update_available) {
-                              setIsUpdateModalOpen(true);
-                            }
-                          } catch (err: any) {
-                            setUpdateCheckError(err?.message || 'Failed to check for updates');
-                          } finally {
-                            setIsCheckingUpdate(false);
-                          }
-                        }}
-                        className="px-3.5 py-2 rounded-xl bg-elevated hover:bg-hover border border-border text-foreground text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5"
+
+                    <button
+                      type="button"
+                      disabled={isCheckingUpdate || isDownloadingUpdate || isInstallingUpdate}
+                      onClick={async () => {
+                        setIsCheckingUpdate(true);
+                        setUpdateCheckError(null);
+                        try {
+                          const info = await CheckForUpdate();
+                          setUpdateCheckInfo(info);
+                          setLastCheckedAt(new Date().toLocaleTimeString());
+                        } catch (err: any) {
+                          setUpdateCheckError(err?.message || 'Failed to check for updates');
+                        } finally {
+                          setIsCheckingUpdate(false);
+                        }
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-elevated hover:bg-hover border border-border text-foreground text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+                    >
+                      <span className={`material-symbols-outlined text-base ${isCheckingUpdate ? 'animate-spin' : ''}`}>
+                        {isCheckingUpdate ? 'progress_activity' : 'refresh'}
+                      </span>
+                      <span>{isCheckingUpdate ? 'Checking...' : 'Check for Updates'}</span>
+                    </button>
+                  </div>
+
+                  {/* Current vs Latest Version */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3 rounded-xl bg-surface-alt border border-border/60">
+                      <span className="text-2xs text-muted-foreground uppercase tracking-wider block">
+                        Current Version
+                      </span>
+                      <span className="text-sm font-mono font-semibold text-foreground mt-0.5 block">
+                        v{APP_VERSION.replace(/^v/i, '')}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-surface-alt border border-border/60">
+                      <span
+                        className={`text-2xs uppercase tracking-wider block ${
+                          updateCheckInfo?.update_available ? 'text-success' : 'text-muted-foreground'
+                        }`}
                       >
-                        <span className={`material-symbols-outlined text-base ${isCheckingUpdate ? 'animate-spin' : ''}`}>
-                          {isCheckingUpdate ? 'progress_activity' : 'refresh'}
-                        </span>
-                        {isCheckingUpdate ? 'Checking...' : 'Check for Updates'}
-                      </button>
+                        Latest Version
+                      </span>
+                      <span
+                        className={`text-sm font-mono font-bold mt-0.5 block ${
+                          updateCheckInfo?.update_available ? 'text-success' : 'text-foreground'
+                        }`}
+                      >
+                        {updateCheckInfo?.latest_version
+                          ? `v${updateCheckInfo.latest_version.replace(/^v/i, '')}`
+                          : `v${APP_VERSION.replace(/^v/i, '')}`}
+                      </span>
                     </div>
                   </div>
                 </div>
+
+                {/* New Version Details & In-App Updater */}
+                {updateCheckInfo?.update_available && (
+                  <div className="p-5 rounded-2xl bg-success/10 border border-success/30 space-y-3.5">
+                    <div>
+                      <h4 className="text-xs font-bold text-success">
+                        {updateCheckInfo.title || `Koda API v${updateCheckInfo.latest_version.replace(/^v/i, '')}`}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 text-2xs text-muted-foreground font-mono mt-1">
+                        {updateCheckInfo.released_at && (
+                          <span>Published {new Date(updateCheckInfo.released_at).toLocaleDateString()}</span>
+                        )}
+                        {updateCheckInfo.file_name && (
+                          <>
+                            <span>•</span>
+                            <span>{updateCheckInfo.file_name}</span>
+                          </>
+                        )}
+                        {updateCheckInfo.file_size_bytes > 0 && (
+                          <>
+                            <span>•</span>
+                            <span>{formatBytes(updateCheckInfo.file_size_bytes)}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {(isDownloadingUpdate || isReadyToInstall || isInstallingUpdate) && (
+                      <div className="p-3 rounded-lg bg-surface-alt border border-border space-y-2">
+                        <div className="flex items-center justify-between text-label">
+                          <span className="font-semibold text-foreground">
+                            {isInstallingUpdate
+                              ? 'Launching installer & restarting...'
+                              : isReadyToInstall
+                                ? 'Download complete! Ready to install.'
+                                : 'Downloading update in app...'}
+                          </span>
+                          <span className="font-mono font-semibold text-foreground">
+                            {Math.round(updateProgress.percent || 0)}%
+                          </span>
+                        </div>
+                        <div className="h-2 w-full bg-background rounded-full overflow-hidden border border-border">
+                          <div
+                            className="h-full bg-primary rounded-full transition-all duration-200"
+                            style={{ width: `${Math.max(5, Math.min(100, updateProgress.percent || 0))}%` }}
+                          />
+                        </div>
+                        {updateProgress.downloaded > 0 && (
+                          <div className="text-2xs text-muted-foreground font-mono">
+                            {formatBytes(updateProgress.downloaded)} of{' '}
+                            {formatBytes(updateProgress.total || updateCheckInfo.file_size_bytes)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {updateCheckInfo.changelog && (
+                      <div className="max-h-40 overflow-y-auto rounded-lg bg-surface-alt border border-border p-3 text-label text-foreground whitespace-pre-wrap leading-relaxed select-text">
+                        {updateCheckInfo.changelog}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {isReadyToInstall ? (
+                        <button
+                          type="button"
+                          disabled={isInstallingUpdate}
+                          onClick={async () => {
+                            setIsInstallingUpdate(true);
+                            try {
+                              await ApplyUpdate(stagedUpdatePath || '');
+                            } catch (err: any) {
+                              setIsInstallingUpdate(false);
+                              setUpdateCheckError(err?.message || 'Failed to execute update installer');
+                            }
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg bg-success hover:bg-success/90 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {isInstallingUpdate ? 'Applying...' : 'Install & Restart'}
+                        </button>
+                      ) : isDownloadingUpdate ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="px-3.5 py-1.5 rounded-lg bg-primary/60 text-white/80 text-xs font-semibold cursor-not-allowed"
+                        >
+                          Downloading... ({Math.round(updateProgress.percent || 0)}%)
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setIsDownloadingUpdate(true);
+                            setIsReadyToInstall(false);
+                            setUpdateCheckError(null);
+                            try {
+                              const destPath = await DownloadAndStage(updateCheckInfo);
+                              setStagedUpdatePath(destPath);
+                              setIsDownloadingUpdate(false);
+                              setIsReadyToInstall(true);
+                            } catch (err: any) {
+                              setIsDownloadingUpdate(false);
+                              setUpdateCheckError(err?.message || 'Failed to download update');
+                            }
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer"
+                        >
+                          {t('settings.about.downloadUpdate', 'Download Update')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {updateCheckError && (
+                  <div className="p-3 rounded-xl bg-error/10 border border-error/25 text-error text-xs">
+                    {updateCheckError}
+                  </div>
+                )}
 
                 {/* Startup Update Check Preference */}
                 <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-background border border-border">
