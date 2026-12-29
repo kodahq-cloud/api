@@ -8,21 +8,19 @@ import (
 	"github.com/kodahq-cloud/api/internal/domain"
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/ports"
+	"github.com/kodahq-cloud/core/grpcendpoint"
 
-	"google.golang.org/grpc"
 	pb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
 )
 
 type releaseGRPCClient struct {
-	conn          *grpc.ClientConn
+	conn          *grpcendpoint.Manager
 	releaseClient pb.ReleaseServiceClient
 }
 
 // NewGRPCReleaseClient creates a gRPC client for ReleaseService.
 func NewGRPCReleaseClient(cfg *config.Config) (ports.ReleaseClient, error) {
-	cleanAddr, creds := resolveGRPCTransport(cfg)
-
-	conn, err := grpc.NewClient(cleanAddr, grpc.WithTransportCredentials(creds))
+	conn, err := newGRPCManager(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create release gRPC client connection: %w", err)
 	}

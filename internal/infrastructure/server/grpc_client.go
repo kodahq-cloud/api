@@ -2,10 +2,8 @@ package server
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
-	"net"
 	"strings"
 	"time"
 
@@ -13,19 +11,17 @@ import (
 	"github.com/kodahq-cloud/api/internal/infrastructure/config"
 	"github.com/kodahq-cloud/api/internal/ports"
 	corebilling "github.com/kodahq-cloud/core/billing"
+	"github.com/kodahq-cloud/core/grpcendpoint"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 	pb "github.com/kodahq-cloud/proto/gen/go/koda-api/v1"
 	platformpb "github.com/kodahq-cloud/proto/gen/go/platform/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
 type grpcClient struct {
-	conn            *grpc.ClientConn
+	conn            *grpcendpoint.Manager
 	authClient      platformpb.AuthServiceClient
 	workspaceClient pb.WorkspaceServiceClient
 	projectClient   pb.ProjectServiceClient
@@ -57,50 +53,21 @@ func cleanGRPCError(err error) error {
 	return err
 }
 
-func isLoopbackAddr(hostPort string) bool {
-	host := hostPort
-	if h, _, err := net.SplitHostPort(hostPort); err == nil {
-		host = h
-	}
-	if strings.EqualFold(host, "localhost") {
-		return true
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		return ip.IsLoopback()
-	}
-	return false
-}
-
-func resolveGRPCTransport(cfg *config.Config) (string, credentials.TransportCredentials) {
-	addr := ""
-	useTLS := false
+func newGRPCManager(cfg *config.Config) (*grpcendpoint.Manager, error) {
+	epCfg := grpcendpoint.Config{}
 	if cfg != nil {
-		addr = strings.TrimSpace(cfg.GRPCServerAddr)
-		useTLS = cfg.GRPCUseTLS
+		epCfg.PrimaryAddr = cfg.GRPCServerAddr
+		epCfg.PrimaryUseTLS = cfg.GRPCUseTLS
+		epCfg.FallbackAddr = cfg.GRPCServerAddrFallback
+		epCfg.FallbackUseTLS = cfg.GRPCUseTLSFallback
+		epCfg.FallbackServerName = cfg.GRPCTLSServerNameFallback
 	}
-	if addr == "" {
-		addr = "127.0.0.1:50051"
-	}
-
-	explicitPlaintext := strings.HasPrefix(addr, "http://") || strings.HasPrefix(addr, "grpc://")
-	explicitTLS := strings.HasPrefix(addr, "https://") || strings.HasPrefix(addr, "grpcs://")
-
-	cleanAddr := strings.TrimPrefix(addr, "https://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "http://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "grpcs://")
-	cleanAddr = strings.TrimPrefix(cleanAddr, "grpc://")
-
-	if useTLS || explicitTLS || strings.HasSuffix(cleanAddr, ":443") || (!explicitPlaintext && !isLoopbackAddr(cleanAddr)) {
-		return cleanAddr, credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
-	}
-	return cleanAddr, insecure.NewCredentials()
+	return grpcendpoint.NewManager(epCfg)
 }
 
 // NewGRPCAuthClient creates a new gRPC implementation of ports.AuthClient
 func NewGRPCAuthClient(cfg *config.Config) (ports.AuthClient, error) {
-	cleanAddr, creds := resolveGRPCTransport(cfg)
-
-	conn, err := grpc.NewClient(cleanAddr, grpc.WithTransportCredentials(creds))
+	conn, err := newGRPCManager(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create gRPC client connection: %w", err)
 	}
