@@ -66,7 +66,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             value={name}
             onChange={(e) => onNameChange && onNameChange(e.target.value)}
             placeholder="Request Name"
-            className="w-full max-w-sm bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary text-xs font-bold text-on-surface outline-none px-1 py-0.5 transition-colors"
+            className="w-full max-w-sm bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary text-xs font-bold text-on-surface outline-hidden px-1 py-0.5 transition-colors"
           />
         )}
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
@@ -79,7 +79,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
             title="Request History"
           >
-            <span className="material-symbols-outlined text-[16px]">history</span>
+            <span className="material-symbols-outlined text-base">history</span>
           </button>
         )}
         {/* Save Button */}
@@ -90,7 +90,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
           className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
           title={t('request.save', 'Save Request (Ctrl+S)')}
         >
-          <span className="material-symbols-outlined text-[16px]">save</span>
+          <span className="material-symbols-outlined text-base">save</span>
         </button>
 
         {/* Code Snippet Button */}
@@ -102,7 +102,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className="p-1.5 border border-outline-variant hover:border-primary/50 hover:bg-primary/10 rounded-lg text-on-surface-variant hover:text-primary transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
             title="Generate Code Snippet"
           >
-            <span className="material-symbols-outlined text-[16px]">code</span>
+            <span className="material-symbols-outlined text-base">code</span>
           </button>
         )}
         </div>
@@ -117,7 +117,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className={`flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-xl text-xs font-mono font-bold transition-all cursor-pointer shadow-2xs ${currentMethodColor}`}
           >
             <span>{method}</span>
-            <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+            <span className="material-symbols-outlined text-base text-on-surface-variant">
               {isMethodOpen ? 'expand_less' : 'expand_more'}
             </span>
           </button>
@@ -143,7 +143,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
                   >
                     <span>{m}</span>
                     {method === m && (
-                      <span className="material-symbols-outlined text-[14px]">check</span>
+                      <span className="material-symbols-outlined text-sm">check</span>
                     )}
                   </button>
                 );
@@ -174,7 +174,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             onClick={onCancel}
             className="flex items-center gap-1.5 px-4 py-2 bg-error hover:bg-error/90 text-on-error rounded-xl font-label-xs text-xs font-semibold shadow-sm transition-all cursor-pointer shrink-0"
           >
-            <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+            <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
             <span>{t('request.cancel', 'Cancel')}</span>
           </button>
         ) : (
@@ -185,7 +185,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className="flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-xs text-xs font-bold shadow-sm hover:shadow-xs active:scale-98 transition-all cursor-pointer shrink-0"
           >
             <span>{t('request.send', 'Send')}</span>
-            <span className="material-symbols-outlined text-[16px]">send</span>
+            <span className="material-symbols-outlined text-base">send</span>
           </button>
         )}
 

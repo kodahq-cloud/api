@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Button, Dialog, DialogDescription, DialogTitle, Input } from '../../../../core/ui';
 import {
   UnlockWithRecoveryCode,
   StartDeviceApproval,
@@ -138,28 +139,37 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[22px]">lock_open</span>
-            </div>
-            <div>
-              <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">
-                Unlock This Device
-              </h3>
-              <p className="text-body-xs text-on-surface-variant font-mono">{email}</p>
-            </div>
+    <Dialog
+      open={isOpen}
+      onClose={onLogout}
+      closeOnBackdrop={false}
+      closeOnEscape={false}
+      overlayClassName="z-50 bg-black/80 backdrop-blur-sm"
+      className="bg-surface-container-low border-outline-variant rounded-xl max-w-md w-full p-6 shadow-2xl gap-5"
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="size-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+            <span className="material-symbols-outlined text-icon-lg">lock_open</span>
           </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="text-xs text-on-surface-variant hover:text-error transition-colors cursor-pointer"
-          >
-            Sign Out
-          </button>
+          <div>
+            <DialogTitle className="font-headline-sm text-headline-sm text-on-surface font-bold">
+              Unlock This Device
+            </DialogTitle>
+            <DialogDescription className="text-body-xs text-on-surface-variant font-mono">
+              {email}
+            </DialogDescription>
+          </div>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onLogout}
+          className="text-on-surface-variant hover:text-error"
+        >
+          Sign Out
+        </Button>
+      </div>
 
         <div className="grid grid-cols-2 gap-1 p-1 bg-surface rounded-lg border border-outline-variant">
           <button
@@ -194,7 +204,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
 
         {error && (
           <div className="p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-xs flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px]">error</span>
+            <span className="material-symbols-outlined text-base">error</span>
             <span>{error}</span>
           </div>
         )}
@@ -204,12 +214,12 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
             <p className="text-body-xs text-on-surface-variant">
               Enter your Recovery Code (e.g. <span className="font-mono">KODA-XXXX-...</span>) to decrypt your private key on this device.
             </p>
-            <input
+            <Input
               type="text"
               value={recoveryCode}
               onChange={(e) => setRecoveryCode(e.target.value)}
               placeholder="KODA-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-              className="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2.5 font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+              className="h-10 bg-surface border-outline-variant px-3 py-2.5 font-mono text-on-surface focus:border-primary"
             />
             <div className="flex items-center justify-between">
               <input
@@ -219,22 +229,22 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
                 onChange={handleFileUpload}
                 className="hidden"
               />
-              <button
-                type="button"
+              <Button
+                variant="link"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs text-primary"
               >
-                <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                <span className="material-symbols-outlined text-icon-sm">upload_file</span>
                 Upload koda_recovery_code.txt
-              </button>
+              </Button>
             </div>
-            <button
+            <Button
               type="submit"
               disabled={loading}
-              className="w-full h-10 bg-primary text-on-primary rounded-lg text-sm font-semibold hover:bg-primary-fixed disabled:opacity-50 cursor-pointer"
+              className="w-full h-10 bg-primary text-on-primary text-sm font-semibold hover:bg-primary-fixed"
             >
               {loading ? 'Unlocking...' : 'Unlock Device'}
-            </button>
+            </Button>
 
             <div className="pt-3 border-t border-outline-variant/50">
               {!confirmReset ? (
@@ -247,25 +257,27 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
                 </button>
               ) : (
                 <div className="p-3 bg-error-container/20 border border-error/30 rounded-lg flex flex-col gap-2">
-                  <p className="text-[11px] text-error leading-relaxed">
+                  <p className="text-label text-error leading-relaxed">
                     Resetting your encryption key will generate a new Recovery Code. Existing encrypted workspaces cannot be decrypted with the new key.
                   </p>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
+                    <Button
+                      variant="destructive"
+                      size="sm"
                       onClick={handleResetEncryptionKey}
                       disabled={loading}
-                      className="px-3 py-1.5 bg-error text-on-error rounded text-xs font-medium cursor-pointer"
+                      className="bg-error text-on-error"
                     >
                       Confirm Reset Key
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => setConfirmReset(false)}
-                      className="px-3 py-1.5 bg-surface border border-outline-variant rounded text-xs text-on-surface cursor-pointer"
+                      className="bg-surface border-outline-variant text-on-surface"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -277,17 +289,16 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
               Approve this login from another device where you are already signed in and unlocked.
             </p>
             {approvalStatus !== 'pending' ? (
-              <button
-                type="button"
+              <Button
                 onClick={handleStartDeviceApproval}
                 disabled={loading}
-                className="w-full h-10 bg-primary text-on-primary rounded-lg text-sm font-semibold hover:bg-primary-fixed disabled:opacity-50 cursor-pointer"
+                className="w-full h-10 bg-primary text-on-primary text-sm font-semibold hover:bg-primary-fixed"
               >
                 {loading ? 'Requesting...' : 'Send Approval Request'}
-              </button>
+              </Button>
             ) : (
               <div className="p-4 bg-surface border border-outline-variant rounded-lg flex flex-col items-center gap-3 text-center">
-                <span className="material-symbols-outlined animate-spin text-primary text-[28px]">
+                <span className="material-symbols-outlined animate-spin text-primary text-icon-xl">
                   progress_activity
                 </span>
                 <div className="text-xs text-on-surface-variant">
@@ -296,18 +307,17 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
                 <div className="text-2xl font-mono font-bold tracking-widest text-primary">
                   {verificationCode}
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="link"
                   onClick={handleStartDeviceApproval}
-                  className="text-xs text-on-surface-variant hover:text-primary underline cursor-pointer"
+                  className="text-xs text-on-surface-variant hover:text-primary underline"
                 >
                   Generate New Request
-                </button>
+                </Button>
               </div>
             )}
           </div>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 };

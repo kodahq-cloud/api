@@ -1,4 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem, HttpMethod } from '../../types/request';
 import { parseCurlCommand } from '../../utils/postman';
 import { getMethodColor } from '../../constants/headers';
@@ -88,48 +98,50 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
   const methodColor = preview ? getMethodColor(preview.method as HttpMethod).text : 'text-primary';
 
   return (
-    <div
-      data-testid="import-curl-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
-      onClick={onClose}
-    >
-      <div
-        className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+    <>
+      <Dialog
+        open={isOpen}
+        onClose={onClose}
+        overlayClassName="z-50 animate-fade-in"
+        className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[18px]">terminal</span>
+        <div data-testid="import-curl-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Header */}
+          <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
+            <div className="flex items-center gap-2">
+              <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                <span className="material-symbols-outlined text-lg">terminal</span>
+              </div>
+              <div>
+                <DialogTitle className="text-sm font-bold text-on-surface">Import cURL</DialogTitle>
+                <DialogDescription className="text-label text-on-surface-variant">
+                  Paste a cURL command to import headers, params & body
+                </DialogDescription>
+              </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-on-surface">Import cURL</h2>
-              <p className="text-[11px] text-on-surface-variant">Paste a cURL command to import headers, params & body</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+            >
+              <span className="material-symbols-outlined text-lg">close</span>
+            </Button>
+          </DialogHeader>
 
-        {/* Content */}
-        <div className="p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+          {/* Content */}
+          <DialogBody className="p-4 space-y-3 text-xs">
           <textarea
             rows={5}
             placeholder={`curl -X POST https://api.example.com/v1/users \\\n  -H "Authorization: Bearer token" \\\n  -H "Content-Type: application/json" \\\n  -d '{"name": "Alice"}'`}
             value={curlText}
             onChange={(e) => handleChange(e.target.value)}
-            className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-3 font-mono text-[11px] text-on-surface focus:border-primary focus:outline-none transition-colors"
+            className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-3 font-mono text-label text-on-surface focus:border-primary focus:outline-hidden transition-colors"
           />
 
           {/* Import Destination Selection */}
           <div className="space-y-2 pt-2 border-t border-outline-variant/60">
-            <label className="text-[11px] font-bold text-on-surface uppercase tracking-wider block">
+            <label className="text-label font-bold text-on-surface uppercase tracking-wider block">
               Import Destination
             </label>
 
@@ -143,7 +155,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[17px] mb-1">home</span>
+                <span className="material-symbols-outlined text-icon-md mb-1">home</span>
                 <span className="text-xs">Root Level</span>
               </button>
 
@@ -156,7 +168,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[17px] mb-1">folder</span>
+                <span className="material-symbols-outlined text-icon-md mb-1">folder</span>
                 <span className="text-xs">Select Folder</span>
               </button>
 
@@ -169,7 +181,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[17px] mb-1">create_new_folder</span>
+                <span className="material-symbols-outlined text-icon-md mb-1">create_new_folder</span>
                 <span className="text-xs">New Folder</span>
               </button>
             </div>
@@ -178,12 +190,12 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
             {targetType === 'existing_folder' && (
               <div className="pt-1 animate-fade-in">
                 {folders.length === 0 ? (
-                  <div className="p-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-on-surface-variant text-[11px] text-center">
+                  <div className="p-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-on-surface-variant text-label text-center">
                     No folders found in this project. Items will be imported to root or you can choose &ldquo;New Folder&rdquo;.
                   </div>
                 ) : (
                   <div>
-                    <label className="text-[11px] font-medium text-on-surface-variant block mb-1.5">
+                    <label className="text-label font-medium text-on-surface-variant block mb-1.5">
                       Destination Folder (Hierarchy):
                     </label>
                     <div
@@ -191,8 +203,8 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                       className="w-full bg-surface-container-lowest border border-outline-variant hover:border-primary/60 rounded-xl p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-colors group shadow-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
-                          <span className="material-symbols-outlined text-[17px]">folder_open</span>
+                        <div className="size-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
+                          <span className="material-symbols-outlined text-icon-md">folder_open</span>
                         </div>
                         <div className="min-w-0 flex-1 text-xs">
                           {selectedFolderId ? (
@@ -212,9 +224,9 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                           e.stopPropagation();
                           setIsFolderPickerOpen(true);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-[11px] font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[14px]">account_tree</span>
+                        <span className="material-symbols-outlined text-sm">account_tree</span>
                         <span>Browse...</span>
                       </button>
                     </div>
@@ -226,15 +238,15 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
             {/* New Folder Name Input */}
             {targetType === 'new_folder' && (
               <div className="pt-1 animate-fade-in">
-                <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                <label className="text-label font-medium text-on-surface-variant block mb-1">
                   New Folder Name:
                 </label>
-                <input
+                <Input
                   type="text"
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder="Enter new folder name..."
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-2 text-xs text-on-surface focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border-outline-variant rounded-xl text-on-surface focus:border-primary"
                 />
               </div>
             )}
@@ -242,7 +254,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
 
           {error && (
             <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-error text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-[16px]">error</span>
+              <span className="material-symbols-outlined text-base">error</span>
               <span>{error}</span>
             </div>
           )}
@@ -258,7 +270,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-on-surface-variant border-t border-outline-variant/40">
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-label text-on-surface-variant border-t border-outline-variant/40">
                 <span>Headers: <strong>{preview.headers.filter((h) => h.key).length}</strong></span>
                 <span>Query Params: <strong>{preview.params.filter((p) => p.key).length}</strong></span>
                 <span>Auth: <strong>{preview.authType}</strong></span>
@@ -266,21 +278,21 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
               </div>
             </div>
           )}
-        </div>
+        </DialogBody>
 
         {/* Footer */}
-        <div className="p-4 border-t border-outline-variant/60 flex items-center justify-end gap-2 bg-surface-container">
-          <button
-            type="button"
+        <DialogFooter className="p-4 border-outline-variant/60 bg-surface-container">
+          <Button
+            variant="ghost"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="rounded-xl font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
           >
             {t('common.cancel', 'Cancel')}
-          </button>
+          </Button>
 
           {hasActiveTab && onApplyToCurrent && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
               disabled={!preview}
               onClick={() => {
                 if (preview) {
@@ -288,32 +300,24 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                   onClose();
                 }
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                preview
-                  ? 'border-primary/40 text-primary hover:bg-primary/10 cursor-pointer'
-                  : 'border-outline-variant/40 text-on-surface-variant/40 cursor-not-allowed'
-              }`}
+              className="rounded-xl font-semibold border-primary/40 text-primary hover:bg-primary/10"
             >
               Apply to Active Tab
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
+          <Button
             data-testid="confirm-curl-import-btn"
             disabled={!preview}
             onClick={handleImportAsNewClick}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-              preview
-                ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
-                : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
-            }`}
+            className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs"
           >
-            <span className="material-symbols-outlined text-[14px]">add_circle</span>
+            <span className="material-symbols-outlined text-sm">add_circle</span>
             <span>Import as New Request</span>
-          </button>
+          </Button>
+        </DialogFooter>
         </div>
-      </div>
+      </Dialog>
 
       {/* Hierarchical Folder Picker Modal */}
       <FolderPickerModal
@@ -323,6 +327,6 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
         onSelect={(folderId) => setSelectedFolderId(folderId)}
         onClose={() => setIsFolderPickerOpen(false)}
       />
-    </div>
+    </>
   );
 };

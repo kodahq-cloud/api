@@ -313,7 +313,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
     <div className="p-2.5 grid grid-cols-1 md:grid-cols-4 gap-3">
       {/* Left Column: Auth Type Selector */}
       <div className="md:col-span-1 space-y-1 border-r border-outline-variant/60 pr-2.5">
-        <label className="block font-label-xs text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">
+        <label className="block font-label-xs text-2xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5">
           {t('request.authType', 'Auth Type:')}
         </label>
         {AUTH_TYPES.map((at) => (
@@ -321,7 +321,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             key={at.type}
             type="button"
             onClick={() => handleTypeChange(at.type)}
-            className={`w-full text-left px-2 py-1 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-between cursor-pointer ${
+            className={`w-full text-left px-2 py-1 rounded-lg text-label font-medium transition-colors flex items-center justify-between cursor-pointer ${
               currentType === at.type
                 ? 'bg-primary/10 text-primary border border-primary/25 font-semibold'
                 : 'text-on-surface hover:bg-surface-container-high border border-transparent'
@@ -329,7 +329,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
           >
             <span>{at.label}</span>
             {currentType === at.type && (
-              <span className="material-symbols-outlined text-[13px]">check</span>
+              <span className="material-symbols-outlined text-ui">check</span>
             )}
           </button>
         ))}
@@ -339,9 +339,9 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
       <div className="md:col-span-3 space-y-2.5">
         {currentType === 'none' && (
           <div className="p-4 text-center text-on-surface-variant/70 border border-dashed border-outline-variant rounded-lg bg-surface-container-low">
-            <span className="material-symbols-outlined text-[20px] mb-0.5">lock_open</span>
-            <p className="text-[11px] font-medium text-on-surface">{t('request.noAuth', 'No Authorization')}</p>
-            <p className="text-[10px] text-on-surface-variant mt-0.5">
+            <span className="material-symbols-outlined text-xl mb-0.5">lock_open</span>
+            <p className="text-label font-medium text-on-surface">{t('request.noAuth', 'No Authorization')}</p>
+            <p className="text-2xs text-on-surface-variant mt-0.5">
               This request does not include any authorization headers or credentials.
             </p>
           </div>
@@ -350,7 +350,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
         {currentType === 'bearer' && (
           <div className="space-y-2 bg-surface-container-low p-2.5 rounded-lg border border-outline-variant/60">
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 {t('request.token', 'Token')}
               </label>
               <VariableHighlightInput
@@ -359,11 +359,11 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 activeEnvironment={activeEnvironment}
                 onHoverVar={onHoverVar}
                 placeholder="Bearer token or {{access_token}}"
-                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
               />
             </div>
-            <p className="text-[10px] text-on-surface-variant">
-              The token will be automatically prefixed with &quot;Bearer &quot; and sent in the <code className="font-mono text-primary text-[10px]">Authorization</code> header.
+            <p className="text-2xs text-on-surface-variant">
+              The token will be automatically prefixed with &quot;Bearer &quot; and sent in the <code className="font-mono text-primary text-2xs">Authorization</code> header.
             </p>
           </div>
         )}
@@ -371,7 +371,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
         {currentType === 'basic' && (
           <div className="space-y-2 bg-surface-container-low p-2.5 rounded-lg border border-outline-variant/60">
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 {t('request.username', 'Username')}
               </label>
               <VariableHighlightInput
@@ -380,11 +380,11 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 activeEnvironment={activeEnvironment}
                 onHoverVar={onHoverVar}
                 placeholder="Username or {{username}}"
-                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
               />
             </div>
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 {t('request.password', 'Password')}
               </label>
               <VariableHighlightInput
@@ -393,11 +393,11 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 activeEnvironment={activeEnvironment}
                 onHoverVar={onHoverVar}
                 placeholder="Password or {{password}}"
-                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
               />
             </div>
-            <p className="text-[10px] text-on-surface-variant">
-              Username and password will be base64-encoded and sent as <code className="font-mono text-primary text-[10px]">Basic &lt;credentials&gt;</code>.
+            <p className="text-2xs text-on-surface-variant">
+              Username and password will be base64-encoded and sent as <code className="font-mono text-primary text-2xs">Basic &lt;credentials&gt;</code>.
             </p>
           </div>
         )}
@@ -405,7 +405,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
         {currentType === 'apikey' && (
           <div className="space-y-2 bg-surface-container-low p-2.5 rounded-lg border border-outline-variant/60">
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 {t('request.key', 'Key Name')}
               </label>
               <VariableHighlightInput
@@ -414,11 +414,11 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 activeEnvironment={activeEnvironment}
                 onHoverVar={onHoverVar}
                 placeholder="X-API-Key or api_key"
-                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
               />
             </div>
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 {t('request.value', 'Key Value')}
               </label>
               <VariableHighlightInput
@@ -427,23 +427,23 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 activeEnvironment={activeEnvironment}
                 onHoverVar={onHoverVar}
                 placeholder="Secret key or {{api_key}}"
-                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
               />
             </div>
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 {t('request.addTo', 'Add To')}
               </label>
               <div className="relative">
                 <select
                   value={auth.addTo ?? (typeof auth.apiKey === 'object' ? auth.apiKey?.addTo : undefined) ?? 'header'}
                   onChange={(e) => handleFieldChange('addTo', e.target.value)}
-                  className="w-full pl-2 pr-6 py-1 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px] text-on-surface focus:outline-none focus:border-primary appearance-none cursor-pointer"
+                  className="w-full pl-2 pr-6 py-1 bg-surface-container-lowest border border-outline-variant rounded-md text-label text-on-surface focus:outline-hidden focus:border-primary appearance-none cursor-pointer"
                 >
                   <option value="header" className="bg-surface-container-lowest text-on-surface">{t('request.header', 'Header')}</option>
                   <option value="query" className="bg-surface-container-lowest text-on-surface">{t('request.queryParam', 'Query Params')}</option>
                 </select>
-                <span className="material-symbols-outlined text-[14px] text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
+                <span className="material-symbols-outlined text-sm text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
                   expand_more
                 </span>
               </div>
@@ -452,10 +452,10 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
         )}
 
         {currentType === 'oauth2' && (
-          <div className="space-y-2.5 bg-surface-container-low p-2.5 rounded-lg border border-outline-variant/60 text-[11px]">
+          <div className="space-y-2.5 bg-surface-container-low p-2.5 rounded-lg border border-outline-variant/60 text-label">
             {/* Grant Type Selector */}
             <div>
-              <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                 Grant Type
               </label>
               <div className="grid grid-cols-2 gap-1.5">
@@ -470,8 +470,8 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                         : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-outline'
                     }`}
                   >
-                    <span className="text-[11px]">{gt.label}</span>
-                    <span className="text-[9px] text-on-surface-variant font-normal">{gt.desc}</span>
+                    <span className="text-label">{gt.label}</span>
+                    <span className="text-3xs text-on-surface-variant font-normal">{gt.desc}</span>
                   </button>
                 ))}
               </div>
@@ -481,92 +481,92 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {(oauth2.grantType === 'authorization_code' || oauth2.grantType === 'implicit') && (
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Auth URL</label>
+                  <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Auth URL</label>
                   <VariableHighlightInput
                     value={oauth2.authUrl || ''}
                     onChange={(v) => handleOAuth2Change('authUrl', v)}
                     activeEnvironment={activeEnvironment}
                     onHoverVar={onHoverVar}
                     placeholder="https://oauth.example.com/authorize"
-                    className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                    className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                   />
                 </div>
               )}
 
               {oauth2.grantType !== 'implicit' && (
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Token URL</label>
+                  <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Token URL</label>
                   <VariableHighlightInput
                     value={oauth2.tokenUrl || ''}
                     onChange={(v) => handleOAuth2Change('tokenUrl', v)}
                     activeEnvironment={activeEnvironment}
                     onHoverVar={onHoverVar}
                     placeholder="https://oauth.example.com/token or {{token_url}}"
-                    className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                    className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Client ID</label>
+                <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Client ID</label>
                 <VariableHighlightInput
                   value={oauth2.clientId || ''}
                   onChange={(v) => handleOAuth2Change('clientId', v)}
                   activeEnvironment={activeEnvironment}
                   onHoverVar={onHoverVar}
                   placeholder="Client ID or {{client_id}}"
-                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Client Secret</label>
+                <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Client Secret</label>
                 <VariableHighlightInput
                   value={oauth2.clientSecret || ''}
                   onChange={(v) => handleOAuth2Change('clientSecret', v)}
                   activeEnvironment={activeEnvironment}
                   onHoverVar={onHoverVar}
                   placeholder="Client Secret or {{client_secret}}"
-                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                 />
               </div>
 
               {oauth2.grantType === 'password' && (
                 <>
                   <div>
-                    <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Username</label>
+                    <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Username</label>
                     <VariableHighlightInput
                       value={oauth2.username || ''}
                       onChange={(v) => handleOAuth2Change('username', v)}
                       activeEnvironment={activeEnvironment}
                       onHoverVar={onHoverVar}
                       placeholder="Username or {{username}}"
-                      className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                      className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Password</label>
+                    <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Password</label>
                     <VariableHighlightInput
                       value={oauth2.password || ''}
                       onChange={(v) => handleOAuth2Change('password', v)}
                       activeEnvironment={activeEnvironment}
                       onHoverVar={onHoverVar}
                       placeholder="Password or {{password}}"
-                      className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                      className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                     />
                   </div>
                 </>
               )}
 
               <div className="md:col-span-2">
-                <label className="block font-semibold text-on-surface mb-0.5 text-[10px]">Scope</label>
+                <label className="block font-semibold text-on-surface mb-0.5 text-2xs">Scope</label>
                 <VariableHighlightInput
                   value={oauth2.scope || ''}
                   onChange={(v) => handleOAuth2Change('scope', v)}
                   activeEnvironment={activeEnvironment}
                   onHoverVar={onHoverVar}
                   placeholder="read write email or {{scope}}"
-                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-[11px]"
+                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md text-label"
                 />
               </div>
             </div>
@@ -578,7 +578,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 data-testid="get-oauth-token-btn"
                 disabled={isFetchingToken}
                 onClick={handleFetchOAuthToken}
-                className={`flex-1 py-1.5 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1.5 px-3 rounded-lg font-semibold text-label flex items-center justify-center gap-1.5 transition-all ${
                   isFetchingToken
                     ? 'bg-surface-container-highest text-on-surface-variant/50 cursor-not-allowed'
                     : 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
@@ -586,12 +586,12 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
               >
                 {isFetchingToken ? (
                   <>
-                    <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+                    <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
                     <span>Requesting Token...</span>
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-[14px]">key</span>
+                    <span className="material-symbols-outlined text-sm">key</span>
                     <span>Get New Access Token</span>
                   </>
                 )}
@@ -603,7 +603,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                     CancelOAuth2Flow().catch(() => {});
                     setIsFetchingToken(false);
                   }}
-                  className="py-1.5 px-3 rounded-lg font-semibold text-[11px] bg-error/15 text-error border border-error/30 hover:bg-error/25 cursor-pointer"
+                  className="py-1.5 px-3 rounded-lg font-semibold text-label bg-error/15 text-error border border-error/30 hover:bg-error/25 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -613,20 +613,20 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             {/* Token Status Feedback */}
             {tokenStatus && (
               <div
-                className={`p-2 rounded-lg border text-[10px] flex flex-col gap-0.5 animate-fade-in ${
+                className={`p-2 rounded-lg border text-2xs flex flex-col gap-0.5 animate-fade-in ${
                   tokenStatus.type === 'success'
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    ? 'bg-success/10 border-success/30 text-success'
                     : 'bg-error/10 border-error/30 text-error'
                 }`}
               >
                 <div className="flex items-center gap-1 font-bold">
-                  <span className="material-symbols-outlined text-[14px]">
+                  <span className="material-symbols-outlined text-sm">
                     {tokenStatus.type === 'success' ? 'check_circle' : 'error'}
                   </span>
                   <span>{tokenStatus.message}</span>
                 </div>
                 {tokenStatus.details && (
-                  <p className="text-[9px] opacity-90 pl-4">{tokenStatus.details}</p>
+                  <p className="text-3xs opacity-90 pl-4">{tokenStatus.details}</p>
                 )}
               </div>
             )}
@@ -634,7 +634,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             {/* Access Token Result Field */}
             <div className="pt-1.5 border-t border-outline-variant/60 space-y-2">
               <div>
-                <label className="block font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Current Access Token
                 </label>
                 <VariableHighlightInput
@@ -646,17 +646,17 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                   activeEnvironment={activeEnvironment}
                   onHoverVar={onHoverVar}
                   placeholder="Generated or pasted Access Token"
-                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-[11px]"
+                  className="py-1 px-2 bg-surface-container-lowest border border-outline-variant rounded-md font-mono text-label"
                 />
               </div>
               <div className="flex items-center gap-2">
-                <label className="font-semibold text-on-surface text-[10px]">Header Prefix:</label>
+                <label className="font-semibold text-on-surface text-2xs">Header Prefix:</label>
                 <input
                   type="text"
                   value={oauth2.headerPrefix || 'Bearer'}
                   onChange={(e) => handleOAuth2Change('headerPrefix', e.target.value)}
                   placeholder="Bearer"
-                  className="px-2 py-0.5 bg-surface-container-lowest border border-outline-variant rounded text-[11px] text-on-surface font-mono"
+                  className="px-2 py-0.5 bg-surface-container-lowest border border-outline-variant rounded text-label text-on-surface font-mono"
                 />
               </div>
             </div>
@@ -667,7 +667,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
         {currentType === 'awsv4' && (
           <div className="space-y-3 max-w-md">
             <div>
-              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                 Access Key ID
               </label>
               <VariableHighlightInput
@@ -682,7 +682,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
               />
             </div>
             <div>
-              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                 Secret Access Key
               </label>
               <VariableHighlightInput
@@ -698,7 +698,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   AWS Region
                 </label>
                 <VariableHighlightInput
@@ -713,7 +713,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Service Name
                 </label>
                 <VariableHighlightInput
@@ -729,7 +729,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
               </div>
             </div>
             <div>
-              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                 Session Token (optional)
               </label>
               <VariableHighlightInput
@@ -750,7 +750,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
         {currentType === 'digest' && (
           <div className="space-y-3 max-w-md">
             <div>
-              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                 Username
               </label>
               <VariableHighlightInput
@@ -765,7 +765,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
               />
             </div>
             <div>
-              <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+              <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                 Password
               </label>
               <VariableHighlightInput
@@ -787,7 +787,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
           <div className="space-y-3 max-w-md">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Username
                 </label>
                 <VariableHighlightInput
@@ -802,7 +802,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Password
                 </label>
                 <VariableHighlightInput
@@ -819,7 +819,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Domain (optional)
                 </label>
                 <VariableHighlightInput
@@ -834,7 +834,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Workstation (optional)
                 </label>
                 <VariableHighlightInput
@@ -857,7 +857,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
           <div className="space-y-3 max-w-md">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Hawk Auth ID
                 </label>
                 <VariableHighlightInput
@@ -872,7 +872,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Hawk Auth Key
                 </label>
                 <VariableHighlightInput
@@ -889,7 +889,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Algorithm
                 </label>
                 <select
@@ -904,7 +904,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   ext (optional)
                 </label>
                 <VariableHighlightInput
@@ -927,7 +927,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
           <div className="space-y-3 max-w-md">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Consumer Key
                 </label>
                 <VariableHighlightInput
@@ -942,7 +942,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Consumer Secret
                 </label>
                 <VariableHighlightInput
@@ -959,7 +959,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Access Token (optional)
                 </label>
                 <VariableHighlightInput
@@ -974,7 +974,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Token Secret (optional)
                 </label>
                 <VariableHighlightInput
@@ -991,7 +991,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Signature Method
                 </label>
                 <select
@@ -1007,7 +1007,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-label-xs text-[11px] font-semibold text-on-surface uppercase tracking-wider mb-1">
+                <label className="block font-label-xs text-label font-semibold text-on-surface uppercase tracking-wider mb-1">
                   Realm (optional)
                 </label>
                 <VariableHighlightInput

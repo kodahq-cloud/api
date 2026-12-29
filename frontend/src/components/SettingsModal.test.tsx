@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SettingsModal } from './SettingsModal';
 import { I18nProvider } from '../utils/i18n';
+import { APP_VERSION } from '../version';
 
 vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   UpdateProfile: vi.fn().mockResolvedValue({ id: 'usr-1', name: 'Jane Updated' }),
@@ -29,6 +30,13 @@ vi.mock('../../bindings/github.com/kodahq-cloud/api/app', () => ({
   RevokeAllOtherSessions: vi.fn().mockResolvedValue(undefined),
   CheckForUpdate: vi.fn().mockResolvedValue({ update_available: false, latest_version: '1.1.10' }),
   DownloadAndInstallUpdate: vi.fn().mockResolvedValue(undefined),
+  ListLinkedIdentities: vi.fn().mockResolvedValue([]),
+  LinkOAuthIdentity: vi.fn().mockResolvedValue(undefined),
+  UnlinkOAuthIdentity: vi.fn().mockResolvedValue(undefined),
+  ViewRecoveryCode: vi.fn().mockResolvedValue(''),
+  ViewRecoveryCodeViaOAuth: vi.fn().mockResolvedValue(''),
+  RotateRecoveryCode: vi.fn().mockResolvedValue(''),
+  SetPassword: vi.fn().mockResolvedValue(undefined),
 }));
 
 describe('SettingsModal Component', () => {
@@ -59,15 +67,15 @@ describe('SettingsModal Component', () => {
       </I18nProvider>
     );
 
-    expect(screen.getByText('Appearance & Theme')).toBeInTheDocument();
-    expect(screen.getByText('Light')).toBeInTheDocument();
-    expect(screen.getByText('Dark')).toBeInTheDocument();
-    expect(screen.getAllByText('System').length).toBeGreaterThan(0);
+    expect(screen.getByText('Koda Color Themes')).toBeInTheDocument();
+    expect(screen.getByText('Shared across Koda API, Koda DB, and Koda Term (6 dark, 4 light).')).toBeInTheDocument();
 
     // Language options
     expect(screen.getByText('Language & Region')).toBeInTheDocument();
     expect(screen.getByText('Timezone')).toBeInTheDocument();
-    const timezoneSelect = screen.getByRole('combobox');
+    const timezoneSelect = screen
+      .getAllByRole('combobox')
+      .find((el) => el.querySelector('option[value="Asia/Jakarta"]')) as HTMLElement;
     expect(timezoneSelect).toBeInTheDocument();
     fireEvent.change(timezoneSelect, { target: { value: 'Asia/Jakarta' } });
     const saveTimezoneBtn = screen.getByRole('button', { name: /save timezone/i });
@@ -98,22 +106,6 @@ describe('SettingsModal Component', () => {
     fireEvent.click(screen.getByTestId('language-dropdown-btn'));
     fireEvent.click(screen.getAllByText('English (US)')[0]);
     expect(localStorage.getItem('koda_api_language')).toBe('en');
-
-    // Click Light Theme card
-    const lightCard = screen.getByText('Light').closest('div[class*="cursor-pointer"]');
-    if (lightCard) {
-      fireEvent.click(lightCard);
-      expect(localStorage.getItem('koda_api_theme')).toBe('light');
-      expect(document.documentElement.classList.contains('dark')).toBe(false);
-    }
-
-    // Click Dark Theme card
-    const darkCard = screen.getByText('Dark').closest('div[class*="cursor-pointer"]');
-    if (darkCard) {
-      fireEvent.click(darkCard);
-      expect(localStorage.getItem('koda_api_theme')).toBe('dark');
-      expect(document.documentElement.classList.contains('dark')).toBe(true);
-    }
   });
 
   it('renders Users tab with profile, email change OTP workflow, and password update', () => {
@@ -174,8 +166,8 @@ describe('SettingsModal Component', () => {
 
     expect(screen.getByText('About Koda API')).toBeInTheDocument();
     expect(screen.getByText('Koda API Desktop')).toBeInTheDocument();
-    expect(screen.getByText('v1.1.10')).toBeInTheDocument();
-    expect(screen.getByText('1.1.10')).toBeInTheDocument();
+    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
+    expect(screen.getByText(APP_VERSION)).toBeInTheDocument();
     expect(screen.getByText('Application Details')).toBeInTheDocument();
   });
 

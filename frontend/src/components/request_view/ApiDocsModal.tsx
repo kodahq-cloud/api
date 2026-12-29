@@ -1,4 +1,12 @@
 import React, { useState, useMemo } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem } from '../../types/request';
 import { generateMarkdownDocs, generateHtmlDocs } from '../../utils/apiDocsGenerator';
 
@@ -30,8 +38,6 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
     return generateHtmlDocs(projectName, folders, requests, projectDescription);
   }, [projectName, folders, requests, projectDescription]);
 
-  if (!isOpen) return null;
-
   const handleCopyMarkdown = async () => {
     try {
       await navigator.clipboard.writeText(markdownDocs);
@@ -57,30 +63,32 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-      <div
-        className="w-full max-w-4xl bg-surface border border-outline-variant rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low">
-          <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[22px]">menu_book</span>
-            <div>
-              <h2 className="text-sm font-bold text-on-surface">API Documentation Generator</h2>
-              <p className="text-[11px] text-on-surface-variant font-mono">
-                {projectName} • {requests.length} Requests • {folders.length} Folders
-              </p>
-            </div>
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50 animate-fade-in"
+      className="w-full max-w-4xl bg-surface border-outline-variant rounded-2xl shadow-2xl max-h-[85vh]"
+    >
+      {/* Header */}
+      <DialogHeader className="px-6 py-4 border-outline-variant/60 bg-surface-container-low">
+        <div className="flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-primary text-icon-lg">menu_book</span>
+          <div>
+            <DialogTitle className="text-sm font-bold text-on-surface">API Documentation Generator</DialogTitle>
+            <DialogDescription className="text-label text-on-surface-variant font-mono">
+              {projectName} • {requests.length} Requests • {folders.length} Folders
+            </DialogDescription>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+        >
+          <span className="material-symbols-outlined text-xl">close</span>
+        </Button>
+      </DialogHeader>
 
         {/* Toolbar */}
         <div className="flex items-center justify-between px-6 py-2.5 border-b border-outline-variant/40 bg-surface-container">
@@ -119,7 +127,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
                   : 'bg-surface hover:bg-surface-container-high border-outline-variant text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">
+              <span className="material-symbols-outlined text-icon-sm">
                 {copied ? 'check' : 'content_copy'}
               </span>
               <span>{copied ? 'Copied!' : 'Copy Markdown'}</span>
@@ -130,7 +138,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               onClick={() => handleDownload('md')}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-surface-container-high border border-outline-variant text-on-surface flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">download</span>
+              <span className="material-symbols-outlined text-icon-sm">download</span>
               <span>.md</span>
             </button>
 
@@ -139,7 +147,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               onClick={() => handleDownload('html')}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-surface-container-high border border-outline-variant text-on-surface flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">download</span>
+              <span className="material-symbols-outlined text-icon-sm">download</span>
               <span>.html</span>
             </button>
           </div>
@@ -155,7 +163,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               sandbox="allow-scripts allow-modals"
             />
           ) : (
-            <div className="p-4 bg-[var(--koda-surface-alt)] text-gray-200 font-mono text-xs leading-relaxed select-text min-h-full">
+            <div className="p-4 bg-surface-alt text-on-surface font-mono text-xs leading-relaxed select-text min-h-full">
               <pre className="whitespace-pre-wrap">
                 <code>{markdownDocs}</code>
               </pre>
@@ -164,18 +172,17 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-outline-variant/60 bg-surface-container-low text-xs text-on-surface-variant">
+        <DialogFooter className="justify-between px-6 py-3 border-outline-variant/60 bg-surface-container-low text-xs text-on-surface-variant">
           <span>Documentation is automatically synchronized with your current folders and requests.</span>
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={onClose}
-            className="px-4 py-1.5 bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant rounded-xl text-on-surface font-semibold transition-colors cursor-pointer"
+            className="bg-surface-container-high hover:bg-surface-container-highest border-outline-variant rounded-xl text-on-surface font-semibold"
           >
             Close
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+    </Dialog>
   );
 };
 

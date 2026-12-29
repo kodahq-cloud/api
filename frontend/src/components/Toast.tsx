@@ -58,16 +58,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
           if (toast.type === 'success') {
             icon = 'check_circle';
-            borderClass = 'border-emerald-500/30';
-            iconColor = 'text-emerald-500';
+            borderClass = 'border-success/30';
+            iconColor = 'text-success';
           } else if (toast.type === 'error') {
             icon = 'error';
             borderClass = 'border-error/30';
             iconColor = 'text-error';
           } else if (toast.type === 'warning') {
             icon = 'warning';
-            borderClass = 'border-amber-500/30';
-            iconColor = 'text-amber-500';
+            borderClass = 'border-warning/30';
+            iconColor = 'text-warning';
           }
 
           return (
@@ -77,7 +77,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border ${borderClass} ${bgClass} ${textClass} shadow-xl backdrop-blur-md animate-slide-up`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className={`material-symbols-outlined text-[18px] ${iconColor} shrink-0`}>
+                <span className={`material-symbols-outlined text-lg ${iconColor} shrink-0`}>
                   {icon}
                 </span>
                 <p className="text-xs font-medium leading-tight truncate">{toast.message}</p>
@@ -89,7 +89,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 className="text-on-surface-variant hover:text-on-surface transition-colors p-0.5 rounded hover:bg-surface-container-highest cursor-pointer shrink-0"
                 title="Dismiss"
               >
-                <span className="material-symbols-outlined text-[14px]">close</span>
+                <span className="material-symbols-outlined text-sm">close</span>
               </button>
             </div>
           );

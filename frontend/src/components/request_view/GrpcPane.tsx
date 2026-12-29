@@ -20,23 +20,23 @@ interface GrpcPaneProps {
 }
 
 const GRPC_STATUS_MAP: Record<number, { name: string; color: string; desc: string }> = {
-  0: { name: 'OK', color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30', desc: 'Success' },
-  1: { name: 'CANCELLED', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Operation cancelled' },
-  2: { name: 'UNKNOWN', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30', desc: 'Unknown error' },
-  3: { name: 'INVALID_ARGUMENT', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Client specified an invalid argument' },
-  4: { name: 'DEADLINE_EXCEEDED', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Deadline expired before operation completed' },
-  5: { name: 'NOT_FOUND', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Requested entity was not found' },
-  6: { name: 'ALREADY_EXISTS', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Entity already exists' },
-  7: { name: 'PERMISSION_DENIED', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30', desc: 'Caller does not have permission' },
-  8: { name: 'RESOURCE_EXHAUSTED', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Quota or rate limit exhausted' },
-  9: { name: 'FAILED_PRECONDITION', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'System is not in a state required for execution' },
-  10: { name: 'ABORTED', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Operation was aborted' },
-  11: { name: 'OUT_OF_RANGE', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Operation attempted past valid range' },
-  12: { name: 'UNIMPLEMENTED', color: 'text-purple-400 bg-purple-500/15 border-purple-500/30', desc: 'Operation is not implemented or supported' },
-  13: { name: 'INTERNAL', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30', desc: 'Internal system error' },
-  14: { name: 'UNAVAILABLE', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30', desc: 'Service is currently unavailable' },
-  15: { name: 'DATA_LOSS', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30', desc: 'Unrecoverable data loss or corruption' },
-  16: { name: 'UNAUTHENTICATED', color: 'text-amber-400 bg-amber-500/15 border-amber-500/30', desc: 'Request does not have valid authentication' },
+  0: { name: 'OK', color: 'text-success bg-success/15 border-success/30', desc: 'Success' },
+  1: { name: 'CANCELLED', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Operation cancelled' },
+  2: { name: 'UNKNOWN', color: 'text-destructive bg-destructive/15 border-destructive/30', desc: 'Unknown error' },
+  3: { name: 'INVALID_ARGUMENT', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Client specified an invalid argument' },
+  4: { name: 'DEADLINE_EXCEEDED', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Deadline expired before operation completed' },
+  5: { name: 'NOT_FOUND', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Requested entity was not found' },
+  6: { name: 'ALREADY_EXISTS', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Entity already exists' },
+  7: { name: 'PERMISSION_DENIED', color: 'text-destructive bg-destructive/15 border-destructive/30', desc: 'Caller does not have permission' },
+  8: { name: 'RESOURCE_EXHAUSTED', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Quota or rate limit exhausted' },
+  9: { name: 'FAILED_PRECONDITION', color: 'text-warning bg-warning/15 border-warning/30', desc: 'System is not in a state required for execution' },
+  10: { name: 'ABORTED', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Operation was aborted' },
+  11: { name: 'OUT_OF_RANGE', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Operation attempted past valid range' },
+  12: { name: 'UNIMPLEMENTED', color: 'text-proto-grpc bg-proto-grpc/15 border-proto-grpc/30', desc: 'Operation is not implemented or supported' },
+  13: { name: 'INTERNAL', color: 'text-destructive bg-destructive/15 border-destructive/30', desc: 'Internal system error' },
+  14: { name: 'UNAVAILABLE', color: 'text-destructive bg-destructive/15 border-destructive/30', desc: 'Service is currently unavailable' },
+  15: { name: 'DATA_LOSS', color: 'text-destructive bg-destructive/15 border-destructive/30', desc: 'Unrecoverable data loss or corruption' },
+  16: { name: 'UNAUTHENTICATED', color: 'text-warning bg-warning/15 border-warning/30', desc: 'Request does not have valid authentication' },
 };
 
 interface DiscoveredMethod {
@@ -292,7 +292,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
       {/* Top Address & Invoke Bar */}
       <div className="p-3 border-b border-outline-variant/60 bg-surface-container-low space-y-2">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 font-mono font-bold text-xs">
+          <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-proto-grpc/10 border border-proto-grpc/30 text-proto-grpc font-mono font-bold text-xs">
             gRPC
           </div>
 
@@ -307,7 +307,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
             />
           </div>
 
-          <label className="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-[11px] text-on-surface cursor-pointer">
+          <label className="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container text-label text-on-surface cursor-pointer">
             <input
               type="checkbox"
               checked={useTLS}
@@ -324,7 +324,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
             className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
             title="Discover services via gRPC Server Reflection"
           >
-            <span className={`material-symbols-outlined text-[15px] ${isReflecting ? 'animate-spin' : ''}`}>
+            <span className={`material-symbols-outlined text-icon-sm ${isReflecting ? 'animate-spin' : ''}`}>
               {isReflecting ? 'progress_activity' : 'sync'}
             </span>
             <span>Reflect</span>
@@ -343,12 +343,12 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
           >
             {isLoading ? (
               <>
-                <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
                 <span>Invoking...</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-[16px]">play_arrow</span>
+                <span className="material-symbols-outlined text-base">play_arrow</span>
                 <span>Invoke RPC</span>
               </>
             )}
@@ -361,7 +361,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
               <select
                 value={selectedFullMethod}
                 onChange={(e) => handleSelectMethod(e.target.value)}
-                className="px-2.5 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-[11px] text-on-surface outline-none"
+                className="px-2.5 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-label text-on-surface outline-hidden"
               >
                 <option value="">Select discovered method...</option>
                 {services.map((svc) => (
@@ -376,7 +376,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
               </select>
             )}
             {reflectError && (
-              <span className="text-[11px] text-error">{reflectError}</span>
+              <span className="text-label text-error">{reflectError}</span>
             )}
           </div>
         )}
@@ -428,7 +428,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
             {activeSubTab === 'message' && (
               <div className="flex flex-col h-full space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-on-surface-variant">Proto JSON Request Body</span>
+                  <span className="text-label text-on-surface-variant">Proto JSON Request Body</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -437,7 +437,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                         onUpdateRequest({ bodyContent: JSON.stringify(parsed, null, 2) });
                       } catch {}
                     }}
-                    className="px-2 py-0.5 rounded text-[10px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60"
+                    className="px-2 py-0.5 rounded text-2xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60"
                   >
                     Format JSON
                   </button>
@@ -461,7 +461,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                     onClick={handleAddHeader}
                     className="px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[14px]">add</span>
+                    <span className="material-symbols-outlined text-sm">add</span>
                     <span>Add Key</span>
                   </button>
                 </div>
@@ -473,33 +473,33 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                         type="checkbox"
                         checked={h.enabled}
                         onChange={(e) => handleUpdateHeader(h.id, { enabled: e.target.checked })}
-                        className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary cursor-pointer"
+                        className="size-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary cursor-pointer"
                       />
                       <input
                         type="text"
                         placeholder="Metadata Key"
                         value={h.key}
                         onChange={(e) => handleUpdateHeader(h.id, { key: e.target.value })}
-                        className="flex-1 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-xs text-on-surface outline-none"
+                        className="flex-1 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-xs text-on-surface outline-hidden"
                       />
                       <input
                         type="text"
                         placeholder="Value"
                         value={h.value}
                         onChange={(e) => handleUpdateHeader(h.id, { value: e.target.value })}
-                        className="flex-1 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-xs text-on-surface outline-none"
+                        className="flex-1 px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-xs text-on-surface outline-hidden"
                       />
                       <button
                         type="button"
                         onClick={() => handleDeleteHeader(h.id)}
                         className="p-1 text-on-surface-variant hover:text-error transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[16px]">close</span>
+                        <span className="material-symbols-outlined text-base">close</span>
                       </button>
                     </div>
                   ))}
                   {headers.length === 0 && (
-                    <p className="text-[11px] text-on-surface-variant/60 py-4 text-center">
+                    <p className="text-label text-on-surface-variant/60 py-4 text-center">
                       No custom metadata headers specified.
                     </p>
                   )}
@@ -509,10 +509,10 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
             {activeSubTab === 'proto' && (
               <div className="flex flex-col h-full space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-on-surface-variant">
+                  <span className="text-label text-on-surface-variant">
                     Paste or upload a .proto file (optional if Server Reflection is enabled)
                   </span>
-                  <label className="px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-[11px] font-bold hover:bg-primary/20 cursor-pointer">
+                  <label className="px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-label font-bold hover:bg-primary/20 cursor-pointer">
                     Load .proto
                     <input
                       type="file"
@@ -536,7 +536,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                   value={protoContent}
                   onChange={(e) => handleParseProto(e.target.value)}
                   placeholder={'syntax = "proto3";\npackage demo;\n\nservice Greeter {\n  rpc SayHello (HelloReq) returns (HelloRes);\n}'}
-                  className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-[11px] text-on-surface focus:outline-none focus:border-primary resize-none"
+                  className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-label text-on-surface focus:outline-hidden focus:border-primary resize-none"
                 />
               </div>
             )}
@@ -553,12 +553,12 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                   <span className={`px-2 py-0.5 rounded-lg border font-mono font-bold text-xs ${statusInfo?.color}`}>
                     {responseResult.grpcCode} {responseResult.statusText}
                   </span>
-                  <span className="text-[11px] text-on-surface-variant">
+                  <span className="text-label text-on-surface-variant">
                     {statusInfo?.desc}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-on-surface-variant font-mono">
-                  <div className="flex items-center bg-surface-container rounded-lg border border-outline-variant/40 p-0.5 text-[10px] font-sans">
+                <div className="flex items-center gap-3 text-label text-on-surface-variant font-mono">
+                  <div className="flex items-center bg-surface-container rounded-lg border border-outline-variant/40 p-0.5 text-2xs font-sans">
                     <button
                       type="button"
                       onClick={() => setActiveRespTab('body')}
@@ -595,7 +595,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                   />
                 </div>
               ) : (
-                <div className="flex-1 p-3 overflow-y-auto space-y-3 font-mono text-[11px]">
+                <div className="flex-1 p-3 overflow-y-auto space-y-3 font-mono text-label">
                   <div>
                     <div className="font-sans font-bold text-on-surface mb-1">Response Headers</div>
                     {Object.keys(responseResult.headers).length === 0 ? (
@@ -626,8 +626,8 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
               )}
             </div>
           ) : streamMessages.length > 0 ? (
-            <div className="flex-1 p-3 overflow-y-auto space-y-2 font-mono text-[11px]">
-              <div className="text-xs font-sans font-bold text-purple-400">Streaming Messages ({streamMessages.length})</div>
+            <div className="flex-1 p-3 overflow-y-auto space-y-2 font-mono text-label">
+              <div className="text-xs font-sans font-bold text-proto-grpc">Streaming Messages ({streamMessages.length})</div>
               {streamMessages.map((msg, idx) => (
                 <pre key={idx} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/60 whitespace-pre-wrap">
                   {msg}
@@ -636,11 +636,11 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
             </div>
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant p-6">
-              <div className="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-purple-400 mb-2 border border-outline-variant/60">
-                <span className="material-symbols-outlined text-[24px]">terminal</span>
+              <div className="size-12 rounded-xl bg-surface-container-high flex items-center justify-center text-proto-grpc mb-2 border border-outline-variant/60">
+                <span className="material-symbols-outlined text-2xl">terminal</span>
               </div>
               <p className="text-xs font-semibold text-on-surface">gRPC Response</p>
-              <p className="text-[11px] text-on-surface-variant mt-0.5 max-w-xs">
+              <p className="text-label text-on-surface-variant mt-0.5 max-w-xs">
                 Click &quot;Invoke RPC&quot; to execute the gRPC method and view the response stream.
               </p>
             </div>

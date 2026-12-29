@@ -204,7 +204,7 @@ export const HeaderAutocompleteInput = React.memo(
             }}
             onKeyDown={handleKeyDown}
             onScroll={handleScroll}
-            className={`${className} ${hasVars ? '!text-transparent' : ''}`}
+            className={`${className} ${hasVars ? 'text-transparent!' : ''}`}
             style={{
               ...sharedTextStyle,
               caretColor: '#3b82f6',
@@ -243,7 +243,7 @@ export const HeaderAutocompleteInput = React.memo(
                     className={`pointer-events-auto cursor-pointer font-mono transition-all inline-block rounded-xs ${
                       isDefined
                         ? 'text-primary bg-primary/20 hover:bg-primary/30'
-                        : 'text-red-400 bg-red-500/20 hover:bg-red-500/30'
+                        : 'text-destructive bg-destructive/20 hover:bg-destructive/30'
                     }`}
                     style={sharedTextStyle}
                     title={isDefined ? `${seg.varName}: ${envVar?.value || '(empty)'}` : `${seg.varName} (Undefined)`}
@@ -308,13 +308,13 @@ export const HeaderAutocompleteInput = React.memo(
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono font-medium text-xs text-primary truncate">{item.value}</span>
                     {item.category && (
-                      <span className="text-[9px] px-1 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-sans uppercase">
+                      <span className="text-3xs px-1 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-sans uppercase">
                         {item.category}
                       </span>
                     )}
                   </div>
                   {item.description && (
-                    <span className="text-[11px] text-on-surface-variant/70 truncate text-right max-w-[150px]">
+                    <span className="text-label text-on-surface-variant/70 truncate text-right max-w-[150px]">
                       {item.description}
                     </span>
                   )}

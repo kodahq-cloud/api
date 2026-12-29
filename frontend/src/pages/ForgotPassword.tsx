@@ -207,8 +207,8 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
       <main className="relative z-10 w-full max-w-[480px] bg-surface-container rounded-xl border border-outline-variant shadow-2xl shadow-black/50 p-7 flex flex-col gap-5">
         {/* Header */}
         <header className="flex flex-col items-center gap-2.5 text-center">
-          <div className="w-14 h-14 flex items-center justify-center">
-            <img src={logoImg} alt="Koda API" className="w-14 h-14 rounded-2xl shadow-lg object-contain" />
+          <div className="size-14 flex items-center justify-center">
+            <img src={logoImg} alt="Koda API" className="size-14 rounded-2xl shadow-lg object-contain" />
           </div>
           <div>
             <h1 className="font-headline-sm text-headline-sm text-on-surface mb-0.5 font-semibold">
@@ -222,14 +222,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
 
         {error && (
           <div className="p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <span className="material-symbols-outlined text-lg">error</span>
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
           <div className="p-3 bg-primary/10 border border-primary/30 rounded text-primary text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">check_circle</span>
+            <span className="material-symbols-outlined text-lg">check_circle</span>
             <span>{successMsg}</span>
           </div>
         )}
@@ -239,7 +239,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
           <form onSubmit={handleSendOTP} className="flex flex-col gap-5">
             <fieldset className="flex flex-col gap-3">
               <div className="flex items-center gap-2 mb-1">
-                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary-container/20 text-primary font-label-xs text-[10px] font-bold">
+                <span className="flex items-center justify-center size-5 rounded-full bg-primary-container/20 text-primary font-label-xs text-2xs font-bold">
                   1
                 </span>
                 <legend className="font-label-xs text-label-xs text-on-surface uppercase tracking-wider font-semibold">
@@ -249,7 +249,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none">
                     mail
                   </span>
                   <input
@@ -259,7 +259,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="developer@company.com"
-                    className="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 py-2 text-on-surface font-code-md text-code-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-on-surface-variant/50 shadow-inner"
+                    className="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 py-2 text-on-surface font-code-md text-code-md focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-on-surface-variant/50 shadow-inner"
                   />
                 </div>
                 <button
@@ -268,11 +268,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                   className="h-10 px-4 bg-primary text-on-primary hover:bg-primary-fixed rounded-lg font-label-xs text-label-xs transition-colors whitespace-nowrap active:scale-95 duration-100 flex items-center justify-center gap-2 font-semibold shadow-sm"
                 >
                   {loading ? (
-                    <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                    <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
                   ) : (
                     <>
                       <span>Send OTP</span>
-                      <span className="material-symbols-outlined text-[16px]">send</span>
+                      <span className="material-symbols-outlined text-base">send</span>
                     </>
                   )}
                 </button>
@@ -287,7 +287,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
             <fieldset className="flex flex-col gap-3">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary-container/20 text-primary font-label-xs text-[10px] font-bold">
+                  <span className="flex items-center justify-center size-5 rounded-full bg-primary-container/20 text-primary font-label-xs text-2xs font-bold">
                     2
                   </span>
                   <legend className="font-label-xs text-label-xs text-on-surface uppercase tracking-wider font-semibold">
@@ -319,7 +319,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                     value={digit}
                     onChange={(e) => handleDigitChange(i, e.target.value)}
                     onKeyDown={(e) => handleDigitKeyDown(i, e)}
-                    className="w-12 h-12 text-center font-mono text-lg bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-inner"
+                    className="size-12 text-center font-mono text-lg bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-inner"
                   />
                 ))}
               </div>
@@ -330,7 +330,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                 className="w-full h-10 bg-primary text-on-primary hover:bg-primary-fixed disabled:opacity-50 rounded-lg font-label-xs text-label-xs transition-colors flex items-center justify-center gap-2 font-semibold shadow-sm"
               >
                 <span>Verify Code</span>
-                <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                <span className="material-symbols-outlined text-base">check_circle</span>
               </button>
 
               <div className="text-center text-body-sm text-on-surface-variant mt-1 flex items-center justify-center gap-1">
@@ -353,7 +353,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
           <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-3">
               <div className="flex items-center gap-2 mb-0.5">
-                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary-container/20 text-primary font-label-xs text-[10px] font-bold">
+                <span className="flex items-center justify-center size-5 rounded-full bg-primary-container/20 text-primary font-label-xs text-2xs font-bold">
                   3
                 </span>
                 <legend className="font-label-xs text-label-xs text-on-surface uppercase tracking-wider font-semibold">
@@ -362,13 +362,13 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
               </div>
 
               <div className="p-2.5 bg-primary/10 border border-primary/30 rounded-lg text-primary text-body-xs flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">verified_user</span>
+                <span className="material-symbols-outlined text-lg text-primary">verified_user</span>
                 <span>Your encryption key is protected by your Recovery Code and will remain intact.</span>
               </div>
 
               {/* Password Fields */}
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none">
                   lock
                 </span>
                 <input
@@ -377,21 +377,21 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="New password (min 6 chars)"
-                  className="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-9 py-2 text-on-surface font-code-md text-code-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-on-surface-variant/50 shadow-inner"
+                  className="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-9 py-2 text-on-surface font-code-md text-code-md focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-on-surface-variant/50 shadow-inner"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span className="material-symbols-outlined text-base">
                     {showPassword ? 'visibility_off' : 'visibility'}
                   </span>
                 </button>
               </div>
 
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none">
                   lock_clock
                 </span>
                 <input
@@ -400,7 +400,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Confirm new password"
-                  className="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 py-2 text-on-surface font-code-md text-code-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-on-surface-variant/50 shadow-inner"
+                  className="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 py-2 text-on-surface font-code-md text-code-md focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-on-surface-variant/50 shadow-inner"
                 />
               </div>
 
@@ -410,11 +410,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                 className="w-full h-10 bg-primary text-on-primary hover:bg-primary-fixed rounded-lg font-label-xs text-label-xs transition-colors flex items-center justify-center gap-2 font-semibold shadow-sm mt-1"
               >
                 {loading ? (
-                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
                 ) : (
                   <>
                     <span>Update Password</span>
-                    <span className="material-symbols-outlined text-[16px]">done_all</span>
+                    <span className="material-symbols-outlined text-base">done_all</span>
                   </>
                 )}
               </button>
@@ -428,7 +428,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
             onClick={onNavigateLogin}
             className="text-on-surface-variant hover:text-on-surface text-body-sm flex items-center justify-center gap-1 mx-auto transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span className="material-symbols-outlined text-base">arrow_back</span>
             <span>Back to Login</span>
           </button>
         </div>

@@ -115,13 +115,13 @@ export const TrafficLightControls: React.FC<WindowControlsProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="flex h-3 w-3 items-center justify-center rounded-full bg-[#ff5f57] hover:bg-[#ff5f57]/90 text-black/80 transition-opacity cursor-pointer"
+        className="flex size-3 items-center justify-center rounded-full bg-window-close hover:bg-window-close/90 text-black/80 transition-opacity cursor-pointer"
         title="Close"
         aria-label="Close window"
       >
         <svg
           viewBox="0 0 12 12"
-          className="h-2 w-2 opacity-0 group-hover/traffic:opacity-100 transition-opacity"
+          className="size-2 opacity-0 group-hover/traffic:opacity-100 transition-opacity"
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -133,13 +133,13 @@ export const TrafficLightControls: React.FC<WindowControlsProps> = ({
       <button
         type="button"
         onClick={onMinimize}
-        className="flex h-3 w-3 items-center justify-center rounded-full bg-[#febc2e] hover:bg-[#febc2e]/90 text-black/80 transition-opacity cursor-pointer"
+        className="flex size-3 items-center justify-center rounded-full bg-window-min hover:bg-window-min/90 text-black/80 transition-opacity cursor-pointer"
         title="Minimize"
         aria-label="Minimize window"
       >
         <svg
           viewBox="0 0 12 12"
-          className="h-2 w-2 opacity-0 group-hover/traffic:opacity-100 transition-opacity"
+          className="size-2 opacity-0 group-hover/traffic:opacity-100 transition-opacity"
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -151,13 +151,13 @@ export const TrafficLightControls: React.FC<WindowControlsProps> = ({
       <button
         type="button"
         onClick={onToggleMaximize}
-        className="flex h-3 w-3 items-center justify-center rounded-full bg-[#28c840] hover:bg-[#28c840]/90 text-black/80 transition-opacity cursor-pointer"
+        className="flex size-3 items-center justify-center rounded-full bg-window-max hover:bg-window-max/90 text-black/80 transition-opacity cursor-pointer"
         title={isMaximised ? 'Restore' : 'Zoom / Maximize'}
         aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
       >
         <svg
           viewBox="0 0 12 12"
-          className="h-1.5 w-1.5 opacity-0 group-hover/traffic:opacity-100 transition-opacity"
+          className="size-1.5 opacity-0 group-hover/traffic:opacity-100 transition-opacity"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -189,7 +189,7 @@ export const WindowsWindowControls: React.FC<WindowControlsProps> = ({
       title="Minimize"
       aria-label="Minimize window"
     >
-      <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <svg viewBox="0 0 12 12" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.2">
         <path d="M2 6h8" />
       </svg>
     </button>
@@ -202,12 +202,12 @@ export const WindowsWindowControls: React.FC<WindowControlsProps> = ({
       aria-label={isMaximised ? 'Restore window' : 'Maximize window'}
     >
       {isMaximised ? (
-        <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.2">
+        <svg viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.2">
           <rect x="2" y="4" width="6" height="6" />
           <path d="M4 4V2h6v6H8" />
         </svg>
       ) : (
-        <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.2">
+        <svg viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.2">
           <rect x="2" y="2" width="8" height="8" />
         </svg>
       )}
@@ -216,13 +216,13 @@ export const WindowsWindowControls: React.FC<WindowControlsProps> = ({
     <button
       type="button"
       onClick={onClose}
-      className="flex h-full w-11 items-center justify-center text-on-surface-variant hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+      className="flex h-full w-11 items-center justify-center text-on-surface-variant hover:bg-destructive hover:text-white transition-colors cursor-pointer"
       title="Close"
       aria-label="Close window"
     >
       <svg
         viewBox="0 0 12 12"
-        className="h-3.5 w-3.5"
+        className="size-3.5"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.3"

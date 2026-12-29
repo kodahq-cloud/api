@@ -113,7 +113,7 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
         ref={popupRef}
         data-testid="var-tooltip-popover"
         style={{ top: `${pos.top}px`, left: `${pos.left}px` }}
-        className="fixed z-[100] w-72 bg-surface-container border border-outline-variant rounded-xl shadow-2xl overflow-hidden text-xs animate-scale-up"
+        className="fixed z-100 w-72 bg-surface-container border border-outline-variant rounded-xl shadow-2xl overflow-hidden text-xs animate-scale-up"
         onClick={(e) => e.stopPropagation()}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -132,18 +132,18 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
             onFocus={() => setIsInputFocused(true)}
             onBlur={handleInputBlur}
             placeholder="Path parameter value..."
-            className="w-full px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface focus:outline-none focus:border-primary"
+            className="w-full px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface focus:outline-hidden focus:border-primary"
             autoFocus
           />
         </div>
-        <div className="px-3 py-2 border-t border-outline-variant/60 flex items-center justify-between text-[11px] text-on-surface-variant">
+        <div className="px-3 py-2 border-t border-outline-variant/60 flex items-center justify-between text-label text-on-surface-variant">
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-surface-container-high font-mono font-bold text-[10px] text-on-surface">
+            <span className="inline-flex items-center justify-center size-4 rounded bg-surface-container-high font-mono font-bold text-2xs text-on-surface">
               :
             </span>
             <span>Path variable</span>
           </div>
-          <span className="font-mono text-[10px] text-amber-500/90 truncate max-w-[120px]">
+          <span className="font-mono text-2xs text-warning/90 truncate max-w-[120px]">
             :{hoverVar.varName}
           </span>
         </div>
@@ -156,7 +156,7 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
       ref={popupRef}
       data-testid="var-tooltip-popover"
       style={{ top: `${pos.top}px`, left: `${pos.left}px` }}
-      className="fixed z-[100] w-72 bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-3 text-xs animate-scale-up"
+      className="fixed z-100 w-72 bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-3 text-xs animate-scale-up"
       onClick={(e) => e.stopPropagation()}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -164,8 +164,8 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
       <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-outline-variant/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              isPathVar ? 'bg-amber-500' : currentVar ? 'bg-primary' : 'bg-red-500'
+            className={`size-2 rounded-full shrink-0 ${
+              isPathVar ? 'bg-warning' : currentVar ? 'bg-primary' : 'bg-destructive'
             }`}
           />
           <span className="font-mono font-bold text-on-surface truncate">
@@ -173,9 +173,9 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
           </span>
         </div>
         <span
-          className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+          className={`text-2xs font-mono px-1.5 py-0.5 rounded border ${
             isPathVar
-              ? 'bg-amber-500/15 text-amber-500 border-amber-500/30'
+              ? 'bg-warning/15 text-warning border-warning/30'
               : 'text-on-surface-variant bg-surface-container-high border-outline-variant'
           }`}
         >
@@ -185,7 +185,7 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
 
       <form onSubmit={handleSave} className="space-y-2.5">
         <div>
-          <label className="block text-[10px] text-on-surface-variant uppercase tracking-wider mb-1 font-semibold">
+          <label className="block text-2xs text-on-surface-variant uppercase tracking-wider mb-1 font-semibold">
             {isPathVar ? 'Path Variable Value' : 'Variable Value'}
           </label>
           <input
@@ -195,19 +195,19 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
             onFocus={() => setIsInputFocused(true)}
             onBlur={handleInputBlur}
             placeholder={isPathVar ? 'Path parameter value...' : 'Variable value...'}
-            className="w-full px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface focus:outline-none focus:border-primary"
+            className="w-full px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface focus:outline-hidden focus:border-primary"
             autoFocus
           />
         </div>
 
         <div className="flex items-center justify-between pt-1">
           <span
-            className={`text-[10px] ${
+            className={`text-2xs ${
               isPathVar
-                ? 'text-amber-500/90 font-medium'
+                ? 'text-warning/90 font-medium'
                 : currentVar
                 ? 'text-on-surface-variant'
-                : 'text-red-400 font-medium'
+                : 'text-destructive font-medium'
             }`}
           >
             {isPathVar
@@ -220,15 +220,15 @@ export const VariableHoverPopup: React.FC<VariableHoverPopupProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-2 py-1 text-[11px] text-on-surface-variant hover:text-on-surface rounded transition-colors cursor-pointer"
+              className="px-2 py-1 text-label text-on-surface-variant hover:text-on-surface rounded transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className={`px-2.5 py-1 text-on-primary font-semibold text-[11px] rounded-md transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
-                isPathVar ? 'bg-amber-600 hover:bg-amber-600/90' : 'bg-primary hover:bg-primary/90'
+              className={`px-2.5 py-1 text-on-primary font-semibold text-label rounded-md transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
+                isPathVar ? 'bg-warning hover:bg-warning/90' : 'bg-primary hover:bg-primary/90'
               }`}
             >
               {isSaving ? 'Saving...' : 'Set Value'}

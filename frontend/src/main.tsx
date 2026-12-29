@@ -22,8 +22,8 @@ root.render(
         <Sentry.ErrorBoundary
             fallback={({ error, resetError }) => (
                 <div className="min-h-screen bg-background text-on-background flex flex-col items-center justify-center p-6 text-center">
-                    <div className="w-16 h-16 rounded-2xl bg-error/10 border border-error/20 flex items-center justify-center text-error mb-4">
-                        <span className="material-symbols-outlined text-[32px]">warning</span>
+                    <div className="size-16 rounded-2xl bg-error/10 border border-error/20 flex items-center justify-center text-error mb-4">
+                        <span className="material-symbols-outlined text-icon-2xl">warning</span>
                     </div>
                     <h1 className="text-base font-bold text-on-surface mb-2">Something went wrong</h1>
                     <p className="text-xs text-on-surface-variant max-w-md mb-4 font-mono break-words bg-surface-container p-3 rounded-lg border border-outline-variant">

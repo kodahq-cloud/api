@@ -1,4 +1,14 @@
 import React, { useState, useMemo } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from '../../../../../core/ui';
 import { ApiFolder } from '../../types/request';
 
 export interface ImportTargetOption {
@@ -104,8 +114,6 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
       }));
   }, [folders, searchQuery]);
 
-  if (!isOpen) return null;
-
   const toggleExpand = (folderId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setExpandedFolders((prev) => ({
@@ -148,24 +156,24 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
               <button
                 type="button"
                 onClick={(e) => toggleExpand(folder.id, e)}
-                className="w-5 h-5 flex items-center justify-center rounded hover:bg-surface-container-high text-on-surface-variant transition-colors"
+                className="size-5 flex items-center justify-center rounded hover:bg-surface-container-high text-on-surface-variant transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-lg">
                   {isExpanded ? 'expand_more' : 'chevron_right'}
                 </span>
               </button>
             ) : (
-              <span className="w-5 h-5" />
+              <span className="size-5" />
             )}
 
-            <span className="material-symbols-outlined text-[18px] text-primary shrink-0">
+            <span className="material-symbols-outlined text-lg text-primary shrink-0">
               {isExpanded && hasChildren ? 'folder_open' : 'folder'}
             </span>
 
             <span className="text-xs truncate flex-1">{folder.name}</span>
 
             {isSelected && (
-              <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
+              <span className="material-symbols-outlined text-base text-primary shrink-0">
                 check_circle
               </span>
             )}
@@ -182,53 +190,54 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
   const selectedPath = currentSelectedId ? getFolderPathString(currentSelectedId, folders) : '';
 
   return (
-    <div
-      data-testid="folder-picker-modal"
-      className="fixed inset-0 z-60 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-fade-in"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-60 bg-black/70 backdrop-blur-xs animate-fade-in"
+      className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-md shadow-2xl max-h-[85vh]"
     >
-      <div
-        className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div data-testid="folder-picker-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
+        <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[18px]">folder_copy</span>
+            <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <span className="material-symbols-outlined text-lg">folder_copy</span>
             </div>
             <div>
-              <h2 className="text-sm font-bold text-on-surface">Select Target Folder</h2>
-              <p className="text-[11px] text-on-surface-variant">Choose destination folder for imported items</p>
+              <DialogTitle className="text-sm font-bold text-on-surface">Select Target Folder</DialogTitle>
+              <DialogDescription className="text-label text-on-surface-variant">
+                Choose destination folder for imported items
+              </DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+            className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
+            <span className="material-symbols-outlined text-lg">close</span>
+          </Button>
+        </DialogHeader>
 
         {/* Search */}
         <div className="p-3 border-b border-outline-variant/60 bg-surface-container-lowest/50">
           <div className="relative flex items-center">
-            <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[16px]">
+            <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-base pointer-events-none z-10">
               search
             </span>
-            <input
+            <Input
               type="text"
               placeholder="Search folders..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl pl-9 pr-3 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none transition-colors"
+              className="bg-surface-container-lowest border-outline-variant rounded-xl pl-9 pr-3 py-1.5 text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary"
             />
           </div>
         </div>
 
         {/* Folder Hierarchy List */}
-        <div className="p-3 overflow-y-auto flex-1 max-h-[360px] space-y-1">
+        <DialogBody className="p-3 max-h-[360px] space-y-1">
           {folders.length === 0 ? (
             <div className="text-center py-8 text-on-surface-variant text-xs">
               No folders exist in this project yet.
@@ -257,17 +266,17 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
                         : 'hover:bg-surface-container text-on-surface border border-transparent'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5">
+                    <span className="material-symbols-outlined text-lg text-primary shrink-0 mt-0.5">
                       folder
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold truncate">{folder.name}</div>
-                      <div className="text-[10px] text-on-surface-variant truncate font-mono mt-0.5">
+                      <div className="text-2xs text-on-surface-variant truncate font-mono mt-0.5">
                         {path}
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">
+                      <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">
                         check_circle
                       </span>
                     )}
@@ -279,14 +288,14 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
             // Hierarchical Tree View
             <div className="space-y-0.5">{renderTreeNodes(folderTree)}</div>
           )}
-        </div>
+        </DialogBody>
 
         {/* Selected Breadcrumb Preview Bar */}
         <div className="px-4 py-2.5 bg-surface-container-lowest border-t border-outline-variant/60 flex items-center gap-2 text-xs">
-          <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider shrink-0">
+          <span className="text-label font-semibold text-on-surface-variant uppercase tracking-wider shrink-0">
             Selected:
           </span>
-          <div className="min-w-0 flex-1 font-mono text-[11px] text-primary truncate font-medium">
+          <div className="min-w-0 flex-1 font-mono text-label text-primary truncate font-medium">
             {selectedPath ? (
               <span>{selectedPath}</span>
             ) : (
@@ -296,25 +305,24 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t border-outline-variant/60 flex items-center justify-end gap-2 bg-surface-container">
-          <button
-            type="button"
+        <DialogFooter className="p-3 border-outline-variant/60 bg-surface-container">
+          <Button
+            variant="ghost"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="rounded-xl font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
           >
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={handleConfirm}
             disabled={!currentSelectedId}
-            className="px-4 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
+            className="rounded-xl bg-primary text-on-primary font-semibold hover:bg-primary/90 shadow-sm"
           >
-            <span className="material-symbols-outlined text-[16px]">check</span>
+            <span className="material-symbols-outlined text-base">check</span>
             <span>Select This Folder</span>
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </div>
-    </div>
+    </Dialog>
   );
 };

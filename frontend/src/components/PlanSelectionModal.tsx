@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle } from '../../../../core/ui';
 import {
   CancelInvoice,
   CheckPaymentStatus,
@@ -478,47 +479,54 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-fade-in overflow-y-auto">
-      <div
-        className={`w-full ${
-          paymentStep ? 'max-w-lg' : 'max-w-[640px]'
-        } bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto`}
-      >
-        <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
-          <div>
-            <h2 className="font-headline-sm text-base font-bold text-on-surface">
-              {paymentStep
-                ? t('workspace.paymentCreatedTitle', 'Payment Instructions')
-                : isOnboarding
-                  ? t('subscription.choosePlanTitle', 'Choose Your Plan')
-                  : isRenewal
-                    ? t('subscription.renewTitle', 'Renew Pro Subscription')
-                    : t('subscription.upgradeTitle', 'Upgrade to Pro')}
-            </h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              {paymentStep
-                ? `${paymentStep.planName} — Rp ${Number(paymentStep.amount || 0).toLocaleString('id-ID')}`
-                : isOnboarding
-                  ? t(
-                      'subscription.choosePlanSubtitle',
-                      'Select the plan that best fits your needs before getting started.'
-                    )
-                  : t(
-                      'subscription.upgradeSubtitle',
-                      'Compare each plan and choose the best fit for your workflow.'
-                    )}
-            </p>
-          </div>
-          {!isOnboarding && onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">close</span>
-            </button>
-          )}
+    <Dialog
+      open={isOpen}
+      onClose={() => {
+        if (!isOnboarding && onClose) onClose();
+      }}
+      closeOnBackdrop={!isOnboarding && !!onClose}
+      closeOnEscape={!isOnboarding && !!onClose}
+      overlayClassName="z-50 bg-black/65 backdrop-blur-sm animate-fade-in overflow-y-auto"
+      className={`w-full ${
+        paymentStep ? 'max-w-lg' : 'max-w-[640px]'
+      } bg-surface-container border-outline-variant rounded-2xl shadow-2xl my-auto max-h-none`}
+    >
+      <DialogHeader className="px-6 py-4 border-outline-variant/60 bg-surface-container-low">
+        <div>
+          <DialogTitle className="font-headline-sm text-base font-bold text-on-surface">
+            {paymentStep
+              ? t('workspace.paymentCreatedTitle', 'Payment Instructions')
+              : isOnboarding
+                ? t('subscription.choosePlanTitle', 'Choose Your Plan')
+                : isRenewal
+                  ? t('subscription.renewTitle', 'Renew Pro Subscription')
+                  : t('subscription.upgradeTitle', 'Upgrade to Pro')}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-on-surface-variant mt-0.5">
+            {paymentStep
+              ? `${paymentStep.planName} — Rp ${Number(paymentStep.amount || 0).toLocaleString('id-ID')}`
+              : isOnboarding
+                ? t(
+                    'subscription.choosePlanSubtitle',
+                    'Select the plan that best fits your needs before getting started.'
+                  )
+                : t(
+                    'subscription.upgradeSubtitle',
+                    'Compare each plan and choose the best fit for your workflow.'
+                  )}
+          </DialogDescription>
         </div>
+        {!isOnboarding && onClose && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest"
+          >
+            <span className="material-symbols-outlined text-lg">close</span>
+          </Button>
+        )}
+      </DialogHeader>
 
         {paymentStep ? (
           <div className="p-6 space-y-4">
@@ -526,11 +534,11 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
               <div
                 className={`p-3 rounded-xl border text-xs font-medium flex items-start gap-2 ${
                   paymentFeedback.type === 'success'
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                    ? 'bg-success/15 border-success/30 text-success'
                     : 'bg-error/10 border-error/30 text-error'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">
+                <span className="material-symbols-outlined text-base shrink-0 mt-0.5">
                   {paymentFeedback.type === 'success' ? 'verified' : 'error'}
                 </span>
                 <span>{paymentFeedback.text}</span>
@@ -539,13 +547,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
             <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60 flex items-center justify-between text-xs">
               <div>
-                <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
+                <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">
                   Invoice ID
                 </span>
                 <span className="font-mono font-semibold text-on-surface">{paymentStep.invoice.id}</span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
+                <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">
                   Total
                 </span>
                 <span className="font-mono font-bold text-primary text-sm">
@@ -568,7 +576,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     onClick={() => handleCopyVA(paymentStep.tx.va_number)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-on-primary hover:bg-primary-hover cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[15px]">
+                    <span className="material-symbols-outlined text-icon-sm">
                       {isCopiedVA ? 'check' : 'content_copy'}
                     </span>
                     {isCopiedVA ? t('workspace.copiedVA', 'Copied!') : t('workspace.copyVA', 'Copy')}
@@ -602,7 +610,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 }}
                 className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span className="material-symbols-outlined text-base">open_in_new</span>
                 <span>{t('workspace.openPaymentPage', 'Open Payment Page')}</span>
               </button>
             )}
@@ -622,7 +630,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 onClick={handleCheckPayment}
                 className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
-                <span className={`material-symbols-outlined text-[16px] ${isCheckingStatus ? 'animate-spin' : ''}`}>
+                <span className={`material-symbols-outlined text-base ${isCheckingStatus ? 'animate-spin' : ''}`}>
                   {isCheckingStatus ? 'progress_activity' : 'refresh'}
                 </span>
                 <span>{isCheckingStatus ? 'Checking...' : t('workspace.checkStatus', 'Check Payment Status')}</span>
@@ -637,13 +645,13 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 aria-live="polite"
                 className="absolute inset-0 z-10 bg-surface-container/85 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 p-6 text-center"
               >
-                <span className="material-symbols-outlined text-[32px] text-primary animate-spin">
+                <span className="material-symbols-outlined text-icon-2xl text-primary animate-spin">
                   progress_activity
                 </span>
                 <p className="text-xs font-semibold text-on-surface">
                   {t('workspace.loadingPaymentDetails', 'Memuat rincian pembayaran...')}
                 </p>
-                <p className="text-[11px] text-on-surface-variant">
+                <p className="text-label text-on-surface-variant">
                   {t('workspace.preparingPaymentHint', 'Sedang menyiapkan QR Code / informasi Virtual Account')}
                 </p>
               </div>
@@ -656,7 +664,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
             {isLoadingPlans && plans.length === 0 ? (
               <div className="py-10 flex items-center justify-center text-on-surface-variant text-xs gap-2">
-                <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
                 <span>{t('subscription.loadingPlans', 'Loading plans from server...')}</span>
               </div>
             ) : plans.length === 0 ? (
@@ -669,7 +677,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   onClick={() => setReloadToken((v) => v + 1)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[16px]">refresh</span>
+                  <span className="material-symbols-outlined text-base">refresh</span>
                   <span>{t('common.retry', 'Retry')}</span>
                 </button>
               </div>
@@ -784,12 +792,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                   : p.name}
                               </span>
                               {p.products && p.products.length > 1 && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                <span className="text-2xs font-semibold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30">
                                   {p.products.map((pr) => (pr === 'db' ? 'Koda DB' : 'Koda API')).join(' + ')}
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-on-surface-variant capitalize">
+                            <div className="text-label text-on-surface-variant capitalize">
                               {isFree
                                 ? t('subscription.foreverFree', 'Free Forever')
                                 : isYearly
@@ -798,12 +806,12 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                             </div>
                           </div>
                           {isYearly && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                            <span className="text-2xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/30 shrink-0">
                               Best Value
                             </span>
                           )}
                           {!isYearly && hasDiscount && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
+                            <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
                               -{discountPct}%
                             </span>
                           )}
@@ -811,7 +819,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
                         <div className="pt-0.5">
                           {hasDiscount && (
-                            <div className="text-[11px] text-on-surface-variant line-through font-mono">
+                            <div className="text-label text-on-surface-variant line-through font-mono">
                               Rp {Number(p.original_price_per_seat).toLocaleString('id-ID')}
                             </div>
                           )}
@@ -822,14 +830,14 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                 : `Rp ${Number(p.discounted_price_per_seat || 0).toLocaleString('id-ID')}`}
                             </span>
                             {!isFree && (
-                              <span className="text-[11px] text-on-surface-variant">
+                              <span className="text-label text-on-surface-variant">
                                 /{isYearly ? t('subscription.perYear', 'year') : t('subscription.perMonth', 'month')}
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <p className="text-[11px] text-on-surface-variant leading-relaxed">
+                        <p className="text-label text-on-surface-variant leading-relaxed">
                           {getPlanDescription(p, t)}
                         </p>
 
@@ -841,8 +849,8 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                   ? t('subscription.saveTwoMonths', 'Save 2 Months (Pay for 10 Months)')
                                   : feat;
                               return (
-                                <li key={idx} className="flex items-start gap-2 text-[11px] text-on-surface">
-                                  <span className="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5">
+                                <li key={idx} className="flex items-start gap-2 text-label text-on-surface">
+                                  <span className="material-symbols-outlined text-icon-sm text-primary shrink-0 mt-0.5">
                                     check_circle
                                   </span>
                                   <span>{displayFeat}</span>
@@ -853,9 +861,9 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                         )}
                       </div>
 
-                      <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold">
+                      <div className="pt-1 flex items-center gap-1.5 text-label font-semibold">
                         <span
-                          className={`material-symbols-outlined text-[16px] ${
+                          className={`material-symbols-outlined text-base ${
                             isSelected ? 'text-primary' : 'text-on-surface-variant'
                           }`}
                         >
@@ -891,7 +899,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     }}
                     disabled={isValidatingVoucher || Boolean(appliedVoucher?.valid)}
                     placeholder={t('subscription.voucherPlaceholder', 'Voucher code (optional)')}
-                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary disabled:opacity-60"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-xs font-mono uppercase text-on-surface placeholder:text-on-surface-variant/60 focus:outline-hidden focus:border-primary disabled:opacity-60"
                   />
                   {appliedVoucher?.valid ? (
                     <button
@@ -909,17 +917,17 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
                     >
                       {isValidatingVoucher && (
-                        <span className="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>
+                        <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
                       )}
                       <span>{t('subscription.applyVoucher', 'Apply')}</span>
                     </button>
                   )}
                 </div>
                 {voucherError && (
-                  <p className="text-[11px] text-error font-medium">{voucherError}</p>
+                  <p className="text-label text-error font-medium">{voucherError}</p>
                 )}
                 {appliedVoucher?.valid && (
-                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400">
+                  <div className="p-2.5 rounded-xl bg-success/10 border border-success/30 text-xs text-success">
                     {isTrialVoucher ? (
                       <>
                         Voucher <b>{appliedVoucher.code}</b> applied — Free{' '}
@@ -948,7 +956,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
                 {isLoadingMethods ? (
                   <div className="py-4 flex items-center gap-2 text-xs text-on-surface-variant">
-                    <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                    <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
                     <span>Loading payment methods...</span>
                   </div>
                 ) : categorizedMethods.length === 0 ? (
@@ -959,7 +967,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   <div className="space-y-3">
                     {categorizedMethods.map((group) => (
                       <div key={group.key} className="space-y-1.5">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                        <div className="text-label font-bold uppercase tracking-wider text-on-surface-variant">
                           {group.label}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
@@ -985,23 +993,23 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                       className="h-5 w-8 object-contain bg-white rounded px-0.5 shrink-0"
                                     />
                                   ) : (
-                                    <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
+                                    <span className="material-symbols-outlined text-base text-primary shrink-0">
                                       {group.key === 'qris' ? 'qr_code_2' : group.key === 'va' ? 'account_balance' : 'wallet'}
                                     </span>
                                   )}
                                   <div className="min-w-0">
-                                    <div className="text-[11px] font-semibold text-on-surface leading-tight">
+                                    <div className="text-label font-semibold text-on-surface leading-tight">
                                       {pm.payment_name}
                                     </div>
                                     {feeNum > 0 && (
-                                      <div className="text-[10px] text-on-surface-variant font-mono">
+                                      <div className="text-2xs text-on-surface-variant font-mono">
                                         +Rp {feeNum.toLocaleString('id-ID')}
                                       </div>
                                     )}
                                   </div>
                                 </div>
                                 <span
-                                  className={`material-symbols-outlined text-[16px] shrink-0 ${
+                                  className={`material-symbols-outlined text-base shrink-0 ${
                                     active ? 'text-primary' : 'text-on-surface-variant'
                                   }`}
                                 >
@@ -1023,9 +1031,9 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   <div
                     role="alertdialog"
                     aria-modal="true"
-                    className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2.5"
+                    className="rounded-xl border border-warning/45 bg-warning/10 p-3 space-y-2.5"
                   >
-                    <p className="text-xs text-amber-200">
+                    <p className="text-xs text-warning">
                       Selecting a plan will remove your applied voucher{' '}
                       <b>{appliedVoucher?.code || voucherInput.trim().toUpperCase()}</b>. Continue?
                     </p>
@@ -1040,7 +1048,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       <button
                         type="button"
                         onClick={confirmSwitchPlan}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-black cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-warning hover:bg-warning text-black cursor-pointer"
                       >
                         Remove &amp; Select Plan
                       </button>
@@ -1054,7 +1062,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     {isTrialVoucher ? (
                       <div className="flex items-center justify-between gap-2 text-sm font-bold">
                         <span className="text-on-surface">Free Trial</span>
-                        <span className="text-emerald-400">
+                        <span className="text-success">
                           Free {trialDays > 0 ? `${trialDays} days` : 'trial'}
                         </span>
                       </div>
@@ -1074,7 +1082,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                               <span className="text-on-surface-variant truncate">
                                 {t('subscription.voucherDiscount', 'Voucher')} ({appliedVoucher.code})
                               </span>
-                              <span className="font-mono font-semibold text-emerald-400 shrink-0">
+                              <span className="font-mono font-semibold text-success shrink-0">
                                 -Rp {voucherDiscountAmount.toLocaleString('id-ID')}
                               </span>
                             </div>
@@ -1124,7 +1132,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       >
                         {isSubmitting ? (
                           <>
-                            <span className="material-symbols-outlined animate-spin text-[16px]">
+                            <span className="material-symbols-outlined animate-spin text-base">
                               progress_activity
                             </span>
                             <span>{t('common.processing', 'Processing...')}</span>
@@ -1146,8 +1154,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             )}
           </div>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

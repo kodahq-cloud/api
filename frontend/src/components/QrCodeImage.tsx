@@ -28,23 +28,23 @@ export const QrCodeImage: React.FC<QrCodeImageProps> = ({
   const src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrString)}`;
 
   return (
-    <div className="relative w-44 h-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md overflow-hidden">
+    <div className="relative size-44 bg-white p-2 rounded-xl mx-auto flex items-center justify-center shadow-md overflow-hidden">
       {isLoading && !hasError && (
         <div
           role="status"
           aria-live="polite"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white text-slate-600 p-3"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white text-muted-foreground p-3"
         >
-          <span className="material-symbols-outlined text-[28px] text-primary animate-spin">
+          <span className="material-symbols-outlined text-icon-xl text-primary animate-spin">
             progress_activity
           </span>
-          <span className="text-[11px] font-medium text-center">{loadingText}</span>
+          <span className="text-label font-medium text-center">{loadingText}</span>
         </div>
       )}
       {hasError ? (
-        <div className="flex flex-col items-center justify-center gap-1.5 text-rose-500 p-3 text-center">
-          <span className="material-symbols-outlined text-[24px]">broken_image</span>
-          <span className="text-[11px] font-medium">{errorText}</span>
+        <div className="flex flex-col items-center justify-center gap-1.5 text-destructive p-3 text-center">
+          <span className="material-symbols-outlined text-2xl">broken_image</span>
+          <span className="text-label font-medium">{errorText}</span>
         </div>
       ) : (
         <img

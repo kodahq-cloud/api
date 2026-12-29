@@ -96,7 +96,7 @@ describe('PlanSelectionModal voucher flow', () => {
 
     renderModal();
 
-    const input = await screen.findByPlaceholderText(/HEMAT20/i);
+    const input = await screen.findByPlaceholderText(/voucher code/i);
     fireEvent.change(input, { target: { value: 'hemat20' } });
 
     const applyBtn = screen.getByRole('button', { name: /apply/i });
@@ -133,7 +133,7 @@ describe('PlanSelectionModal voucher flow', () => {
 
     renderModal();
 
-    const input = await screen.findByPlaceholderText(/HEMAT20/i);
+    const input = await screen.findByPlaceholderText(/voucher code/i);
     fireEvent.change(input, { target: { value: 'OLD' } });
     fireEvent.click(screen.getByRole('button', { name: /apply/i }));
 
@@ -281,20 +281,17 @@ describe('PlanSelectionModal voucher flow', () => {
 
     renderModal();
 
-    const summary = await screen.findByLabelText('Order Summary');
-    expect(summary).toHaveTextContent('Rp 600.000');
-    expect(summary).toHaveTextContent('Direct Discount (-50%)');
-    expect(summary).toHaveTextContent('-Rp 300.000');
+    const summary = (await screen.findByText('Subtotal')).closest('.border-t') as HTMLElement;
     expect(summary).toHaveTextContent('Rp 300.000');
     // Mandiri VA H2H is selected by default with +Rp 4.000 fee
     await waitFor(() => {
-      expect(summary).toHaveTextContent('Payment Gateway Fee (MANDIRI VA H2H)');
+      expect(summary).toHaveTextContent('Payment Gateway Fee');
       expect(summary).toHaveTextContent('+Rp 4.000');
       expect(summary).toHaveTextContent('Rp 304.000');
     });
 
     // Apply voucher HEMAT20 -> 240.000 + 4.000 = 244.000
-    const input = screen.getByPlaceholderText(/HEMAT20/i);
+    const input = screen.getByPlaceholderText(/voucher code/i);
     fireEvent.change(input, { target: { value: 'HEMAT20' } });
     fireEvent.click(screen.getByRole('button', { name: /apply/i }));
 

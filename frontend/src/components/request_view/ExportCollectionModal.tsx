@@ -1,4 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem, Environment } from '../../types/request';
 import {
   exportToPostmanCollection,
@@ -429,9 +438,9 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               indeterminate={isIndeterminate}
               disabled={descendantReqs.length === 0}
               onChange={() => toggleFolder(folder.id)}
-              className="w-3.5 h-3.5 rounded border-outline-variant accent-primary"
+              className="size-3.5 rounded border-outline-variant accent-primary"
             />
-            <span className="material-symbols-outlined text-[14px] text-amber-500">folder</span>
+            <span className="material-symbols-outlined text-sm text-warning">folder</span>
             <span className="truncate">{folder.name}</span>
           </label>
           {directReqs.map((req) => (
@@ -444,9 +453,9 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 type="checkbox"
                 checked={selectedRequestIds.has(req.id)}
                 onChange={() => toggleRequest(req.id)}
-                className="w-3.5 h-3.5 rounded border-outline-variant accent-primary"
+                className="size-3.5 rounded border-outline-variant accent-primary"
               />
-              <span className="text-[10px] font-bold uppercase w-10 shrink-0 text-primary">
+              <span className="text-2xs font-bold uppercase w-10 shrink-0 text-primary">
                 {req.method}
               </span>
               <span className="truncate">{req.name}</span>
@@ -522,41 +531,40 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
   ];
 
   return (
-    <div
-      data-testid="export-collection-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50 animate-fade-in"
+      className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh]"
     >
-      <div
-        className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div data-testid="export-collection-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-outline-variant/60 shrink-0">
+        <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[18px]">download</span>
+            <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <span className="material-symbols-outlined text-lg">download</span>
             </div>
             <div>
-              <h2 className="text-sm font-bold text-on-surface">
+              <DialogTitle className="text-sm font-bold text-on-surface">
                 {t('export.title', 'Export Collection')}
-              </h2>
-              <p className="text-[11px] text-on-surface-variant">
+              </DialogTitle>
+              <DialogDescription className="text-label text-on-surface-variant">
                 {projectName || t('export.currentProject', 'Current Project')}
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+            className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
+            <span className="material-symbols-outlined text-lg">close</span>
+          </Button>
+        </DialogHeader>
 
         {/* Content */}
-        <div className="p-4 space-y-4 text-xs overflow-y-auto">
+        <DialogBody className="p-4 space-y-4 text-xs">
           {/* Format Options */}
           <div className="space-y-2">
             <label className="font-semibold text-on-surface">
@@ -577,12 +585,12 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-xs">{card.label}</span>
                     {format === card.id && (
-                      <span className="material-symbols-outlined text-[16px] text-primary">
+                      <span className="material-symbols-outlined text-base text-primary">
                         check_circle
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] text-on-surface-variant font-normal">
+                  <span className="text-2xs text-on-surface-variant font-normal">
                     {card.desc}
                   </span>
                 </button>
@@ -602,9 +610,9 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 value={customFilename}
                 onChange={(e) => setCustomFilename(e.target.value)}
                 placeholder={defaultBaseName}
-                className="flex-1 px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-none focus:border-primary"
+                className="flex-1 px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-hidden focus:border-primary"
               />
-              <span className="text-[11px] font-mono text-on-surface-variant shrink-0">
+              <span className="text-label font-mono text-on-surface-variant shrink-0">
                 {FORMAT_EXTENSIONS[format]}
               </span>
             </div>
@@ -623,7 +631,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   value={openApiVersion}
                   onChange={(e) => setOpenApiVersion(e.target.value)}
                   placeholder="1.0.0"
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-none focus:border-primary"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-hidden focus:border-primary"
                 />
               </div>
               <div className="col-span-2 space-y-1">
@@ -636,7 +644,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   value={openApiServerUrl}
                   onChange={(e) => setOpenApiServerUrl(e.target.value)}
                   placeholder="https://api.example.com"
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-none focus:border-primary"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-hidden focus:border-primary"
                 />
               </div>
             </div>
@@ -652,7 +660,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 <select
                   value={selectedEnv?.id || ''}
                   onChange={(e) => setSelectedEnvId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-none focus:border-primary"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-xs focus:outline-hidden focus:border-primary"
                 >
                   {environments.map((env) => (
                     <option key={env.id} value={env.id}>
@@ -661,7 +669,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   ))}
                 </select>
               ) : (
-                <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-[11px]">
+                <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant text-label">
                   {t('export.noEnvironments', 'No environments available in this project.')}
                 </div>
               )}
@@ -679,7 +687,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   type="button"
                   data-testid="export-scope-toggle"
                   onClick={() => setCustomSelection((prev) => !prev)}
-                  className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                  className="text-label font-medium text-primary hover:underline cursor-pointer"
                 >
                   {customSelection
                     ? t('export.useAllItems', 'Export all items')
@@ -695,9 +703,9 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                     value={scopeQuery}
                     onChange={(e) => setScopeQuery(e.target.value)}
                     placeholder={t('export.searchScopePlaceholder', 'Filter requests by name, method, or URL...')}
-                    className="w-full px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant text-on-surface text-[11px] focus:outline-none focus:border-primary"
+                    className="w-full px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant text-on-surface text-label focus:outline-hidden focus:border-primary"
                   />
-                  <div className="flex items-center justify-between border-b border-outline-variant/50 pb-1.5 text-[11px]">
+                  <div className="flex items-center justify-between border-b border-outline-variant/50 pb-1.5 text-label">
                     <span className="text-on-surface-variant">
                       {selectedRequestIds.size} / {requests.length}{' '}
                       {t('export.selectedCount', 'selected')}
@@ -731,9 +739,9 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                           type="checkbox"
                           checked={selectedRequestIds.has(req.id)}
                           onChange={() => toggleRequest(req.id)}
-                          className="w-3.5 h-3.5 rounded border-outline-variant accent-primary"
+                          className="size-3.5 rounded border-outline-variant accent-primary"
                         />
-                        <span className="text-[10px] font-bold uppercase w-10 shrink-0 text-primary">
+                        <span className="text-2xs font-bold uppercase w-10 shrink-0 text-primary">
                           {req.method}
                         </span>
                         <span className="truncate">{req.name}</span>
@@ -753,7 +761,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   type="checkbox"
                   checked={includeEnvironments}
                   onChange={(e) => setIncludeEnvironments(e.target.checked)}
-                  className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
+                  className="size-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
                 />
                 <span>
                   {t('export.includeEnvironments', 'Include {count} Environment(s)').replace(
@@ -770,7 +778,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 data-testid="sanitize-secrets-checkbox"
                 checked={sanitizeSecrets}
                 onChange={(e) => setSanitizeSecrets(e.target.checked)}
-                className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
+                className="size-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
               />
               <span>
                 {t(
@@ -787,7 +795,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   data-testid="minify-json-checkbox"
                   checked={minifyJson}
                   onChange={(e) => setMinifyJson(e.target.checked)}
-                  className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
+                  className="size-4 rounded border-outline-variant text-primary focus:ring-primary accent-primary"
                 />
                 <span>{t('export.minifyJson', 'Minify JSON output')}</span>
               </label>
@@ -796,8 +804,8 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
 
           {/* OpenAPI Protocol Warning */}
           {skippedProtocolCount > 0 && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-amber-400">
-              <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">warning</span>
+            <div className="bg-warning/10 border border-warning/30 rounded-xl p-2.5 flex items-start gap-2 text-label text-warning">
+              <span className="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
               <span>
                 {t(
                   'export.openApiSkippedWarning',
@@ -812,10 +820,10 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
             {format === 'postman-env' ? (
               <>
                 <div className="text-center">
-                  <div className="font-bold text-sm text-amber-500">
+                  <div className="font-bold text-sm text-warning">
                     {selectedEnv ? 1 : 0}
                   </div>
-                  <div className="text-[10px] text-on-surface-variant">
+                  <div className="text-2xs text-on-surface-variant">
                     {t('export.summaryEnvs', 'Envs')}
                   </div>
                 </div>
@@ -824,7 +832,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   <div className="font-bold text-sm text-primary">
                     {selectedEnv?.variables?.length || 0}
                   </div>
-                  <div className="text-[10px] text-on-surface-variant">
+                  <div className="text-2xs text-on-surface-variant">
                     {t('export.summaryVariables', 'Variables')}
                   </div>
                 </div>
@@ -833,22 +841,22 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               <>
                 <div className="text-center">
                   <div className="font-bold text-sm text-primary">{filteredFolders.length}</div>
-                  <div className="text-[10px] text-on-surface-variant">
+                  <div className="text-2xs text-on-surface-variant">
                     {t('export.summaryFolders', 'Folders')}
                   </div>
                 </div>
                 <div className="h-6 border-r border-outline-variant/60" />
                 <div className="text-center">
-                  <div className="font-bold text-sm text-emerald-500">
+                  <div className="font-bold text-sm text-success">
                     {isHttpOnlyFormat ? httpCompatibleCount : filteredRequests.length}
                     {skippedProtocolCount > 0 && (
-                      <span className="text-[11px] text-on-surface-variant font-normal">
+                      <span className="text-label text-on-surface-variant font-normal">
                         {' '}
                         / {filteredRequests.length}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-on-surface-variant">
+                  <div className="text-2xs text-on-surface-variant">
                     {t('export.summaryRequests', 'Requests')}
                   </div>
                 </div>
@@ -856,10 +864,10 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   <>
                     <div className="h-6 border-r border-outline-variant/60" />
                     <div className="text-center">
-                      <div className="font-bold text-sm text-amber-500">
+                      <div className="font-bold text-sm text-warning">
                         {includeEnvironments ? environments.length : 0}
                       </div>
-                      <div className="text-[10px] text-on-surface-variant">
+                      <div className="text-2xs text-on-surface-variant">
                         {t('export.summaryEnvs', 'Envs')}
                       </div>
                     </div>
@@ -872,32 +880,32 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
           {/* Preview Drawer */}
           {showPreview && exportPayload && (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
+              <div className="flex items-center justify-between text-label text-on-surface-variant">
                 <span className="font-semibold text-on-surface">
                   {t('export.previewTitle', 'Output Preview')}
                 </span>
-                <span className="font-mono text-[10px]">{exportPayload.filename}</span>
+                <span className="font-mono text-2xs">{exportPayload.filename}</span>
               </div>
               <pre
                 data-testid="export-preview-code"
-                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 max-h-52 overflow-auto font-mono text-[11px] text-on-surface whitespace-pre-wrap break-all"
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 max-h-52 overflow-auto font-mono text-label text-on-surface whitespace-pre-wrap break-all"
               >
                 {exportPayload.content}
               </pre>
             </div>
           )}
-        </div>
+        </DialogBody>
 
         {/* Footer */}
-        <div className="p-4 border-t border-outline-variant/60 flex items-center justify-between gap-2 bg-surface-container shrink-0">
-          <button
-            type="button"
+        <DialogFooter className="p-4 border-outline-variant/60 justify-between bg-surface-container">
+          <Button
+            variant="ghost"
             data-testid="toggle-preview-btn"
             disabled={!exportPayload || !canExport}
             onClick={() => setShowPreview((prev) => !prev)}
-            className="px-3 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
           >
-            <span className="material-symbols-outlined text-[15px]">
+            <span className="material-symbols-outlined text-icon-sm">
               {showPreview ? 'visibility_off' : 'visibility'}
             </span>
             <span>
@@ -905,40 +913,39 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                 ? t('export.hidePreview', 'Hide Preview')
                 : t('export.preview', 'Preview')}
             </span>
-          </button>
+          </Button>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+              className="rounded-xl font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
             >
               {t('common.cancel', 'Cancel')}
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
               data-testid="copy-export-btn"
               disabled={!exportPayload || !canExport}
               onClick={handleCopy}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-outline-variant bg-surface-container-high hover:bg-surface-container-highest text-on-surface transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="rounded-xl font-semibold border-outline-variant bg-surface-container-high hover:bg-surface-container-highest text-on-surface"
             >
-              <span className="material-symbols-outlined text-[14px]">
+              <span className="material-symbols-outlined text-sm">
                 {copied ? 'check' : 'content_copy'}
               </span>
               <span>
                 {copied ? t('export.copied', 'Copied!') : t('export.copy', 'Copy')}
               </span>
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
               data-testid="confirm-export-btn"
               disabled={!exportPayload || !canExport}
               onClick={handleExport}
-              className="px-4 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs"
             >
-              <span className="material-symbols-outlined text-[14px]">file_download</span>
+              <span className="material-symbols-outlined text-sm">file_download</span>
               <span>
                 {format === 'openapi-yaml'
                   ? t('export.downloadYaml', 'Download .yaml')
@@ -946,10 +953,10 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                     ? t('export.downloadSh', 'Download .sh')
                     : t('export.downloadJson', 'Download .json')}
               </span>
-            </button>
+            </Button>
           </div>
-        </div>
+        </DialogFooter>
       </div>
-    </div>
+    </Dialog>
   );
 };

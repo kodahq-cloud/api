@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../core/ui';
 import { CreateWorkspace } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { useI18n } from '../utils/i18n';
@@ -27,8 +28,6 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
@@ -56,84 +55,76 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-        <div className="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low">
-          <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[22px]">domain_add</span>
-            <h2 className="font-headline-sm text-base font-bold text-on-surface">
-              {t('workspace.createTitle', 'Create New Workspace')}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
-            aria-label="Close"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel={t('workspace.createTitle', 'Create New Workspace')}
+      overlayClassName="z-50 animate-fade-in"
+      className="max-w-md bg-surface-container border-outline-variant rounded-2xl"
+    >
+      <DialogHeader className="px-6 py-4 bg-surface-container-low border-outline-variant/60">
+        <div className="flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-primary text-icon-lg">domain_add</span>
+          <DialogTitle className="font-headline-sm text-base font-bold text-on-surface">
+            {t('workspace.createTitle', 'Create New Workspace')}
+          </DialogTitle>
         </div>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+          <span className="material-symbols-outlined text-lg">close</span>
+        </Button>
+      </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="flex flex-col min-h-0">
+        <DialogBody className="p-6 space-y-4">
           {errorMessage && (
             <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium flex items-start gap-2">
-              <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">error</span>
+              <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
               <span>{errorMessage}</span>
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-on-surface-variant mb-1.5">
+          <div className="space-y-1.5">
+            <Label className="block text-xs font-semibold text-on-surface-variant">
               {t('workspace.nameLabel', 'Workspace Name')}
-            </label>
-            <input
+            </Label>
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('workspace.namePlaceholder', 'e.g. Engineering Team')}
               autoFocus
               disabled={isSubmitting}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:outline-none text-sm text-on-surface placeholder:text-on-surface-variant/50"
+              className="h-10 rounded-xl bg-surface-container-lowest border-outline-variant text-sm"
             />
           </div>
 
-          <p className="text-[11px] text-on-surface-variant leading-relaxed">
+          <p className="text-label text-on-surface-variant leading-relaxed">
             {t(
               'workspace.proSyncNote',
               'Workspaces are synced end-to-end encrypted with your Pro account. You can create unlimited workspaces and invite Pro members.'
             )}
           </p>
+        </DialogBody>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-highest transition-colors cursor-pointer"
-            >
-              {t('common.cancel', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || !name.trim()}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary transition-all shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-            >
-              {isSubmitting ? (
-                <>
-                  <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                  <span>{t('common.creating', 'Creating...')}</span>
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-[16px]">add_circle</span>
-                  <span>{t('workspace.createButton', 'Create Workspace')}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <DialogFooter className="px-6 py-3.5 gap-2.5">
+          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+            {t('common.cancel', 'Cancel')}
+          </Button>
+          <Button type="submit" disabled={isSubmitting || !name.trim()}>
+            {isSubmitting ? (
+              <>
+                <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                <span>{t('common.creating', 'Creating...')}</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-base">add_circle</span>
+                <span>{t('workspace.createButton', 'Create Workspace')}</span>
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 };

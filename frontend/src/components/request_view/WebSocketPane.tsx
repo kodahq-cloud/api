@@ -316,17 +316,17 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
       <div className="p-3 border-b border-outline-variant/60 bg-surface-container-low flex items-center gap-3">
         <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface-container border border-outline-variant/50">
           <span
-            className={`w-2 h-2 rounded-full ${
+            className={`size-2 rounded-full ${
               connectionStatus === 'connected'
-                ? 'bg-emerald-500 animate-pulse'
+                ? 'bg-success animate-pulse'
                 : connectionStatus === 'connecting'
-                ? 'bg-amber-500 animate-spin'
+                ? 'bg-warning animate-spin'
                 : connectionStatus === 'error'
                 ? 'bg-error'
                 : 'bg-on-surface-variant/40'
             }`}
           />
-          <span className="font-mono uppercase text-[10px] font-bold tracking-wider text-on-surface">
+          <span className="font-mono uppercase text-2xs font-bold tracking-wider text-on-surface">
             {connectionStatus}
           </span>
         </div>
@@ -351,7 +351,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             onClick={handleDisconnect}
             className="px-4 py-1.5 rounded-xl font-bold bg-error/15 text-error border border-error/30 hover:bg-error/25 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <span className="material-symbols-outlined text-[16px]">link_off</span>
+            <span className="material-symbols-outlined text-base">link_off</span>
             <span>Disconnect</span>
           </button>
         ) : (
@@ -361,7 +361,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             onClick={handleConnect}
             className="px-4 py-1.5 rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px]">power</span>
+            <span className="material-symbols-outlined text-base">power</span>
             <span>Connect</span>
           </button>
         )}
@@ -370,7 +370,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
       {errorMessage && (
         <div className="px-4 py-2 bg-error/10 border-b border-error/20 text-error flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[16px]">error</span>
+            <span className="material-symbols-outlined text-base">error</span>
             <span>{errorMessage}</span>
           </div>
           <button
@@ -378,7 +378,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             onClick={() => setErrorMessage(null)}
             className="text-error hover:opacity-80"
           >
-            <span className="material-symbols-outlined text-[16px]">close</span>
+            <span className="material-symbols-outlined text-base">close</span>
           </button>
         </div>
       )}
@@ -391,7 +391,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             <button
               type="button"
               onClick={() => setActiveLeftTab('message')}
-              className={`px-3 py-1.5 text-[11px] font-bold border-b-2 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 text-label font-bold border-b-2 transition-colors cursor-pointer ${
                 activeLeftTab === 'message'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -402,7 +402,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             <button
               type="button"
               onClick={() => setActiveLeftTab('headers')}
-              className={`px-3 py-1.5 text-[11px] font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 text-label font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1 ${
                 activeLeftTab === 'headers'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -410,7 +410,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             >
               <span>Handshake Headers</span>
               {headers.filter((h) => h.enabled && h.key).length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-primary/15 text-primary text-[9px]">
+                <span className="px-1.5 py-0.2 rounded-full bg-primary/15 text-primary text-3xs">
                   {headers.filter((h) => h.enabled && h.key).length}
                 </span>
               )}
@@ -432,14 +432,14 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                         updateComposerMessage(JSON.stringify(parsed, null, 2));
                       } catch {}
                     }}
-                    className="px-2 py-0.5 rounded text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer"
+                    className="px-2 py-0.5 rounded text-label text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer"
                   >
                     Format JSON
                   </button>
                   <button
                     type="button"
                     onClick={() => updateComposerMessage('')}
-                    className="px-2 py-0.5 rounded text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer"
+                    className="px-2 py-0.5 rounded text-label text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer"
                   >
                     Clear
                   </button>
@@ -451,11 +451,11 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                 value={outgoingMessage}
                 onChange={(e) => updateComposerMessage(e.target.value)}
                 placeholder="Type JSON or raw message payload to send over WebSocket..."
-                className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-xs text-on-surface focus:outline-none focus:border-primary resize-none transition-colors"
+                className="w-full flex-1 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl font-mono text-xs text-on-surface focus:outline-hidden focus:border-primary resize-none transition-colors"
               />
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] text-on-surface-variant">
+                <span className="text-label text-on-surface-variant">
                   Payload: {new Blob([outgoingMessage]).size} bytes
                 </span>
                 <button
@@ -469,7 +469,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                       : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">send</span>
+                  <span className="material-symbols-outlined text-base">send</span>
                   <span>Send Frame</span>
                 </button>
               </div>
@@ -477,30 +477,30 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
           ) : (
             <div className="flex-1 flex flex-col p-4 space-y-3 overflow-y-auto">
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-on-surface">Subprotocols (comma-separated)</label>
+                <label className="text-label font-semibold text-on-surface">Subprotocols (comma-separated)</label>
                 <input
                   type="text"
                   value={subprotocolsInput}
                   onChange={(e) => setSubprotocolsInput(e.target.value)}
                   placeholder="e.g. graphql-ws, v1.json"
-                  className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-xs text-on-surface focus:outline-none focus:border-primary"
+                  className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-xs text-on-surface focus:outline-hidden focus:border-primary"
                 />
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] font-semibold text-on-surface">Custom Handshake Headers</span>
+                <span className="text-label font-semibold text-on-surface">Custom Handshake Headers</span>
                 <button
                   type="button"
                   onClick={handleAddHeader}
-                  className="px-2 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-lg text-[11px] font-medium text-on-surface flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-lg text-label font-medium text-on-surface flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[14px]">add</span>
+                  <span className="material-symbols-outlined text-sm">add</span>
                   <span>Add Header</span>
                 </button>
               </div>
 
               {headers.length === 0 ? (
-                <p className="text-[11px] text-on-surface-variant py-4 text-center">
+                <p className="text-label text-on-surface-variant py-4 text-center">
                   No custom headers. Add Authorization, Cookie, or X-* headers for the WebSocket handshake.
                 </p>
               ) : (
@@ -518,21 +518,21 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                         placeholder="Header Key"
                         value={h.key}
                         onChange={(e) => handleUpdateHeader(h.id, { key: e.target.value })}
-                        className="flex-1 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-[11px] text-on-surface focus:outline-none focus:border-primary"
+                        className="flex-1 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-label text-on-surface focus:outline-hidden focus:border-primary"
                       />
                       <input
                         type="text"
                         placeholder="Value"
                         value={h.value}
                         onChange={(e) => handleUpdateHeader(h.id, { value: e.target.value })}
-                        className="flex-1 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-[11px] text-on-surface focus:outline-none focus:border-primary"
+                        className="flex-1 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-label text-on-surface focus:outline-hidden focus:border-primary"
                       />
                       <button
                         type="button"
                         onClick={() => handleDeleteHeader(h.id)}
                         className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px]">delete</span>
+                        <span className="material-symbols-outlined text-icon-sm">delete</span>
                       </button>
                     </div>
                   ))}
@@ -547,17 +547,17 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
           {/* Log Controls */}
           <div className="p-3 border-b border-outline-variant/60 bg-surface-container-lowest flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-1 max-w-xs bg-surface-container px-2 py-1 rounded-lg border border-outline-variant/40">
-              <span className="material-symbols-outlined text-[14px] text-on-surface-variant">search</span>
+              <span className="material-symbols-outlined text-sm text-on-surface-variant">search</span>
               <input
                 type="text"
                 placeholder="Filter messages..."
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                className="bg-transparent text-xs text-on-surface outline-none w-full"
+                className="bg-transparent text-xs text-on-surface outline-hidden w-full"
               />
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="flex items-center bg-surface-container rounded-lg border border-outline-variant/40 p-0.5 text-[10px]">
+              <div className="flex items-center bg-surface-container rounded-lg border border-outline-variant/40 p-0.5 text-2xs">
                 {(['all', 'sent', 'received'] as const).map((dir) => (
                   <button
                     key={dir}
@@ -573,7 +573,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-on-surface-variant">
+              <span className="text-label text-on-surface-variant">
                 {filteredMessages.length} frames
               </span>
               <button
@@ -582,7 +582,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
                 title="Clear Message Log"
               >
-                <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
+                <span className="material-symbols-outlined text-base">delete_sweep</span>
               </button>
             </div>
           </div>
@@ -591,9 +591,9 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
           <div className="flex-1 p-3 space-y-2.5 overflow-y-auto font-mono text-xs">
             {filteredMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/50 p-6">
-                <span className="material-symbols-outlined text-[28px] mb-1">history</span>
+                <span className="material-symbols-outlined text-icon-xl mb-1">history</span>
                 <p className="text-xs">No WebSocket messages yet</p>
-                <p className="text-[10px] mt-0.5">Connect to a WebSocket server and send frames to see real-time communication.</p>
+                <p className="text-2xs mt-0.5">Connect to a WebSocket server and send frames to see real-time communication.</p>
               </div>
             ) : (
               filteredMessages.map((msg) => (
@@ -601,23 +601,23 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                   key={msg.id}
                   className={`p-2.5 rounded-xl border flex flex-col gap-1 transition-all ${
                     msg.direction === 'sent'
-                      ? 'bg-[var(--koda-accent-hover)]/5 border-[var(--koda-accent)]/25 ml-4'
-                      : 'bg-emerald-500/5 border-emerald-500/25 mr-4'
+                      ? 'bg-primary-hover/5 border-primary/25 ml-4'
+                      : 'bg-success/5 border-success/25 mr-4'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] pb-1 border-b border-outline-variant/30">
+                  <div className="flex items-center justify-between text-2xs pb-1 border-b border-outline-variant/30">
                     <span
                       className={`px-1.5 py-0.5 rounded font-bold uppercase ${
                         msg.direction === 'sent'
-                          ? 'bg-[var(--koda-accent-hover)]/15 text-[var(--koda-accent)]'
-                          : 'bg-emerald-500/15 text-emerald-400'
+                          ? 'bg-primary-hover/15 text-primary'
+                          : 'bg-success/15 text-success'
                       }`}
                     >
                       {msg.direction === 'sent' ? '↑ OUT' : '↓ IN'}
                     </span>
                     <span className="text-on-surface-variant/70">{msg.timestamp} ({msg.sizeBytes} B)</span>
                   </div>
-                  <pre className="whitespace-pre-wrap break-all text-[11px] text-on-surface">
+                  <pre className="whitespace-pre-wrap break-all text-label text-on-surface">
                     {msg.data}
                   </pre>
                 </div>

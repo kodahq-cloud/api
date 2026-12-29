@@ -262,7 +262,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
   return (
     <div className="p-2.5 space-y-2">
       {/* Radio Selector */}
-      <div className="flex items-center gap-3 flex-wrap pb-1.5 border-b border-outline-variant/60 text-[11px]">
+      <div className="flex items-center gap-3 flex-wrap pb-1.5 border-b border-outline-variant/60 text-label">
         {bodyTypes.map((bt) => (
           <label
             key={bt.type}
@@ -273,7 +273,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
               name="body-type"
               checked={currentType === bt.type}
               onChange={() => handleTypeChange(bt.type)}
-              className="w-3 h-3 accent-primary text-primary"
+              className="size-3 accent-primary text-primary"
             />
             <span className={currentType === bt.type ? 'font-bold text-on-surface' : ''}>
               {bt.label}
@@ -285,8 +285,8 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
       {/* None */}
       {currentType === 'none' && (
         <div className="p-4 text-center text-on-surface-variant/70 border border-dashed border-outline-variant rounded-lg bg-surface-container-low">
-          <span className="material-symbols-outlined text-[20px] mb-0.5">block</span>
-          <p className="text-[11px] font-medium text-on-surface">{t('request.noBody', 'This request does not have a body')}</p>
+          <span className="material-symbols-outlined text-xl mb-0.5">block</span>
+          <p className="text-label font-medium text-on-surface">{t('request.noBody', 'This request does not have a body')}</p>
         </div>
       )}
 
@@ -296,7 +296,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
           <div className="border border-outline-variant/60 rounded-lg overflow-visible bg-surface-container-low">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant/60 bg-surface-container-high/30 text-[11px] font-semibold text-on-surface-variant">
+                <tr className="border-b border-outline-variant/60 bg-surface-container-high/30 text-label font-semibold text-on-surface-variant">
                   <th className="w-8 px-1.5 py-1.5 text-center border-r border-outline-variant/40"></th>
                   <th className="px-2.5 py-1.5 w-[30%] border-r border-outline-variant/40">Key</th>
                   <th className="px-2.5 py-1.5 w-[35%] border-r border-outline-variant/40">Value</th>
@@ -321,7 +321,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                             type="checkbox"
                             checked={item.enabled}
                             onChange={(e) => handleFormDataChange(index, 'enabled', e.target.checked)}
-                            className="w-3.5 h-3.5 rounded border-outline-variant text-primary accent-primary cursor-pointer align-middle"
+                            className="size-3.5 rounded border-outline-variant text-primary accent-primary cursor-pointer align-middle"
                           />
                         )}
                       </td>
@@ -354,11 +354,11 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                               }
                               aria-haspopup="listbox"
                               aria-expanded={isTypeDropdownOpen}
-                              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-label font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
                             >
                               <span>{isFileType ? 'File' : 'Text'}</span>
                               <span
-                                className={`material-symbols-outlined text-[14px] transition-transform ${
+                                className={`material-symbols-outlined text-sm transition-transform ${
                                   isTypeDropdownOpen ? 'rotate-180' : ''
                                 }`}
                               >
@@ -412,8 +412,8 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         {isFileType ? (
                           <div className="flex items-center gap-1.5 py-0.5">
                             {item.fileName || item.value ? (
-                              <div className="flex items-center gap-1 px-2 py-0.5 bg-primary/10 border border-primary/30 rounded-md text-[10px] text-primary font-mono max-w-[180px]">
-                                <span className="material-symbols-outlined text-[13px]">attach_file</span>
+                              <div className="flex items-center gap-1 px-2 py-0.5 bg-primary/10 border border-primary/30 rounded-md text-2xs text-primary font-mono max-w-[180px]">
+                                <span className="material-symbols-outlined text-ui">attach_file</span>
                                 <span className="truncate" title={item.fileName || item.value}>{item.fileName || item.value}</span>
                                 <button
                                   type="button"
@@ -430,12 +430,12 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                                   className="text-primary hover:text-error ml-1 cursor-pointer"
                                   title="Clear file"
                                 >
-                                  <span className="material-symbols-outlined text-[12px]">close</span>
+                                  <span className="material-symbols-outlined text-xs">close</span>
                                 </button>
                               </div>
                             ) : null}
-                            <label className="px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant/60 rounded-md text-[10px] font-medium text-on-surface-variant hover:text-on-surface cursor-pointer flex items-center gap-1 transition-colors">
-                              <span className="material-symbols-outlined text-[12px]">upload_file</span>
+                            <label className="px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant/60 rounded-md text-2xs font-medium text-on-surface-variant hover:text-on-surface cursor-pointer flex items-center gap-1 transition-colors">
+                              <span className="material-symbols-outlined text-xs">upload_file</span>
                               <span>{item.fileName || item.value ? 'Change' : 'Select Files'}</span>
                               <input
                                 type="file"
@@ -480,7 +480,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                             placeholder="Value"
                             activeEnvironment={activeEnvironment}
                             onHoverVar={onHoverVar}
-                            className="py-0 px-1 text-on-surface text-[11px]"
+                            className="py-0 px-1 text-on-surface text-label"
                           />
                         )}
                       </td>
@@ -490,7 +490,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                           value={item.description || ''}
                           onChange={(e) => handleFormDataChange(index, 'description', e.target.value)}
                           placeholder="Description"
-                          className="w-full bg-transparent px-0.5 py-0.5 text-xs text-on-surface-variant placeholder:text-on-surface-variant/40 outline-none"
+                          className="w-full bg-transparent px-0.5 py-0.5 text-xs text-on-surface-variant placeholder:text-on-surface-variant/40 outline-hidden"
                         />
                       </td>
                       <td className="px-1 py-0.5 text-center">
@@ -500,7 +500,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                             onClick={() => handleDeleteFormData(index)}
                             className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                           >
-                            <span className="material-symbols-outlined text-[13px]">close</span>
+                            <span className="material-symbols-outlined text-ui">close</span>
                           </button>
                         )}
                       </td>
@@ -519,7 +519,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
           <div className="border border-outline-variant/60 rounded-lg overflow-hidden bg-surface-container-low">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-2xs font-semibold text-on-surface-variant uppercase tracking-wider">
                   <th className="w-6 px-1.5 py-1 text-center"></th>
                   <th className="px-2 py-1 w-1/3">Key</th>
                   <th className="px-2 py-1 w-1/3">Value</th>
@@ -527,7 +527,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                   <th className="w-6 px-1 py-1 text-center"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40 text-[11px]">
+              <tbody className="divide-y divide-outline-variant/40 text-label">
                 {effectiveUrlencoded.map((item, index) => (
                   <tr key={item.id || index} className="group hover:bg-surface-container-high/30 transition-colors">
                     <td className="px-1.5 py-0.5 text-center">
@@ -535,7 +535,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         type="checkbox"
                         checked={item.enabled}
                         onChange={(e) => handleUrlencodedChange(index, 'enabled', e.target.checked)}
-                        className="w-3 h-3 rounded border-outline-variant text-primary accent-primary cursor-pointer align-middle"
+                        className="size-3 rounded border-outline-variant text-primary accent-primary cursor-pointer align-middle"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -545,7 +545,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         placeholder="Key"
                         activeEnvironment={activeEnvironment}
                         onHoverVar={onHoverVar}
-                        className="py-0 px-1 text-on-surface text-[11px]"
+                        className="py-0 px-1 text-on-surface text-label"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -555,7 +555,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         placeholder="Value"
                         activeEnvironment={activeEnvironment}
                         onHoverVar={onHoverVar}
-                        className="py-0 px-1 text-on-surface text-[11px]"
+                        className="py-0 px-1 text-on-surface text-label"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -564,7 +564,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         value={item.description || ''}
                         onChange={(e) => handleUrlencodedChange(index, 'description', e.target.value)}
                         placeholder="Description (optional)"
-                        className="w-full bg-transparent px-1 py-0 text-[11px] text-on-surface-variant placeholder:text-on-surface-variant/40 outline-none"
+                        className="w-full bg-transparent px-1 py-0 text-label text-on-surface-variant placeholder:text-on-surface-variant/40 outline-hidden"
                       />
                     </td>
                     <td className="px-1 py-0.5 text-center">
@@ -574,7 +574,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                           onClick={() => handleDeleteUrlencoded(index)}
                           className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                         >
-                          <span className="material-symbols-outlined text-[13px]">close</span>
+                          <span className="material-symbols-outlined text-ui">close</span>
                         </button>
                       )}
                     </td>
@@ -591,12 +591,12 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
+              <span className="text-2xs font-semibold text-on-surface-variant uppercase tracking-wider">
                 Raw Payload
               </span>
               {activeEnvironment && activeEnvironment.variables && activeEnvironment.variables.filter((v) => v.enabled && v.key).length > 0 && (
                 <div className="hidden sm:flex items-center gap-1">
-                  <span className="text-[9px] text-on-surface-variant font-medium">Insert Env:</span>
+                  <span className="text-3xs text-on-surface-variant font-medium">Insert Env:</span>
                   <div className="flex items-center gap-1 overflow-x-auto max-w-[280px] no-scrollbar">
                     {activeEnvironment.variables
                       .filter((v) => v.enabled && v.key)
@@ -610,7 +610,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                             const toInsert = `{{${v.key}}}`;
                             handleRawChange(current ? `${current} ${toInsert}` : toInsert);
                           }}
-                          className="px-1.5 py-0.2 rounded bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 text-[9px] font-mono cursor-pointer transition-colors shrink-0"
+                          className="px-1.5 py-0.2 rounded bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 text-3xs font-mono cursor-pointer transition-colors shrink-0"
                           title={`Click to insert {{${v.key}}} (Value: ${v.value})`}
                         >
                           {`{{${v.key}}}`}
@@ -625,16 +625,16 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 <button
                   type="button"
                   onClick={handleJsonBeautify}
-                  className="text-[10px] px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-md text-primary hover:underline transition-colors cursor-pointer flex items-center gap-1 font-medium"
+                  className="text-2xs px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-md text-primary hover:underline transition-colors cursor-pointer flex items-center gap-1 font-medium"
                 >
-                  <span className="material-symbols-outlined text-[12px]">auto_fix_high</span>
+                  <span className="material-symbols-outlined text-xs">auto_fix_high</span>
                   <span>{t('request.beautify', 'Beautify')}</span>
                 </button>
               )}
               <select
                 value={rawType}
                 onChange={(e) => handleRawTypeChange(e.target.value as any)}
-                className="bg-surface-container text-on-surface text-[10px] font-semibold rounded px-2 py-0.5 border border-outline-variant/60 focus:outline-none cursor-pointer appearance-none"
+                className="bg-surface-container text-on-surface text-2xs font-semibold rounded px-2 py-0.5 border border-outline-variant/60 focus:outline-hidden cursor-pointer appearance-none"
               >
                 <option value="json" className="bg-surface-container text-on-surface">JSON</option>
                 <option value="text" className="bg-surface-container text-on-surface">Text</option>
@@ -667,17 +667,17 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
       {/* Binary */}
       {currentType === 'binary' && (
         <div className="p-4 border border-dashed border-outline-variant/80 rounded-xl bg-surface-container-low flex flex-col items-center justify-center text-center space-y-2.5">
-          <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-[20px]">upload_file</span>
+          <div className="size-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
+            <span className="material-symbols-outlined text-xl">upload_file</span>
           </div>
           {body.binary?.fileName ? (
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 px-3 py-1 bg-surface-container border border-outline-variant rounded-lg text-xs font-mono text-on-surface">
-                <span className="material-symbols-outlined text-primary text-[15px]">description</span>
+                <span className="material-symbols-outlined text-primary text-icon-sm">description</span>
                 <span className="font-bold">{body.binary.fileName}</span>
               </div>
               <div className="flex items-center justify-center gap-2">
-                <label className="text-[10px] text-primary hover:underline cursor-pointer font-medium">
+                <label className="text-2xs text-primary hover:underline cursor-pointer font-medium">
                   Change file
                   <input
                     type="file"
@@ -707,7 +707,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onChange({ ...body, binary: undefined })}
-                  className="text-[10px] text-error hover:underline cursor-pointer font-medium"
+                  className="text-2xs text-error hover:underline cursor-pointer font-medium"
                 >
                   Remove
                 </button>
@@ -717,10 +717,10 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
             <>
               <div>
                 <p className="text-xs font-semibold text-on-surface">Select a binary file to send in body</p>
-                <p className="text-[10px] text-on-surface-variant mt-0.5">Supported any image, pdf, archive, or binary stream</p>
+                <p className="text-2xs text-on-surface-variant mt-0.5">Supported any image, pdf, archive, or binary stream</p>
               </div>
               <label className="px-3 py-1 bg-primary text-on-primary rounded-lg text-xs font-bold hover:bg-primary/90 transition-colors cursor-pointer inline-flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[15px]">attach_file</span>
+                <span className="material-symbols-outlined text-icon-sm">attach_file</span>
                 <span>Select File</span>
                 <input
                   type="file"
@@ -763,7 +763,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 disabled={isFetchingSchema}
                 className="px-2.5 py-1 bg-primary text-on-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/90 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
               >
-                <span className={`material-symbols-outlined text-[15px] ${isFetchingSchema ? 'animate-spin' : ''}`}>
+                <span className={`material-symbols-outlined text-icon-sm ${isFetchingSchema ? 'animate-spin' : ''}`}>
                   {isFetchingSchema ? 'sync' : 'schema'}
                 </span>
                 <span>{isFetchingSchema ? 'Fetching...' : 'Fetch Schema'}</span>
@@ -779,7 +779,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                       : 'bg-surface border-outline-variant text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[15px]">account_tree</span>
+                  <span className="material-symbols-outlined text-icon-sm">account_tree</span>
                   <span>Schema Explorer</span>
                 </button>
               )}
@@ -789,14 +789,14 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 onClick={handleBeautifyGraphQL}
                 className="px-2.5 py-1 bg-surface border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer flex items-center gap-1"
               >
-                <span className="material-symbols-outlined text-[15px]">auto_fix_high</span>
+                <span className="material-symbols-outlined text-icon-sm">auto_fix_high</span>
                 <span>Beautify</span>
               </button>
             </div>
 
             {/* Operation Name */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-on-surface-variant font-medium">Operation Name:</span>
+              <span className="text-label text-on-surface-variant font-medium">Operation Name:</span>
               <input
                 type="text"
                 value={body.graphql?.operationName || ''}
@@ -812,14 +812,14 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                   });
                 }}
                 placeholder="optional"
-                className="px-2 py-0.5 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-none focus:border-primary w-28 font-mono"
+                className="px-2 py-0.5 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-hidden focus:border-primary w-28 font-mono"
               />
             </div>
           </div>
 
           {schemaError && (
             <div className="p-2 bg-error/10 border border-error/20 rounded-lg text-xs text-error flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[15px]">error</span>
+              <span className="material-symbols-outlined text-icon-sm">error</span>
               <span>{schemaError}</span>
             </div>
           )}
@@ -831,7 +831,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
               <div className="w-64 border border-outline-variant rounded-xl bg-surface-container-lowest p-3 flex flex-col max-h-[360px] overflow-y-auto shrink-0 animate-fade-in text-xs">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/60">
                   <span className="font-bold text-on-surface flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[16px] text-primary">account_tree</span>
+                    <span className="material-symbols-outlined text-base text-primary">account_tree</span>
                     <span>Schema Docs</span>
                   </span>
                   <button
@@ -839,13 +839,13 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                     onClick={() => setSchemaExplorerOpen(false)}
                     className="text-on-surface-variant hover:text-on-surface cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">close</span>
+                    <span className="material-symbols-outlined text-base">close</span>
                   </button>
                 </div>
 
                 {/* Queries List */}
                 <div className="space-y-1 mb-3">
-                  <span className="text-[10px] uppercase font-bold text-primary tracking-wider">Queries</span>
+                  <span className="text-2xs uppercase font-bold text-primary tracking-wider">Queries</span>
                   {schemaData.queries.map((q) => (
                     <div
                       key={q.name}
@@ -855,9 +855,9 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                     >
                       <div className="min-w-0">
                         <span className="font-mono font-semibold text-on-surface group-hover:text-primary">{q.name}</span>
-                        <div className="text-[10px] text-on-surface-variant/70 font-mono truncate">{q.returnType}</div>
+                        <div className="text-2xs text-on-surface-variant/70 font-mono truncate">{q.returnType}</div>
                       </div>
-                      <span className="material-symbols-outlined text-[13px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">add</span>
+                      <span className="material-symbols-outlined text-ui text-primary opacity-0 group-hover:opacity-100 transition-opacity">add</span>
                     </div>
                   ))}
                 </div>
@@ -865,7 +865,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 {/* Mutations List */}
                 {schemaData.mutations.length > 0 && (
                   <div className="space-y-1 mb-3">
-                    <span className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">Mutations</span>
+                    <span className="text-2xs uppercase font-bold text-warning tracking-wider">Mutations</span>
                     {schemaData.mutations.map((m) => (
                       <div
                         key={m.name}
@@ -874,10 +874,10 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         title={m.description || `Click to insert mutation ${m.name}`}
                       >
                         <div className="min-w-0">
-                          <span className="font-mono font-semibold text-on-surface group-hover:text-amber-500">{m.name}</span>
-                          <div className="text-[10px] text-on-surface-variant/70 font-mono truncate">{m.returnType}</div>
+                          <span className="font-mono font-semibold text-on-surface group-hover:text-warning">{m.name}</span>
+                          <div className="text-2xs text-on-surface-variant/70 font-mono truncate">{m.returnType}</div>
                         </div>
-                        <span className="material-symbols-outlined text-[13px] text-amber-500 opacity-0 group-hover:opacity-100 transition-opacity">add</span>
+                        <span className="material-symbols-outlined text-ui text-warning opacity-0 group-hover:opacity-100 transition-opacity">add</span>
                       </div>
                     ))}
                   </div>
@@ -886,9 +886,9 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 {/* Types List */}
                 {schemaData.types.length > 0 && (
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">Types</span>
+                    <span className="text-2xs uppercase font-bold text-on-surface-variant tracking-wider">Types</span>
                     {schemaData.types.slice(0, 20).map((t) => (
-                      <div key={t.name} className="p-1 text-[11px] font-mono text-on-surface-variant">
+                      <div key={t.name} className="p-1 text-label font-mono text-on-surface-variant">
                         <span>{t.name}</span>
                       </div>
                     ))}
@@ -900,7 +900,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
             {/* Query & Variables Editor Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-w-0">
               <div>
-                <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block mb-1.5">
+                <span className="text-label font-semibold text-on-surface-variant uppercase tracking-wider block mb-1.5">
                   GraphQL Query
                 </span>
                 <CodeEditor
@@ -922,7 +922,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 />
               </div>
               <div>
-                <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block mb-1.5">
+                <span className="text-label font-semibold text-on-surface-variant uppercase tracking-wider block mb-1.5">
                   GraphQL Variables (JSON)
                 </span>
                 <CodeEditor

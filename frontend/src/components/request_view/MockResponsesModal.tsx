@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Button,
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../../../../core/ui';
+import {
   ApiRequestItem,
   MockMatchMode,
   MockMatchOperator,
@@ -28,7 +36,7 @@ interface MockResponsesModalProps {
 }
 
 const iconBtn =
-  'w-6 h-6 rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed';
+  'size-6 rounded-md flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed';
 
 export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
   isOpen,
@@ -68,7 +76,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose, showAddMenu]);
 
-  if (!isOpen || !request) return null;
+  if (!request) return null;
 
   const selected = mocks.find((m) => m.id === selectedId) || null;
   const selectedIndex = selected ? mocks.indexOf(selected) : -1;
@@ -141,38 +149,37 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
   })();
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      closeOnEscape={false}
+      overlayClassName="z-70 animate-fade-in"
+      className="w-full max-w-5xl h-[80vh] max-h-[80vh] bg-surface border-outline-variant rounded-2xl shadow-2xl"
     >
-      <div
-        data-testid="mock-responses-modal"
-        className="w-full max-w-5xl h-[80vh] bg-surface border border-outline-variant rounded-2xl shadow-2xl flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div data-testid="mock-responses-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-outline-variant/60 bg-surface-container-low shrink-0">
+        <DialogHeader className="px-5 py-3.5 border-outline-variant/60 bg-surface-container-low">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="material-symbols-outlined text-primary text-[22px]">dns</span>
+            <span className="material-symbols-outlined text-primary text-icon-lg">dns</span>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-on-surface truncate">
+              <DialogTitle className="text-sm font-bold text-on-surface truncate">
                 {t('mock.editorTitle', 'Mock Responses')} · {request.name}
-              </h2>
-              <p className="text-[11px] text-on-surface-variant font-mono truncate">
+              </DialogTitle>
+              <DialogDescription className="text-label text-on-surface-variant font-mono truncate">
                 <span className="font-bold text-primary">{request.method}</span> {mockPathFromUrl(request.url)}
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button type="button" onClick={onClose} className={iconBtn + ' w-8 h-8'} aria-label={t('common.close', 'Close')}>
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('common.close', 'Close')}>
+            <span className="material-symbols-outlined text-xl">close</span>
+          </Button>
+        </DialogHeader>
 
         <div className="flex-1 flex overflow-hidden">
           {/* Response list (priority order) */}
           <aside className="w-72 border-r border-outline-variant/60 bg-surface-container-lowest flex flex-col shrink-0">
             <div className="px-3 py-2 flex items-center justify-between border-b border-outline-variant/40">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant">
                 {t('mock.priorityList', 'Responses (priority order)')}
               </span>
               <div className="relative">
@@ -181,9 +188,9 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                   data-testid="mock-add-btn"
                   disabled={readOnly}
                   onClick={() => setShowAddMenu((v) => !v)}
-                  className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  className="px-2 py-0.5 rounded-md text-label font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 flex items-center gap-1 cursor-pointer disabled:opacity-40"
                 >
-                  <span className="material-symbols-outlined text-[14px]">add</span>
+                  <span className="material-symbols-outlined text-sm">add</span>
                   {t('mock.add', 'Add')}
                 </button>
                 {showAddMenu && (
@@ -195,7 +202,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                         onClick={() => addMock(p.status)}
                         className="w-full px-3 py-1.5 text-left text-xs hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold ${statusColorClass(p.status)}`}>
+                        <span className={`px-1.5 py-0.5 rounded border font-mono text-2xs font-bold ${statusColorClass(p.status)}`}>
                           {p.status}
                         </span>
                         <span className="text-on-surface">{p.name}</span>
@@ -208,8 +215,8 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
 
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {mocks.length === 0 ? (
-                <div className="p-4 text-center text-[11px] text-on-surface-variant space-y-2">
-                  <span className="material-symbols-outlined text-[28px] text-on-surface-variant/50">dns</span>
+                <div className="p-4 text-center text-label text-on-surface-variant space-y-2">
+                  <span className="material-symbols-outlined text-icon-xl text-on-surface-variant/50">dns</span>
                   <p>{t('mock.empty', 'No mock responses yet. Add one to serve this endpoint from the mock server.')}</p>
                 </div>
               ) : (
@@ -224,15 +231,15 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                         : 'border-transparent hover:bg-surface-container'
                     } ${m.enabled ? '' : 'opacity-50'}`}
                   >
-                    <span className="w-4 text-[10px] font-mono text-on-surface-variant text-right shrink-0">{idx + 1}</span>
-                    <span className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold shrink-0 ${statusColorClass(m.status)}`}>
+                    <span className="w-4 text-2xs font-mono text-on-surface-variant text-right shrink-0">{idx + 1}</span>
+                    <span className={`px-1.5 py-0.5 rounded border font-mono text-2xs font-bold shrink-0 ${statusColorClass(m.status)}`}>
                       {m.status}
                     </span>
                     <span className="flex-1 min-w-0 text-xs text-on-surface truncate">{m.name || `Status ${m.status}`}</span>
                     {(m.matchRules?.filter((r) => r.enabled).length ?? 0) > 0 && (
                       <span
                         title={t('mock.hasConditions', 'Has request match conditions')}
-                        className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[9px] font-bold shrink-0"
+                        className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-3xs font-bold shrink-0"
                       >
                         {m.matchRules!.filter((r) => r.enabled).length}
                       </span>
@@ -246,7 +253,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                         aria-label={t('mock.moveUp', 'Higher priority')}
                         onClick={(e) => { e.stopPropagation(); move(idx, -1); }}
                       >
-                        <span className="material-symbols-outlined text-[15px]">arrow_upward</span>
+                        <span className="material-symbols-outlined text-icon-sm">arrow_upward</span>
                       </button>
                       <button
                         type="button"
@@ -256,14 +263,14 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                         aria-label={t('mock.moveDown', 'Lower priority')}
                         onClick={(e) => { e.stopPropagation(); move(idx, 1); }}
                       >
-                        <span className="material-symbols-outlined text-[15px]">arrow_downward</span>
+                        <span className="material-symbols-outlined text-icon-sm">arrow_downward</span>
                       </button>
                     </div>
                   </div>
                 ))
               )}
             </div>
-            <p className="px-3 py-2 text-[10px] text-on-surface-variant border-t border-outline-variant/40 leading-relaxed">
+            <p className="px-3 py-2 text-2xs text-on-surface-variant border-t border-outline-variant/40 leading-relaxed">
               {t('mock.priorityHint', 'The first enabled response matching the request is served (no conditions = fallback). Override with X-Koda-Mock-Status or X-Koda-Mock-Name.')}
             </p>
           </aside>
@@ -278,7 +285,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
               <fieldset disabled={readOnly} className="flex-1 flex flex-col overflow-y-auto p-4 gap-3 min-w-0">
                 <div className="flex items-end gap-3 flex-wrap">
                   <label className="flex-1 min-w-[180px]">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+                    <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
                       {t('mock.name', 'Name')}
                     </span>
                     <input
@@ -286,11 +293,11 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       type="text"
                       value={selected.name}
                       onChange={(e) => update(selected.id, { name: e.target.value })}
-                      className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs text-on-surface outline-none focus:border-primary"
+                      className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs text-on-surface outline-hidden focus:border-primary"
                     />
                   </label>
                   <label className="w-32">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+                    <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
                       {t('mock.status', 'Status code')}
                     </span>
                     <input
@@ -301,7 +308,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       list="mock-status-codes"
                       value={selected.status}
                       onChange={(e) => update(selected.id, { status: Number(e.target.value) || 0 })}
-                      className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface outline-none focus:border-primary"
+                      className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface outline-hidden focus:border-primary"
                     />
                     <datalist id="mock-status-codes">
                       {MOCK_STATUS_PRESETS.map((p) => (
@@ -310,7 +317,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                     </datalist>
                   </label>
                   <label className="w-32">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
+                    <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant block mb-1">
                       {t('mock.delay', 'Delay (ms)')}
                     </span>
                     <input
@@ -319,7 +326,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       max={60000}
                       value={selected.delayMs}
                       onChange={(e) => update(selected.id, { delayMs: Math.max(0, Number(e.target.value) || 0) })}
-                      className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface outline-none focus:border-primary"
+                      className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs font-mono text-on-surface outline-hidden focus:border-primary"
                     />
                   </label>
                   <label className="flex items-center gap-2 pb-1.5 text-xs text-on-surface cursor-pointer select-none">
@@ -338,7 +345,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                 <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest/60 p-3">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                      <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant">
                         {t('mock.conditions', 'Request match conditions')}
                       </span>
                       {(selected.matchRules?.length ?? 0) > 1 && (
@@ -346,7 +353,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                           data-testid="mock-match-mode"
                           value={selected.matchMode || 'all'}
                           onChange={(e) => update(selected.id, { matchMode: e.target.value as MockMatchMode })}
-                          className="px-2 py-0.5 bg-surface border border-outline-variant rounded-md text-[10px] font-semibold text-on-surface outline-none focus:border-primary"
+                          className="px-2 py-0.5 bg-surface border border-outline-variant rounded-md text-2xs font-semibold text-on-surface outline-hidden focus:border-primary"
                         >
                           <option value="all">{t('mock.matchAll', 'Match ALL (AND)')}</option>
                           <option value="any">{t('mock.matchAny', 'Match ANY (OR)')}</option>
@@ -361,14 +368,14 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                           matchRules: [...(selected.matchRules || []), createMatchRule()],
                         })
                       }
-                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
+                      className="text-label font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
                     >
-                      <span className="material-symbols-outlined text-[14px]">add</span>
+                      <span className="material-symbols-outlined text-sm">add</span>
                       {t('mock.addCondition', 'Add condition')}
                     </button>
                   </div>
                   {!selected.matchRules || selected.matchRules.length === 0 ? (
-                    <p className="text-[11px] text-on-surface-variant/80">
+                    <p className="text-label text-on-surface-variant/80">
                       {t('mock.noConditions', 'No conditions — matches any request (acts as fallback if placed below conditional responses).')}
                     </p>
                   ) : (
@@ -400,7 +407,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                               aria-label={t('mock.ruleTarget', 'Target')}
                               value={rule.target}
                               onChange={(e) => setRule({ target: e.target.value as MockMatchTarget })}
-                              className="px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-none focus:border-primary"
+                              className="px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-hidden focus:border-primary"
                             >
                               <option value="query">{t('mock.targetQuery', 'Query param')}</option>
                               <option value="header">{t('mock.targetHeader', 'Header')}</option>
@@ -415,14 +422,14 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                                 placeholder={keyPlaceholder}
                                 value={rule.key}
                                 onChange={(e) => setRule({ key: e.target.value })}
-                                className="w-28 sm:w-36 px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-none focus:border-primary"
+                                className="w-28 sm:w-36 px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-hidden focus:border-primary"
                               />
                             )}
                             <select
                               aria-label={t('mock.ruleOperator', 'Operator')}
                               value={rule.operator}
                               onChange={(e) => setRule({ operator: e.target.value as MockMatchOperator })}
-                              className="px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-none focus:border-primary"
+                              className="px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs text-on-surface outline-hidden focus:border-primary"
                             >
                               <option value="equals">{t('mock.opEquals', 'equals')}</option>
                               <option value="not_equals">{t('mock.opNotEquals', 'not equals')}</option>
@@ -439,7 +446,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                                 placeholder={t('mock.ruleValuePlaceholder', 'value')}
                                 value={rule.value}
                                 onChange={(e) => setRule({ value: e.target.value })}
-                                className="flex-1 min-w-[100px] px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-none focus:border-primary"
+                                className="flex-1 min-w-[100px] px-2 py-1 bg-surface border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-hidden focus:border-primary"
                               />
                             )}
                             <button
@@ -452,7 +459,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                                 })
                               }
                             >
-                              <span className="material-symbols-outlined text-[15px]">close</span>
+                              <span className="material-symbols-outlined text-icon-sm">close</span>
                             </button>
                           </div>
                         );
@@ -464,7 +471,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                 {/* Headers */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                    <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant">
                       {t('mock.headers', 'Response headers')}
                     </span>
                     <button
@@ -472,14 +479,14 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       onClick={() =>
                         update(selected.id, { headers: [...selected.headers, { key: '', value: '', enabled: true }] })
                       }
-                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
+                      className="text-label font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
                     >
-                      <span className="material-symbols-outlined text-[14px]">add</span>
+                      <span className="material-symbols-outlined text-sm">add</span>
                       {t('mock.addHeader', 'Add header')}
                     </button>
                   </div>
                   {selected.headers.length === 0 ? (
-                    <p className="text-[11px] text-on-surface-variant/80">
+                    <p className="text-label text-on-surface-variant/80">
                       {t('mock.noHeaders', 'No custom headers. Content-Type is set to JSON or plain text from the body.')}
                     </p>
                   ) : (
@@ -502,14 +509,14 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                               placeholder="Header"
                               value={h.key}
                               onChange={(e) => setHeader({ key: e.target.value })}
-                              className="w-1/3 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-none focus:border-primary"
+                              className="w-1/3 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-hidden focus:border-primary"
                             />
                             <input
                               type="text"
                               placeholder="Value"
                               value={h.value}
                               onChange={(e) => setHeader({ value: e.target.value })}
-                              className="flex-1 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-none focus:border-primary"
+                              className="flex-1 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-md text-xs font-mono text-on-surface outline-hidden focus:border-primary"
                             />
                             <button
                               type="button"
@@ -519,7 +526,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                                 update(selected.id, { headers: selected.headers.filter((_, j) => j !== i) })
                               }
                             >
-                              <span className="material-symbols-outlined text-[15px]">close</span>
+                              <span className="material-symbols-outlined text-icon-sm">close</span>
                             </button>
                           </div>
                         );
@@ -530,7 +537,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
 
                 {/* Body */}
                 <div className="flex-1 flex flex-col min-h-[200px]">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">
+                  <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
                     {t('mock.body', 'Response body')}
                   </span>
                   <div className="flex-1 border border-outline-variant rounded-lg overflow-hidden">
@@ -551,7 +558,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                     onClick={() => duplicate(selected)}
                     className="px-3 py-1.5 rounded-lg text-xs text-on-surface border border-outline-variant hover:bg-surface-container-high flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[15px]">content_copy</span>
+                    <span className="material-symbols-outlined text-icon-sm">content_copy</span>
                     {t('mock.duplicate', 'Duplicate')}
                   </button>
                   <button
@@ -560,10 +567,10 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                     onClick={() => remove(selected.id)}
                     className="px-3 py-1.5 rounded-lg text-xs text-error border border-error/30 hover:bg-error/10 flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[15px]">delete</span>
+                    <span className="material-symbols-outlined text-icon-sm">delete</span>
                     {t('mock.delete', 'Delete response')}
                   </button>
-                  <span className="ml-auto text-[10px] text-on-surface-variant">
+                  <span className="ml-auto text-2xs text-on-surface-variant">
                     {t('mock.priorityLabel', 'Priority')} {selectedIndex + 1} / {mocks.length}
                   </span>
                 </div>
@@ -573,28 +580,27 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-outline-variant/60 bg-surface-container-low shrink-0">
-          <span className="text-[11px] text-error truncate">{error}</span>
+        <DialogFooter className="justify-between gap-3 px-5 py-3 border-outline-variant/60 bg-surface-container-low">
+          <span className="text-label text-error truncate">{error}</span>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={onClose}
-              className="px-4 py-1.5 bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant rounded-xl text-xs text-on-surface font-semibold cursor-pointer"
+              className="bg-surface-container-high hover:bg-surface-container-highest border-outline-variant rounded-xl text-on-surface font-semibold"
             >
               {t('common.cancel', 'Cancel')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="mock-save-btn"
               onClick={handleSave}
               disabled={readOnly || isSaving || !isDirty}
-              className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-bold"
             >
               {isSaving ? t('mock.saving', 'Saving...') : t('mock.save', 'Save mocks')}
-            </button>
+            </Button>
           </div>
-        </div>
+        </DialogFooter>
       </div>
-    </div>
+    </Dialog>
   );
 };

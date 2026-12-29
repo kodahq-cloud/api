@@ -152,14 +152,14 @@ export const COMMON_HEADER_VALUES: Record<string, string[]> = {
 };
 
 export const METHOD_COLORS: Record<HttpMethod, { text: string; bg: string; border: string }> = {
-  GET: { text: 'text-emerald-500 dark:text-emerald-400', bg: 'bg-emerald-500/15', border: 'border-emerald-500/30' },
-  POST: { text: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-500/15', border: 'border-blue-500/30' },
-  PUT: { text: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500/15', border: 'border-amber-500/30' },
-  PATCH: { text: 'text-violet-500 dark:text-violet-400', bg: 'bg-violet-500/15', border: 'border-purple-500/30' },
-  QUERY: { text: 'text-teal-500 dark:text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/30' },
-  DELETE: { text: 'text-red-500 dark:text-red-400', bg: 'bg-red-500/15', border: 'border-red-500/30' },
-  HEAD: { text: 'text-gray-500', bg: 'bg-gray-500/15', border: 'border-gray-500/30' },
-  OPTIONS: { text: 'text-gray-500', bg: 'bg-gray-500/15', border: 'border-gray-500/30' },
+  GET: { text: 'text-success dark:text-success', bg: 'bg-success/15', border: 'border-success/30' },
+  POST: { text: 'text-method-put dark:text-method-put', bg: 'bg-method-put/15', border: 'border-method-put/30' },
+  PUT: { text: 'text-warning dark:text-warning', bg: 'bg-warning/15', border: 'border-warning/30' },
+  PATCH: { text: 'text-method-patch dark:text-method-patch', bg: 'bg-method-patch/15', border: 'border-proto-grpc/30' },
+  QUERY: { text: 'text-method-head dark:text-proto-sse', bg: 'bg-method-head/10', border: 'border-method-head/30' },
+  DELETE: { text: 'text-destructive dark:text-destructive', bg: 'bg-destructive/15', border: 'border-destructive/30' },
+  HEAD: { text: 'text-method-options', bg: 'bg-method-options/15', border: 'border-method-options/30' },
+  OPTIONS: { text: 'text-method-options', bg: 'bg-method-options/15', border: 'border-method-options/30' },
 };
 
 export const getMethodColor = (method?: string): { text: string; bg: string; border: string } => {

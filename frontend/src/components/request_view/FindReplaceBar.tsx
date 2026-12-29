@@ -32,11 +32,11 @@ const FIELD_FILTERS: { id: FieldFilter; label: string }[] = [
 ];
 
 const METHOD_BADGE_COLORS: Record<string, string> = {
-  GET: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30',
-  POST: 'text-[var(--koda-accent)] bg-[var(--koda-accent-hover)]/15 border-[var(--koda-accent)]/30',
-  PUT: 'text-amber-400 bg-amber-500/15 border-amber-500/30',
-  PATCH: 'text-violet-400 bg-violet-500/15 border-violet-500/30',
-  DELETE: 'text-red-400 bg-red-500/15 border-red-500/30',
+  GET: 'text-success bg-success/15 border-success/30',
+  POST: 'text-primary bg-primary-hover/15 border-primary/30',
+  PUT: 'text-warning bg-warning/15 border-warning/30',
+  PATCH: 'text-method-patch bg-method-patch/15 border-method-patch/30',
+  DELETE: 'text-destructive bg-destructive/15 border-destructive/30',
 };
 
 function matchesFieldFilter(match: FindMatch, filter: FieldFilter): boolean {
@@ -246,11 +246,11 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-outline-variant/60 bg-surface-container-high/30 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-primary">find_replace</span>
+            <span className="material-symbols-outlined text-lg text-primary">find_replace</span>
             <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface">
               Find and Replace
             </h2>
-            <span className="text-[10px] font-mono text-on-surface-variant px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant/50">
+            <span className="text-2xs font-mono text-on-surface-variant px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant/50">
               {isMac ? '⌘F / ⌘R' : 'Ctrl+F / Ctrl+R'}
             </span>
           </div>
@@ -261,7 +261,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             title="Close (Esc)"
             aria-label="Close Find and Replace"
           >
-            <span className="material-symbols-outlined text-[16px] block">close</span>
+            <span className="material-symbols-outlined text-base block">close</span>
           </button>
         </div>
 
@@ -272,13 +272,13 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             {/* FIND */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                <label className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant">
                   Find
                 </label>
                 <button
                   type="button"
                   onClick={() => onToggleReplace(!showReplace)}
-                  className="text-[10px] font-medium text-primary hover:underline cursor-pointer"
+                  className="text-2xs font-medium text-primary hover:underline cursor-pointer"
                 >
                   {showReplace ? 'Hide Replace' : 'Show Replace'}
                 </button>
@@ -294,15 +294,15 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                 onKeyDown={handleFindKeyDown}
                 placeholder="Search URL, JSON body, headers..."
                 data-testid="find-input"
-                className="w-full bg-surface-container-lowest border border-outline-variant focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none"
+                className="w-full bg-surface-container-lowest border border-outline-variant focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden"
               />
-              <div className="flex items-center gap-3 pt-0.5 text-[11px] text-on-surface-variant">
+              <div className="flex items-center gap-3 pt-0.5 text-label text-on-surface-variant">
                 <label className="flex items-center gap-1.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={useRegex}
                     onChange={(e) => setUseRegex(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+                    className="size-3.5 rounded accent-primary cursor-pointer"
                   />
                   <span>Regex</span>
                 </label>
@@ -311,7 +311,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     type="checkbox"
                     checked={caseSensitive}
                     onChange={(e) => setCaseSensitive(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+                    className="size-3.5 rounded accent-primary cursor-pointer"
                   />
                   <span>Match Case</span>
                 </label>
@@ -321,7 +321,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             {/* REPLACE */}
             {showReplace && (
               <div className="space-y-1.5 pt-2 border-t border-outline-variant/40">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">
+                <label className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant block">
                   Replace With
                 </label>
                 <input
@@ -332,14 +332,14 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                   onKeyDown={handleReplaceKeyDown}
                   placeholder="Replacement text..."
                   data-testid="replace-input"
-                  className="w-full bg-surface-container-lowest border border-outline-variant focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none"
+                  className="w-full bg-surface-container-lowest border border-outline-variant focus:border-primary rounded-lg px-2.5 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden"
                 />
                 <button
                   type="button"
                   onClick={() => onReplaceSelected(selectedMatches, replacement)}
                   disabled={selectedMatches.length === 0}
                   data-testid="replace-selected-btn"
-                  className="w-full mt-1 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-40 text-[11px] font-semibold text-on-primary cursor-pointer disabled:cursor-default transition-colors"
+                  className="w-full mt-1 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-40 text-label font-semibold text-on-primary cursor-pointer disabled:cursor-default transition-colors"
                 >
                   {selectedMatches.length > 0
                     ? `Replace (${selectedMatches.length})`
@@ -350,10 +350,10 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
             {/* WHERE (Scope) */}
             <div className="space-y-1.5 pt-2 border-t border-outline-variant/40">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">
+              <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant block">
                 Where
               </span>
-              <div className="space-y-1 text-[11px]">
+              <div className="space-y-1 text-label">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
                     type="radio"
@@ -361,7 +361,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     checked={scope === 'current'}
                     disabled={!currentRequest}
                     onChange={() => setScope('current')}
-                    className="w-3.5 h-3.5 accent-primary cursor-pointer"
+                    className="size-3.5 accent-primary cursor-pointer"
                   />
                   <span className={!currentRequest ? 'opacity-40' : ''}>Current Request</span>
                 </label>
@@ -371,7 +371,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     name="find-scope"
                     checked={scope === 'open_tabs'}
                     onChange={() => setScope('open_tabs')}
-                    className="w-3.5 h-3.5 accent-primary cursor-pointer"
+                    className="size-3.5 accent-primary cursor-pointer"
                   />
                   <span>Open Tabs ({openTabRequests.length})</span>
                 </label>
@@ -381,7 +381,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     name="find-scope"
                     checked={scope === 'all'}
                     onChange={() => setScope('all')}
-                    className="w-3.5 h-3.5 accent-primary cursor-pointer"
+                    className="size-3.5 accent-primary cursor-pointer"
                   />
                   <span>All Requests ({allRequests.length})</span>
                 </label>
@@ -390,7 +390,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
             {/* FILTER BY FIELD */}
             <div className="space-y-1.5 pt-2 border-t border-outline-variant/40">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">
+              <span className="text-2xs font-bold uppercase tracking-wider text-on-surface-variant block">
                 Filter Fields
               </span>
               <div className="flex flex-wrap gap-1">
@@ -399,7 +399,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     key={f.id}
                     type="button"
                     onClick={() => setFieldFilter(f.id)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium cursor-pointer transition-colors border ${
+                    className={`px-2 py-0.5 rounded-md text-2xs font-medium cursor-pointer transition-colors border ${
                       fieldFilter === f.id
                         ? 'bg-primary/15 text-primary border-primary/40'
                         : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant/50 hover:text-on-surface'
@@ -415,7 +415,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
           {/* Right Panel: Results */}
           <div className="flex-1 flex flex-col min-h-0 bg-surface-container-lowest/50">
             {/* Results Header */}
-            <div className="flex items-center justify-between px-3.5 py-2 border-b border-outline-variant/60 shrink-0 text-[11px]">
+            <div className="flex items-center justify-between px-3.5 py-2 border-b border-outline-variant/60 shrink-0 text-label">
               <div className="flex items-center gap-2">
                 {matches.length > 0 && (
                   <input
@@ -423,7 +423,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     checked={allSelected}
                     onChange={(e) => toggleAllMatches(e.target.checked)}
                     aria-label="Select all matches"
-                    className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+                    className="size-3.5 rounded accent-primary cursor-pointer"
                   />
                 )}
                 <span className="font-semibold text-on-surface-variant">
@@ -443,7 +443,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     title="Previous Match (Shift+Enter)"
                     aria-label="Previous Match"
                   >
-                    <span className="material-symbols-outlined text-[15px] block">arrow_upward</span>
+                    <span className="material-symbols-outlined text-icon-sm block">arrow_upward</span>
                   </button>
                   <button
                     type="button"
@@ -452,7 +452,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     title="Next Match (Enter)"
                     aria-label="Next Match"
                   >
-                    <span className="material-symbols-outlined text-[15px] block">arrow_downward</span>
+                    <span className="material-symbols-outlined text-icon-sm block">arrow_downward</span>
                   </button>
                 </div>
               )}
@@ -462,12 +462,12 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
               {!query ? (
                 <div className="h-full flex flex-col items-center justify-center text-on-surface-variant/50 text-xs gap-1.5">
-                  <span className="material-symbols-outlined text-[28px]">search</span>
+                  <span className="material-symbols-outlined text-icon-xl">search</span>
                   <span>Enter a keyword or pattern to search</span>
                 </div>
               ) : groupedMatches.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-on-surface-variant/60 text-xs gap-1.5">
-                  <span className="material-symbols-outlined text-[28px]">search_off</span>
+                  <span className="material-symbols-outlined text-icon-xl">search_off</span>
                   <span>No matches for &ldquo;{query}&rdquo;</span>
                 </div>
               ) : (
@@ -488,10 +488,10 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                           checked={groupAllSelected}
                           onChange={(e) => toggleGroupMatches(group.items, e.target.checked)}
                           aria-label={`Select all matches in ${group.requestName}`}
-                          className="w-3.5 h-3.5 rounded accent-primary cursor-pointer shrink-0"
+                          className="size-3.5 rounded accent-primary cursor-pointer shrink-0"
                         />
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${
+                          className={`px-1.5 py-0.2 rounded text-3xs font-bold border ${
                             METHOD_BADGE_COLORS[group.method] ||
                             'text-on-surface-variant bg-surface-container border-outline-variant'
                           }`}
@@ -501,7 +501,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                         <span className="font-semibold text-on-surface truncate">
                           {group.requestName}
                         </span>
-                        <span className="ml-auto text-[10px] font-mono text-on-surface-variant">
+                        <span className="ml-auto text-2xs font-mono text-on-surface-variant">
                           {groupSelectedCount}/{group.items.length}
                         </span>
                       </div>
@@ -513,7 +513,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                           return (
                             <div
                               key={m.id}
-                              className={`flex items-center gap-2 px-3 py-1.5 text-[11px] transition-colors ${
+                              className={`flex items-center gap-2 px-3 py-1.5 text-label transition-colors ${
                                 isActive
                                   ? 'bg-primary/15 text-on-surface'
                                   : 'hover:bg-surface-container-high/40 text-on-surface-variant'
@@ -524,21 +524,21 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                                 checked={isChecked}
                                 onChange={() => toggleSingleMatch(m.id)}
                                 aria-label={`Select match in ${m.fieldLabel}`}
-                                className="w-3.5 h-3.5 rounded accent-primary cursor-pointer shrink-0"
+                                className="size-3.5 rounded accent-primary cursor-pointer shrink-0"
                               />
                               <button
                                 type="button"
                                 onClick={() => jumpToMatch(globalIdx)}
                                 className="flex-1 min-w-0 text-left flex items-center gap-2 cursor-pointer"
                               >
-                                <span className="px-1.5 py-0.2 rounded bg-surface-container-high border border-outline-variant/50 text-[9px] font-semibold text-primary shrink-0">
+                                <span className="px-1.5 py-0.2 rounded bg-surface-container-high border border-outline-variant/50 text-3xs font-semibold text-primary shrink-0">
                                   {m.fieldLabel}
                                 </span>
-                                <span className="font-mono text-[11px] truncate flex-1">
+                                <span className="font-mono text-label truncate flex-1">
                                   <span>{m.previewBefore}</span>
                                   <mark
                                     data-testid="find-match-highlight"
-                                    className="bg-amber-400/35 text-amber-200 dark:text-amber-200 font-bold rounded px-0.5"
+                                    className="bg-warning/35 text-warning dark:text-warning font-bold rounded px-0.5"
                                   >
                                     {m.previewMatch}
                                   </mark>

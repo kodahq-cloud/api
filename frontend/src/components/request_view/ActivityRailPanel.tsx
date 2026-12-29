@@ -42,10 +42,10 @@ const ENTITY_ICONS: Record<string, string> = {
 };
 
 const ACTION_COLORS: Record<string, string> = {
-  created: 'text-emerald-400',
-  updated: 'text-sky-400',
-  deleted: 'text-red-400',
-  imported: 'text-violet-400',
+  created: 'text-success',
+  updated: 'text-proto-info',
+  deleted: 'text-destructive',
+  imported: 'text-method-patch',
 };
 
 const PAGE_SIZE = 50;
@@ -55,32 +55,32 @@ const EMPTY_VALUE = '∅';
 const OpBadge: React.FC<{ op: ActivityItemChange['op'] }> = ({ op }) => {
   const style =
     op === 'added'
-      ? 'text-emerald-400 bg-emerald-500/10'
+      ? 'text-success bg-success/10'
       : op === 'removed'
-        ? 'text-red-400 bg-red-500/10'
-        : 'text-sky-400 bg-sky-500/10';
+        ? 'text-destructive bg-destructive/10'
+        : 'text-proto-info bg-proto-info/10';
   const symbol = op === 'added' ? '+' : op === 'removed' ? '−' : '~';
-  return <span className={`inline-flex w-4 h-4 items-center justify-center rounded font-mono font-bold text-[10px] ${style}`}>{symbol}</span>;
+  return <span className={`inline-flex size-4 items-center justify-center rounded font-mono font-bold text-2xs ${style}`}>{symbol}</span>;
 };
 
 const OldNew: React.FC<{ oldValue?: string; newValue?: string }> = ({ oldValue, newValue }) => (
-  <div className="space-y-0.5 font-mono text-[10px] break-all">
+  <div className="space-y-0.5 font-mono text-2xs break-all">
     {oldValue !== undefined && (
-      <div className="text-red-300/90 line-through decoration-red-400/40">{oldValue === '' ? EMPTY_VALUE : oldValue}</div>
+      <div className="text-destructive/90 line-through decoration-red-400/40">{oldValue === '' ? EMPTY_VALUE : oldValue}</div>
     )}
-    {newValue !== undefined && <div className="text-emerald-300/90">{newValue === '' ? EMPTY_VALUE : newValue}</div>}
+    {newValue !== undefined && <div className="text-success/90">{newValue === '' ? EMPTY_VALUE : newValue}</div>}
   </div>
 );
 
 const DiffView: React.FC<{ diff: string }> = ({ diff }) => (
-  <pre className="font-mono text-[10px] leading-snug overflow-x-auto rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2 max-h-56 overflow-y-auto">
+  <pre className="font-mono text-2xs leading-snug overflow-x-auto rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2 max-h-56 overflow-y-auto">
     {diff.split('\n').map((line, i) => {
       const cls = line.startsWith('+')
-        ? 'text-emerald-300 bg-emerald-500/10'
+        ? 'text-success bg-success/10'
         : line.startsWith('-')
-          ? 'text-red-300 bg-red-500/10'
+          ? 'text-destructive bg-destructive/10'
           : line.startsWith('@@')
-            ? 'text-sky-300/80'
+            ? 'text-proto-info/80'
             : 'text-on-surface-variant/70';
       return (
         <div key={i} className={`whitespace-pre ${cls}`}>
@@ -98,7 +98,7 @@ const ChangeView: React.FC<{ change: ActivityChange }> = ({ change }) => {
 
   return (
     <div className="rounded-lg bg-surface-container-low border border-outline-variant/40 p-2 space-y-1.5" data-testid={`activity-change-${change.field}`}>
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-on-surface-variant uppercase tracking-wide">
+      <div className="flex items-center gap-1.5 text-2xs font-semibold text-on-surface-variant uppercase tracking-wide">
         <span>{label}</span>
         {typeChanged && (
           <span className="normal-case font-mono font-normal text-on-surface-variant/70">
@@ -108,7 +108,7 @@ const ChangeView: React.FC<{ change: ActivityChange }> = ({ change }) => {
       </div>
 
       {change.truncated && (
-        <p className="text-[10px] italic text-on-surface-variant/70">
+        <p className="text-2xs italic text-on-surface-variant/70">
           {t('activity.detail.truncated', 'Changed, but too large to show the details')}
         </p>
       )}
@@ -123,10 +123,10 @@ const ChangeView: React.FC<{ change: ActivityChange }> = ({ change }) => {
             <li key={`${item.key}-${i}`} className="flex gap-1.5 items-start">
               <OpBadge op={item.op} />
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="font-mono text-[10px] font-semibold text-on-surface break-all">{item.key}</div>
+                <div className="font-mono text-2xs font-semibold text-on-surface break-all">{item.key}</div>
                 {(item.old !== undefined || item.new !== undefined) && <OldNew oldValue={item.old} newValue={item.new} />}
                 {item.old_enabled !== undefined && item.new_enabled !== undefined && (
-                  <div className="text-[10px] text-on-surface-variant">
+                  <div className="text-2xs text-on-surface-variant">
                     {item.new_enabled ? t('activity.detail.enabled', 'Enabled') : t('activity.detail.disabled', 'Disabled')}
                   </div>
                 )}
@@ -243,7 +243,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
       <div className="pb-2 border-b border-outline-variant mb-2 space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="font-headline-sm text-xs font-bold text-on-surface">{t('activity.title', 'Activity')}</h2>
-          <span className="text-[10px] text-on-surface-variant/60" title={t('activity.retentionHint', 'Older history is removed automatically')}>
+          <span className="text-2xs text-on-surface-variant/60" title={t('activity.retentionHint', 'Older history is removed automatically')}>
             {t('activity.retention', 'Kept for {days} days').replace('{days}', String(retentionDays))}
           </span>
         </div>
@@ -255,7 +255,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
               role="tab"
               aria-selected={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
+              className={`px-2 py-0.5 rounded-full text-2xs font-medium border transition-colors cursor-pointer ${
                 filter === f.id
                   ? 'bg-primary/10 text-primary border-primary/30'
                   : 'text-on-surface-variant border-outline-variant/50 hover:text-on-surface hover:bg-surface-container'
@@ -269,7 +269,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
 
       <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3">
         {error && (
-          <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-error/10 border border-error/30 text-[11px] text-error" role="alert">
+          <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-error/10 border border-error/30 text-label text-error" role="alert">
             <span>{error}</span>
             <button type="button" onClick={() => setReloadToken((n) => n + 1)} className="underline cursor-pointer">
               {t('activity.retry', 'Retry')}
@@ -279,23 +279,23 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
 
         {!isLoading && !error && items.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-center text-on-surface-variant/60" data-testid="activity-empty">
-            <span className="material-symbols-outlined text-[32px] opacity-40 mb-1">manage_history</span>
+            <span className="material-symbols-outlined text-icon-2xl opacity-40 mb-1">manage_history</span>
             <p className="text-xs">{t('activity.empty', 'No activity yet')}</p>
-            <p className="text-[10px] text-on-surface-variant/40 mt-0.5">
+            <p className="text-2xs text-on-surface-variant/40 mt-0.5">
               {t('activity.emptyHint', 'Changes to requests, folders and environments will appear here')}
             </p>
           </div>
         )}
 
         {isLoading && items.length === 0 && (
-          <div className="py-8 text-center text-[11px] text-on-surface-variant/60" data-testid="activity-loading">
+          <div className="py-8 text-center text-label text-on-surface-variant/60" data-testid="activity-loading">
             {t('activity.loading', 'Loading…')}
           </div>
         )}
 
         {groups.map((group) => (
           <section key={group.label + group.items[0].id} aria-label={group.label}>
-            <h3 className="sticky top-0 z-10 bg-surface-container-low/95 py-1 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant/70">
+            <h3 className="sticky top-0 z-10 bg-surface-container-low/95 py-1 text-2xs font-semibold uppercase tracking-wider text-on-surface-variant/70">
               {group.label}
             </h3>
             <ul className="space-y-1">
@@ -310,24 +310,24 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
                   <li key={a.id} className="rounded-xl bg-surface-container border border-outline-variant/40 hover:border-outline-variant transition-colors" data-testid="activity-item">
                     <div className="flex gap-2 p-2">
                       <div
-                        className="w-6 h-6 shrink-0 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[11px] font-bold"
+                        className="size-6 shrink-0 rounded-full bg-primary/15 text-primary flex items-center justify-center text-label font-bold"
                         aria-hidden="true"
                       >
                         {actorInitial(actor)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] leading-snug text-on-surface break-words">
+                        <p className="text-label leading-snug text-on-surface break-words">
                           <span className="font-semibold">{actor}</span>{' '}
                           <span className={ACTION_COLORS[a.action] || ''}>{describeActivity(a, t)}</span>
                         </p>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[9px] text-on-surface-variant/60 font-mono">
-                          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-3xs text-on-surface-variant/60 font-mono">
+                          <span className="material-symbols-outlined text-xs" aria-hidden="true">
                             {ENTITY_ICONS[a.entity_type] || 'history'}
                           </span>
                           <time dateTime={a.occurred_at}>{timeLabel(a.occurred_at, language)}</time>
                           {!a.synced_at && (
                             <span
-                              className="material-symbols-outlined text-[12px] text-amber-400/80"
+                              className="material-symbols-outlined text-xs text-warning/80"
                               title={t('activity.notSynced', 'Not synced to the server yet')}
                               aria-label={t('activity.notSynced', 'Not synced to the server yet')}
                               data-testid="activity-unsynced"
@@ -346,7 +346,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
                             title={t('activity.open', 'Open')}
                             aria-label={t('activity.open', 'Open')}
                           >
-                            <span className="material-symbols-outlined text-[15px]">open_in_new</span>
+                            <span className="material-symbols-outlined text-icon-sm">open_in_new</span>
                           </button>
                         )}
                         {hasDetails && (
@@ -358,7 +358,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
                             title={t('activity.showDetails', 'Show changes')}
                             aria-label={t('activity.showDetails', 'Show changes')}
                           >
-                            <span className="material-symbols-outlined text-[15px]">{expanded ? 'expand_less' : 'expand_more'}</span>
+                            <span className="material-symbols-outlined text-icon-sm">{expanded ? 'expand_less' : 'expand_more'}</span>
                           </button>
                         )}
                       </div>
@@ -383,7 +383,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
               type="button"
               onClick={handleLoadMore}
               disabled={isLoadingMore}
-              className="px-3 py-1 rounded-lg border border-outline-variant text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-50"
+              className="px-3 py-1 rounded-lg border border-outline-variant text-label text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-50"
             >
               {isLoadingMore ? t('activity.loading', 'Loading…') : t('activity.loadMore', 'Load more')}
             </button>

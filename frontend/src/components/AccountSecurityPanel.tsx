@@ -165,12 +165,12 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Connected Login Methods</h3>
-            <p className="text-[11px] text-on-surface-variant mt-0.5">
+            <p className="text-label text-on-surface-variant mt-0.5">
               Sign in to this account using any connected method.
             </p>
           </div>
           {loadingLinks && (
-            <span className="material-symbols-outlined animate-spin text-[16px] text-on-surface-variant">
+            <span className="material-symbols-outlined animate-spin text-base text-on-surface-variant">
               progress_activity
             </span>
           )}
@@ -180,7 +180,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
           <div className="p-2.5 rounded-lg bg-error/10 border border-error/20 text-error text-xs">{linkError}</div>
         )}
         {pwdMsg && (
-          <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs">{pwdMsg}</div>
+          <div className="p-2.5 rounded-lg bg-success/10 border border-success/20 text-success text-xs">{pwdMsg}</div>
         )}
 
         <div className="space-y-2.5">
@@ -188,7 +188,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest border border-outline-variant">
             <div>
               <div className="text-xs font-semibold text-on-surface">Email &amp; Password</div>
-              <div className="text-[11px] text-on-surface-variant">
+              <div className="text-label text-on-surface-variant">
                 {hasPassword ? 'Password login is active' : 'No password set (OAuth-only)'}
               </div>
             </div>
@@ -201,7 +201,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
                 Set Password
               </button>
             ) : (
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-semibold">
+              <span className="px-2.5 py-1 rounded-full bg-success/10 text-success text-2xs font-semibold">
                 Connected
               </span>
             )}
@@ -229,12 +229,12 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
           {/* Google row */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest border border-outline-variant">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant/60 shrink-0">
-                <GoogleLogo className="w-4 h-4" />
+              <div className="size-8 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant/60 shrink-0">
+                <GoogleLogo className="size-4" />
               </div>
               <div>
                 <div className="text-xs font-semibold text-on-surface">Google</div>
-                <div className="text-[11px] text-on-surface-variant">
+                <div className="text-label text-on-surface-variant">
                   {googleIdentity ? googleIdentity.provider_email || 'Connected' : 'Not connected'}
                 </div>
               </div>
@@ -263,12 +263,12 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
           {/* GitHub row */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest border border-outline-variant">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant/60 shrink-0 text-on-surface">
-                <GitHubLogo className="w-4 h-4" />
+              <div className="size-8 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant/60 shrink-0 text-on-surface">
+                <GitHubLogo className="size-4" />
               </div>
               <div>
                 <div className="text-xs font-semibold text-on-surface">GitHub</div>
-                <div className="text-[11px] text-on-surface-variant">
+                <div className="text-label text-on-surface-variant">
                   {githubIdentity
                     ? githubIdentity.provider_username || githubIdentity.provider_email || 'Connected'
                     : 'Not connected'}
@@ -302,7 +302,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
       <div className="p-5 rounded-2xl bg-surface-container border border-outline-variant space-y-4">
         <div>
           <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Recovery Code (E2EE Key)</h3>
-          <p className="text-[11px] text-on-surface-variant mt-0.5">
+          <p className="text-label text-on-surface-variant mt-0.5">
             Required to unlock encrypted workspaces on new devices. Identity verification is required before viewing.
           </p>
         </div>
@@ -314,11 +314,11 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
         {revealedCode && (
           <div className="p-3 rounded-xl bg-surface-container-lowest border border-primary/40 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-primary">Your Recovery Code</span>
+              <span className="text-label font-semibold text-primary">Your Recovery Code</span>
               <button
                 type="button"
                 onClick={() => setRevealedCode(null)}
-                className="text-[11px] text-on-surface-variant hover:text-on-surface cursor-pointer"
+                className="text-label text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
                 Hide
               </button>
@@ -331,7 +331,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
           <div className="p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant space-y-3">
             {hasPassword ? (
               <form onSubmit={handleViewWithPassword} className="space-y-2.5">
-                <label className="block text-[11px] font-medium text-on-surface-variant">
+                <label className="block text-label font-medium text-on-surface-variant">
                   Enter your account password to reveal Recovery Code
                 </label>
                 <div className="flex gap-2">
@@ -361,7 +361,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
               </form>
             ) : (
               <div className="space-y-2">
-                <p className="text-[11px] text-on-surface-variant">
+                <p className="text-label text-on-surface-variant">
                   Verify your identity via a connected OAuth provider to reveal your Recovery Code:
                 </p>
                 <div className="flex gap-2">
@@ -372,7 +372,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
                       onClick={() => handleViewWithOAuth('google')}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
                     >
-                      <GoogleLogo className="w-3.5 h-3.5" />
+                      <GoogleLogo className="size-3.5" />
                       <span>Verify with Google</span>
                     </button>
                   )}
@@ -383,7 +383,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
                       onClick={() => handleViewWithOAuth('github')}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer"
                     >
-                      <GitHubLogo className="w-3.5 h-3.5" />
+                      <GitHubLogo className="size-3.5" />
                       <span>Verify with GitHub</span>
                     </button>
                   )}

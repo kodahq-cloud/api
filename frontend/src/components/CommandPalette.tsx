@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Dialog } from '../../../../core/ui';
 import { LocalWorkspace, LocalProject } from '../types/workspace';
 import { TabType } from './Sidebar';
 import { SettingsTabType } from './SettingsModal';
@@ -267,20 +268,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
   }, [selectedIndex]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/70 backdrop-blur-xs animate-fade-in select-none"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50 items-start pt-20 bg-black/70 backdrop-blur-xs animate-fade-in select-none"
+      className="w-full max-w-xl bg-surface border-outline-variant rounded-2xl shadow-2xl max-h-[70vh] animate-scale-up"
     >
-      <div
-        className="w-full max-w-xl bg-surface border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh] animate-scale-up"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Search Input Bar */}
         <div className="flex items-center px-4 py-3 border-b border-outline-variant bg-surface-container-low gap-3">
-          <span className="material-symbols-outlined text-[20px] text-primary shrink-0">
+          <span className="material-symbols-outlined text-xl text-primary shrink-0">
             search
           </span>
           <input
@@ -296,7 +293,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             className="flex-1 bg-transparent text-xs text-on-surface placeholder:text-on-surface-variant outline-hidden font-medium"
           />
           <div className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-surface-container-highest rounded border border-outline-variant text-on-surface-variant">
+            <kbd className="px-1.5 py-0.5 text-2xs font-mono bg-surface-container-highest rounded border border-outline-variant text-on-surface-variant">
               ESC
             </kbd>
           </div>
@@ -324,7 +321,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`material-symbols-outlined text-[18px] shrink-0 ${
+                      className={`material-symbols-outlined text-lg shrink-0 ${
                         isSelected ? 'text-primary' : 'text-on-surface-variant'
                       }`}
                     >
@@ -334,14 +331,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                       <div className="flex items-center gap-2">
                         <span className="truncate">{item.title}</span>
                         {item.badge && (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-primary text-on-primary font-bold">
+                          <span className="px-1.5 py-0.2 rounded text-3xs font-mono bg-primary text-on-primary font-bold">
                             {item.badge}
                           </span>
                         )}
                       </div>
                       {item.subtitle && (
                         <span
-                          className={`text-[10px] truncate block ${
+                          className={`text-2xs truncate block ${
                             isSelected ? 'text-primary/80' : 'text-on-surface-variant'
                           }`}
                         >
@@ -352,7 +349,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   </div>
 
                   <span
-                    className={`text-[10px] font-mono uppercase tracking-wider shrink-0 px-1.5 py-0.5 rounded ${
+                    className={`text-2xs font-mono uppercase tracking-wider shrink-0 px-1.5 py-0.5 rounded ${
                       isSelected
                         ? 'bg-primary/20 text-primary'
                         : 'bg-surface-container text-on-surface-variant border border-outline-variant/60'
@@ -367,7 +364,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Footer shortcuts info */}
-        <div className="px-4 py-2 border-t border-outline-variant bg-surface-container-low flex items-center justify-between text-[11px] font-mono text-on-surface-variant">
+        <div className="px-4 py-2 border-t border-outline-variant bg-surface-container-low flex items-center justify-between text-label font-mono text-on-surface-variant">
           <div className="flex items-center gap-2">
             <span>↑↓ Navigate</span>
             <span>↵ Select</span>
@@ -376,8 +373,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             Shortcut: {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+P' : 'Ctrl+P'}
           </span>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

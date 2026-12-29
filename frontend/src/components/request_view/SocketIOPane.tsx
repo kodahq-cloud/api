@@ -151,7 +151,7 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
   return (
     <div className="flex flex-col h-full bg-surface-container-lowest p-4 space-y-3 overflow-hidden">
       <div className="flex items-center gap-2">
-        <span className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-400 font-mono text-xs font-bold">
+        <span className="px-2.5 py-1.5 rounded-lg bg-proto-ws/15 text-proto-ws font-mono text-xs font-bold">
           SOCKET.IO
         </span>
         <input
@@ -255,8 +255,8 @@ export const SocketIOPane: React.FC<SocketIOPaneProps> = ({
         ) : (
           messages.map((m) => (
             <div key={m.id} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs font-mono">
-              <div className="flex items-center justify-between text-[10px] text-on-surface-variant mb-0.5">
-                <span className={m.direction === 'out' ? 'text-primary font-bold' : m.direction === 'in' ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
+              <div className="flex items-center justify-between text-2xs text-on-surface-variant mb-0.5">
+                <span className={m.direction === 'out' ? 'text-primary font-bold' : m.direction === 'in' ? 'text-success font-bold' : 'text-warning'}>
                   {m.direction.toUpperCase()} · {m.event}
                 </span>
                 <span>{m.timestamp}</span>

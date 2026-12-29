@@ -114,8 +114,8 @@ export const Login: React.FC<LoginProps> = ({
       <main className="w-full max-w-[400px] px-container-padding z-10">
         {/* Logo / Brand Header */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-20 h-20 mb-3 flex items-center justify-center">
-            <img src={logoImg} alt="Koda API" className="w-20 h-20 rounded-2xl shadow-xl shadow-primary/20 object-contain" />
+          <div className="size-20 mb-3 flex items-center justify-center">
+            <img src={logoImg} alt="Koda API" className="size-20 rounded-2xl shadow-xl shadow-primary/20 object-contain" />
           </div>
           <h1 className="font-headline-sm text-headline-sm text-on-background font-semibold">
             Koda <span className="text-primary font-bold">API</span>
@@ -127,7 +127,7 @@ export const Login: React.FC<LoginProps> = ({
         <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 shadow-2xl shadow-black/50">
           {error && (
             <div className="mb-4 p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">error</span>
+              <span className="material-symbols-outlined text-lg">error</span>
               <span>{error}</span>
             </div>
           )}
@@ -140,7 +140,7 @@ export const Login: React.FC<LoginProps> = ({
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[16px]">mail</span>
+                  <span className="material-symbols-outlined text-on-surface-variant text-base">mail</span>
                 </div>
                 <input
                   id="email"
@@ -150,7 +150,7 @@ export const Login: React.FC<LoginProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="developer@company.com"
-                  className="block w-full pl-9 pr-3 py-2 bg-surface border border-outline-variant rounded text-on-surface font-code-md text-code-md placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-none transition-colors"
+                  className="block w-full pl-9 pr-3 py-2 bg-surface border border-outline-variant rounded text-on-surface font-code-md text-code-md placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-hidden transition-colors"
                 />
               </div>
             </div>
@@ -162,7 +162,7 @@ export const Login: React.FC<LoginProps> = ({
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[16px]">lock</span>
+                  <span className="material-symbols-outlined text-on-surface-variant text-base">lock</span>
                 </div>
                 <input
                   id="password"
@@ -172,14 +172,14 @@ export const Login: React.FC<LoginProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="block w-full pl-9 pr-9 py-2 bg-surface border border-outline-variant rounded text-on-surface font-code-md text-code-md placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-none transition-colors"
+                  className="block w-full pl-9 pr-9 py-2 bg-surface border border-outline-variant rounded text-on-surface font-code-md text-code-md placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary focus:outline-hidden transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-on-surface-variant hover:text-primary transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span className="material-symbols-outlined text-base">
                     {showPassword ? 'visibility_off' : 'visibility'}
                   </span>
                 </button>
@@ -198,14 +198,14 @@ export const Login: React.FC<LoginProps> = ({
               <button
                 type="submit"
                 disabled={loading || oauthLoading !== null}
-                className="w-full bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-low shadow-sm disabled:opacity-50"
+                className="w-full bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-hidden focus-visible:ring-2 focus:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-container-low shadow-sm disabled:opacity-50"
               >
                 {loading ? (
-                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
                 ) : (
                   <>
                     <span>Login</span>
-                    <span className="material-symbols-outlined text-[16px]">login</span>
+                    <span className="material-symbols-outlined text-base">login</span>
                   </>
                 )}
               </button>
@@ -223,7 +223,7 @@ export const Login: React.FC<LoginProps> = ({
           {/* Divider */}
           <div className="relative my-4 flex items-center justify-center">
             <div className="border-t border-outline-variant/60 w-full"></div>
-            <span className="bg-surface-container-low px-2 text-[11px] text-on-surface-variant uppercase tracking-wider font-medium">
+            <span className="bg-surface-container-low px-2 text-label text-on-surface-variant uppercase tracking-wider font-medium">
               {t('auth.or', 'or')}
             </span>
             <div className="border-t border-outline-variant/60 w-full"></div>
@@ -238,10 +238,10 @@ export const Login: React.FC<LoginProps> = ({
               className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               {oauthLoading === 'google' ? (
-                <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
               ) : (
                 <>
-                  <GoogleLogo className="w-5 h-5 shrink-0" />
+                  <GoogleLogo className="size-5 shrink-0" />
                   <span>Google</span>
                 </>
               )}
@@ -253,10 +253,10 @@ export const Login: React.FC<LoginProps> = ({
               className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               {oauthLoading === 'github' ? (
-                <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
               ) : (
                 <>
-                  <GitHubLogo className="w-5 h-5 shrink-0" />
+                  <GitHubLogo className="size-5 shrink-0" />
                   <span>GitHub</span>
                 </>
               )}

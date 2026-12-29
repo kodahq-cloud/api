@@ -41,11 +41,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             setMenuOpen(false);
             onSelectTab('projects');
           }}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10.5px] font-medium ${
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-medium ${
             activeTab === 'projects' && !menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
           }`}
         >
-          <span className="material-symbols-outlined text-[20px]">folder_open</span>
+          <span className="material-symbols-outlined text-xl">folder_open</span>
           <span>Projects</span>
         </button>
 
@@ -57,11 +57,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 setMenuOpen(false);
                 onSelectTab('workspace');
               }}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10.5px] font-medium ${
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-medium ${
                 activeTab === 'workspace' && !menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
               }`}
             >
-              <span className="material-symbols-outlined text-[20px]">corporate_fare</span>
+              <span className="material-symbols-outlined text-xl">corporate_fare</span>
               <span>Workspace</span>
             </button>
 
@@ -71,11 +71,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 setMenuOpen(false);
                 onSelectTab('invoices');
               }}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10.5px] font-medium ${
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-medium ${
                 activeTab === 'invoices' && !menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
               }`}
             >
-              <span className="material-symbols-outlined text-[20px]">receipt_long</span>
+              <span className="material-symbols-outlined text-xl">receipt_long</span>
               <span>Invoices</span>
             </button>
           </>
@@ -87,20 +87,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             setMenuOpen(false);
             onOpenHelp();
           }}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10.5px] font-medium text-on-surface-variant"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-medium text-on-surface-variant"
         >
-          <span className="material-symbols-outlined text-[20px]">help</span>
+          <span className="material-symbols-outlined text-xl">help</span>
           <span>Help</span>
         </button>
 
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10.5px] font-medium ${
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-medium ${
             menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
           }`}
         >
-          <span className="material-symbols-outlined text-[20px]">menu</span>
+          <span className="material-symbols-outlined text-xl">menu</span>
           <span>Menu</span>
         </button>
       </nav>
@@ -118,7 +118,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <div className="w-10 h-1 rounded-full bg-outline-variant mx-auto" />
             {user && (
               <div className="flex items-center gap-3 pb-3 border-b border-outline-variant">
-                <div className="w-9 h-9 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-sm shrink-0">
+                <div className="size-9 rounded-full bg-primary/15 text-primary font-bold flex items-center justify-center text-sm shrink-0">
                   {(user.name || '?').charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -134,7 +134,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high"
                   aria-label="Search"
                 >
-                  <span className="material-symbols-outlined text-[20px]">search</span>
+                  <span className="material-symbols-outlined text-xl">search</span>
                 </button>
               </div>
             )}
@@ -149,7 +149,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-outline-variant text-xs font-medium text-on-surface"
                 >
-                  <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
+                  <span className="material-symbols-outlined text-lg">swap_horiz</span>
                   <span>Switch Workspace</span>
                 </button>
               )}
@@ -161,7 +161,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 }}
                 className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-outline-variant text-xs font-medium text-on-surface"
               >
-                <span className="material-symbols-outlined text-[18px]">settings</span>
+                <span className="material-symbols-outlined text-lg">settings</span>
                 <span>Settings</span>
               </button>
               {onOpenTrash && (
@@ -173,7 +173,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-outline-variant text-xs font-medium text-on-surface"
                 >
-                  <span className="material-symbols-outlined text-[18px]">delete</span>
+                  <span className="material-symbols-outlined text-lg">delete</span>
                   <span>Trash</span>
                 </button>
               )}
@@ -183,9 +183,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   setMenuOpen(false);
                   onLogout();
                 }}
-                className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-red-500/30 text-xs font-medium text-red-400"
+                className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-destructive/30 text-xs font-medium text-destructive"
               >
-                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <span className="material-symbols-outlined text-lg">logout</span>
                 <span>Log out</span>
               </button>
             </div>

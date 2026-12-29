@@ -635,8 +635,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           {/* Blank Workspace Screen */}
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-background">
             <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4 animate-scale-up">
-              <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
-                <span className="material-symbols-outlined text-[36px]">domain_add</span>
+              <div className="size-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
+                <span className="material-symbols-outlined text-4xl">domain_add</span>
               </div>
               <div className="space-y-1.5">
                 <h2 className="font-headline-sm text-xl font-bold text-on-surface">
@@ -646,7 +646,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   You don't have any workspaces yet. Create your first workspace to start collaborating and managing projects. It will automatically start on the Free Plan.
                 </p>
                 <div className="pt-2 flex items-center justify-center gap-2">
-                  <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-[11px] font-bold">
+                  <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-label font-bold">
                     Starts on Free Plan
                   </span>
                 </div>
@@ -657,7 +657,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   onClick={() => setShowCreateWorkspaceModal(true)}
                   className="w-full bg-primary hover:bg-primary-hover text-on-primary font-label-xs text-xs py-3 rounded-xl font-bold transition-all shadow-md active:scale-95 duration-100 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px]">add_circle</span>
+                  <span className="material-symbols-outlined text-lg">add_circle</span>
                   <span>{t('workspace.createTitle', 'Create New Workspace')}</span>
                 </button>
               </div>
@@ -820,10 +820,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         {activeWsObj && readOnly && (
           <div
             data-testid="workspace-readonly-banner"
-            className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-300 select-none"
+            className="bg-warning/10 border-b border-warning/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-warning select-none"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="material-symbols-outlined text-[18px] text-amber-400 shrink-0">lock</span>
+              <span className="material-symbols-outlined text-lg text-warning shrink-0">lock</span>
               <span className="truncate">
                 {t('workspace.readOnlyBanner', "Your Pro subscription has ended. All activities are locked until you renew or switch back to the Free offline plan.")}
               </span>
@@ -831,13 +831,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={handleDowngradeToFree}
-                className="px-2.5 py-1 border border-amber-500/50 hover:bg-amber-500/10 text-amber-300 font-semibold rounded-lg transition-colors text-xs cursor-pointer"
+                className="px-2.5 py-1 border border-warning/50 hover:bg-warning/10 text-warning font-semibold rounded-lg transition-colors text-xs cursor-pointer"
               >
                 {t('workspace.downgradeToFree', 'Switch to Free')}
               </button>
               <button
                 onClick={() => setActiveTab('invoices')}
-                className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-lg transition-colors text-xs cursor-pointer shadow-2xs"
+                className="px-2.5 py-1 bg-warning hover:bg-warning text-black font-semibold rounded-lg transition-colors text-xs cursor-pointer shadow-2xs"
               >
                 {t('workspace.renew', 'Renew Pro')}
               </button>
@@ -936,7 +936,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       {/* Switch Workspace Modal */}
       {showWorkspaceModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-high">
               <h3 className="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
@@ -950,7 +950,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
                   title="Sync with Server"
                 >
-                  <span className={`material-symbols-outlined text-[20px] ${isPulling ? 'animate-spin text-primary' : ''}`}>
+                  <span className={`material-symbols-outlined text-xl ${isPulling ? 'animate-spin text-primary' : ''}`}>
                     sync
                   </span>
                 </button>
@@ -958,7 +958,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   onClick={() => setShowWorkspaceModal(false)}
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[20px]">close</span>
+                  <span className="material-symbols-outlined text-xl">close</span>
                 </button>
               </div>
             </div>
@@ -983,7 +983,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                       className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
                     >
                       <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                        className={`size-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
                           currentWorkspace === ws.name
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-highest text-on-surface-variant'
@@ -995,13 +995,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="text-body-md font-medium truncate block">{ws.name}</span>
                           {(ws.status === 'inactive' || ws.status === 'pending') && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+                            <span className="px-1.5 py-0.5 rounded text-3xs font-bold uppercase tracking-wider bg-warning/10 text-warning border border-warning/20 shrink-0">
                               {t('workspace.inactive', 'Inactive')}
                             </span>
                           )}
                         </div>
                         {ws.role && (
-                          <span className="text-[10px] uppercase font-mono font-semibold text-on-surface-variant">
+                          <span className="text-2xs uppercase font-mono font-semibold text-on-surface-variant">
                             {ws.role}
                           </span>
                         )}
@@ -1010,7 +1010,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {currentWorkspace === ws.name && (
-                        <span className="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                        <span className="material-symbols-outlined text-primary text-xl">check_circle</span>
                       )}
 
                       {ws.role === 'owner' ? (
@@ -1024,11 +1024,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                             className="text-on-surface-variant hover:text-error transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
                             title="Delete Workspace"
                           >
-                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                            <span className="material-symbols-outlined text-lg">delete</span>
                           </button>
                         ) : (
                           <span
-                            className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant"
+                            className="text-2xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant"
                             title={t('workspace.lastCannotDelete', 'The last remaining workspace cannot be deleted')}
                           >
                             {t('workspace.lastBadge', 'Last')}
@@ -1041,10 +1041,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                             setShowWorkspaceModal(false);
                             triggerLeaveWorkspace(ws);
                           }}
-                          className="text-on-surface-variant hover:text-amber-400 transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
+                          className="text-on-surface-variant hover:text-warning transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
                           title="Leave Workspace"
                         >
-                          <span className="material-symbols-outlined text-[18px]">exit_to_app</span>
+                          <span className="material-symbols-outlined text-lg">exit_to_app</span>
                         </button>
                       )}
                     </div>
@@ -1063,7 +1063,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     }}
                     className="w-full py-2 px-3 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-xl font-label-xs text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">workspace_premium</span>
+                    <span className="material-symbols-outlined text-base">workspace_premium</span>
                     <span>{t('workspace.upgradeToCreate', 'Upgrade to Pro to Create Workspaces')}</span>
                   </button>
                 ) : (
@@ -1076,7 +1076,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     }}
                     className="w-full py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-xl font-label-xs text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
-                    <span className="material-symbols-outlined text-[16px]">add_circle</span>
+                    <span className="material-symbols-outlined text-base">add_circle</span>
                     <span>{t('workspace.createTitle', 'Create New Workspace')}</span>
                   </button>
                 )}

@@ -102,8 +102,8 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
       <div className="w-full max-w-md bg-surface-container-low border border-outline-variant rounded-xl p-8 shadow-2xl shadow-black/50 flex flex-col gap-element-gap z-10">
         {/* Header */}
         <div className="flex flex-col items-center mb-6">
-          <div className="w-16 h-16 mb-2 flex items-center justify-center">
-            <img src={logoImg} alt="Koda API" className="w-16 h-16 rounded-2xl shadow-lg shadow-primary/20 object-contain" />
+          <div className="size-16 mb-2 flex items-center justify-center">
+            <img src={logoImg} alt="Koda API" className="size-16 rounded-2xl shadow-lg shadow-primary/20 object-contain" />
           </div>
           <div className="font-headline-sm text-headline-sm text-on-background mb-unit font-semibold">
             Koda <span className="text-primary font-bold">API</span>
@@ -113,7 +113,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
 
         {error && (
           <div className="p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <span className="material-symbols-outlined text-lg">error</span>
             <span>{error}</span>
           </div>
         )}
@@ -132,7 +132,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="John Doe"
-              className="bg-surface border border-outline-variant rounded px-[12px] py-[8px] font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
+              className="bg-surface border border-outline-variant rounded px-[12px] py-[8px] font-body-md text-on-surface focus:outline-hidden focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
             />
           </div>
 
@@ -149,7 +149,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="developer@example.com"
-              className="bg-surface border border-outline-variant rounded px-[12px] py-[8px] font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
+              className="bg-surface border border-outline-variant rounded px-[12px] py-[8px] font-body-md text-on-surface focus:outline-hidden focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
             />
           </div>
 
@@ -167,14 +167,14 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="bg-surface border border-outline-variant rounded px-[12px] py-[8px] w-full pr-[40px] font-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
+                className="bg-surface border border-outline-variant rounded px-[12px] py-[8px] w-full pr-[40px] font-body-md text-on-surface focus:outline-hidden focus:border-primary transition-colors placeholder:text-on-surface-variant/50"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-[8px] top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors focus:outline-none flex items-center justify-center p-unit"
+                className="absolute right-[8px] top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors focus:outline-hidden flex items-center justify-center p-unit"
               >
-                <span className="material-symbols-outlined text-[20px]">
+                <span className="material-symbols-outlined text-xl">
                   {showPassword ? 'visibility_off' : 'visibility'}
                 </span>
               </button>
@@ -187,7 +187,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             className="w-full bg-primary text-on-primary font-headline-sm text-body-md py-[10px] rounded hover:bg-primary-fixed transition-colors mt-element-gap flex items-center justify-center gap-2 shadow-sm font-semibold"
           >
             {loading ? (
-              <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+              <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
             ) : (
               <span>Register</span>
             )}
@@ -196,7 +196,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
 
         <div className="relative my-3 flex items-center justify-center">
           <div className="border-t border-outline-variant/60 w-full"></div>
-          <span className="bg-surface-container-low px-2 text-[11px] text-on-surface-variant uppercase tracking-wider font-medium">
+          <span className="bg-surface-container-low px-2 text-label text-on-surface-variant uppercase tracking-wider font-medium">
             or
           </span>
           <div className="border-t border-outline-variant/60 w-full"></div>
@@ -210,10 +210,10 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             {oauthLoading === 'google' ? (
-              <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+              <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
             ) : (
               <>
-                <GoogleLogo className="w-4 h-4" />
+                <GoogleLogo className="size-4" />
                 <span className="font-semibold">Google</span>
               </>
             )}
@@ -225,10 +225,10 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             {oauthLoading === 'github' ? (
-              <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+              <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
             ) : (
               <>
-                <GitHubLogo className="w-4 h-4" />
+                <GitHubLogo className="size-4" />
                 <span className="font-semibold">GitHub</span>
               </>
             )}

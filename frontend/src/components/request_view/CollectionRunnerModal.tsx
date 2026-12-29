@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { Dialog } from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem, Environment, EnvironmentVariable, HttpMethod } from '../../types/request';
 import { ExecuteHttpRequest, GetTestSuites, SaveTestSuite, DeleteTestSuite } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { resolveTlsPayloadForUrl } from '../../utils/tlsSettings';
@@ -1127,10 +1128,10 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
       style={{ paddingLeft: `${depth * 12 + 8}px` }}
       className="group flex items-center gap-1.5 py-1.5 pr-1.5 rounded-lg hover:bg-surface-container cursor-grab active:cursor-grabbing transition-colors"
     >
-      <span className="font-mono font-bold text-[10px] w-10 text-primary shrink-0">
+      <span className="font-mono font-bold text-2xs w-10 text-primary shrink-0">
         {r.method}
       </span>
-      <span className="truncate text-on-surface flex-1 text-[11px]">{r.name}</span>
+      <span className="truncate text-on-surface flex-1 text-label">{r.name}</span>
       <button
         type="button"
         data-testid={`runner-add-req-${r.id}`}
@@ -1139,7 +1140,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         title="Add to Run Order"
         className="opacity-70 group-hover:opacity-100 p-0.5 rounded text-primary hover:bg-primary/15 cursor-pointer disabled:opacity-30"
       >
-        <span className="material-symbols-outlined text-[15px]">add</span>
+        <span className="material-symbols-outlined text-icon-sm">add</span>
       </button>
     </div>
   );
@@ -1187,14 +1188,14 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               onClick={() => toggleFolderCollapse(folder.id)}
               className="p-0.5 text-on-surface-variant hover:text-on-surface cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[14px]">
+              <span className="material-symbols-outlined text-sm">
                 {isCollapsed ? 'chevron_right' : 'expand_more'}
               </span>
             </button>
-            <span className="material-symbols-outlined text-[14px] text-amber-500 shrink-0">
+            <span className="material-symbols-outlined text-sm text-warning shrink-0">
               folder
             </span>
-            <span className="truncate font-semibold text-on-surface text-[11px] flex-1">
+            <span className="truncate font-semibold text-on-surface text-label flex-1">
               {folder.name}
             </span>
             <button
@@ -1205,7 +1206,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               title="Add folder requests to Run Order"
               className="opacity-70 group-hover:opacity-100 p-0.5 rounded text-primary hover:bg-primary/15 cursor-pointer disabled:opacity-30"
             >
-              <span className="material-symbols-outlined text-[15px]">playlist_add</span>
+              <span className="material-symbols-outlined text-icon-sm">playlist_add</span>
             </button>
           </div>
           {!isCollapsed && (
@@ -1246,14 +1247,14 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-outline-variant/60 bg-surface-container shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-[18px]">play_circle</span>
+          <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <span className="material-symbols-outlined text-lg">play_circle</span>
           </div>
           <div>
             <h2 className="text-sm font-bold text-on-surface">
               Collection Runner — {targetTitle}
             </h2>
-            <p className="text-[11px] text-on-surface-variant">
+            <p className="text-label text-on-surface-variant">
               Drag requests from left to Run Order, edit any step, and monitor the live flow graph
             </p>
           </div>
@@ -1281,7 +1282,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                           }
                         : undefined
                     }
-                    className={`w-full flex items-center justify-between gap-1.5 border rounded-lg pl-2.5 pr-1.5 py-1 text-[11px] font-semibold focus:outline-none transition-colors cursor-pointer disabled:opacity-40 ${
+                    className={`w-full flex items-center justify-between gap-1.5 border rounded-lg pl-2.5 pr-1.5 py-1 text-label font-semibold focus:outline-hidden transition-colors cursor-pointer disabled:opacity-40 ${
                       currentEnv
                         ? 'hover:brightness-110'
                         : 'bg-surface-container-lowest hover:bg-surface-container-high border-outline-variant text-on-surface font-normal'
@@ -1289,7 +1290,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   >
                     <span className="truncate">{currentEnv?.name || 'No Environment'}</span>
                     <span
-                      className={`material-symbols-outlined text-[16px] shrink-0 transition-transform ${
+                      className={`material-symbols-outlined text-base shrink-0 transition-transform ${
                         currentEnv ? '' : 'text-on-surface-variant'
                       } ${showEnvDropdown ? 'rotate-180' : ''}`}
                     >
@@ -1321,7 +1322,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   >
                     <span className="truncate">No Environment</span>
                     {!selectedEnvId && (
-                      <span className="material-symbols-outlined text-[14px] text-primary shrink-0">check</span>
+                      <span className="material-symbols-outlined text-sm text-primary shrink-0">check</span>
                     )}
                   </button>
 
@@ -1350,7 +1351,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       >
                         <span className="truncate">{env.name}</span>
                         {isSelected && (
-                          <span className="material-symbols-outlined text-[14px] shrink-0">check</span>
+                          <span className="material-symbols-outlined text-sm shrink-0">check</span>
                         )}
                       </button>
                     );
@@ -1364,9 +1365,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             data-testid="runner-save-flow-btn"
             disabled={isRunning || resolvedQueue.length === 0}
             onClick={saveFlowToStorage}
-            className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-[11px] font-semibold text-on-surface flex items-center gap-1 cursor-pointer disabled:opacity-40"
+            className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-label font-semibold text-on-surface flex items-center gap-1 cursor-pointer disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-[14px] text-emerald-400">
+            <span className="material-symbols-outlined text-sm text-success">
               {flowSavedNotice ? 'check' : 'save'}
             </span>
             <span>{flowSavedNotice ? 'Saved!' : 'Save Flow'}</span>
@@ -1377,13 +1378,13 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             data-testid="runner-share-btn"
             disabled={isRunning}
             onClick={() => setIsShareOpen(true)}
-            className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-[11px] font-semibold text-on-surface flex items-center gap-1 cursor-pointer disabled:opacity-40"
+            className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-label font-semibold text-on-surface flex items-center gap-1 cursor-pointer disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-[14px] text-primary">share</span>
+            <span className="material-symbols-outlined text-sm text-primary">share</span>
             <span>Share</span>
           </button>
 
-          <div className="inline-flex rounded-lg bg-surface-container-lowest border border-outline-variant p-0.5 text-[11px]">
+          <div className="inline-flex rounded-lg bg-surface-container-lowest border border-outline-variant p-0.5 text-label">
             <button
               type="button"
               disabled={isRunning}
@@ -1408,7 +1409,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
 
           {runnerMode === 'functional' ? (
             <>
-              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
+              <label className="flex items-center gap-1.5 text-label text-on-surface-variant cursor-pointer">
                 <input
                   type="checkbox"
                   data-testid="runner-stop-on-error-checkbox"
@@ -1420,7 +1421,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 <span className="font-semibold">Stop on non-2xx</span>
               </label>
 
-              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+              <label className="flex items-center gap-1.5 text-label text-on-surface-variant">
                 <span className="font-semibold">Iterations</span>
                 <input
                   type="number"
@@ -1429,10 +1430,10 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   value={iterations}
                   onChange={(e) => setIterations(Math.max(1, parseInt(e.target.value || '1', 10)))}
                   disabled={isRunning}
-                  className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                  className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-hidden"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+              <label className="flex items-center gap-1.5 text-label text-on-surface-variant">
                 <span className="font-semibold">Delay (ms)</span>
                 <input
                   type="number"
@@ -1441,13 +1442,13 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   value={delayMs}
                   onChange={(e) => setDelayMs(Math.max(0, parseInt(e.target.value || '0', 10)))}
                   disabled={isRunning}
-                  className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                  className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-hidden"
                 />
               </label>
             </>
           ) : (
             <>
-              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+              <label className="flex items-center gap-1.5 text-label text-on-surface-variant">
                 <span className="font-semibold">VUs</span>
                 <input
                   type="number"
@@ -1456,10 +1457,10 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   value={virtualUsers}
                   onChange={(e) => setVirtualUsers(Math.max(1, Math.min(100, parseInt(e.target.value || '1', 10))))}
                   disabled={isRunning}
-                  className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                  className="w-14 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-hidden"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+              <label className="flex items-center gap-1.5 text-label text-on-surface-variant">
                 <span className="font-semibold">Duration (s)</span>
                 <input
                   type="number"
@@ -1468,10 +1469,10 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   value={durationSec}
                   onChange={(e) => setDurationSec(Math.max(1, Math.min(300, parseInt(e.target.value || '10', 10))))}
                   disabled={isRunning}
-                  className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none"
+                  className="w-16 px-2 py-1 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-hidden"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer">
+              <label className="flex items-center gap-1.5 text-label text-on-surface-variant cursor-pointer">
                 <input
                   type="checkbox"
                   checked={runLoadScripts}
@@ -1492,7 +1493,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               }}
               className="px-4 py-1.5 rounded-xl text-xs font-bold bg-error text-on-error flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">stop</span>
+              <span className="material-symbols-outlined text-icon-sm">stop</span>
               <span>Stop</span>
             </button>
           ) : (
@@ -1503,7 +1504,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               onClick={handleRun}
               className="px-4 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-on-primary flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-[15px]">play_arrow</span>
+              <span className="material-symbols-outlined text-icon-sm">play_arrow</span>
               <span>Run {resolvedQueue.length} Request(s)</span>
             </button>
           )}
@@ -1514,7 +1515,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high cursor-pointer"
             title="Close"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
+            <span className="material-symbols-outlined text-lg">close</span>
           </button>
         </div>
       </div>
@@ -1532,7 +1533,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               data-testid="runner-add-all-btn"
               disabled={isRunning || runnableRequests.length === 0}
               onClick={addAllToQueue}
-              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer disabled:opacity-40"
+              className="text-label font-semibold text-primary hover:underline cursor-pointer disabled:opacity-40"
             >
               + Add All
             </button>
@@ -1544,7 +1545,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             value={sidebarQuery}
             onChange={(e) => setSidebarQuery(e.target.value)}
             placeholder="Search requests..."
-            className="w-full px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface text-[11px] outline-none focus:border-primary"
+            className="w-full px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface text-label outline-hidden focus:border-primary"
           />
 
           <div className="flex-1 overflow-y-auto space-y-0.5 pr-1">
@@ -1582,17 +1583,17 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       if (e.key === 'Enter') handleConfirmRenameSuite();
                       if (e.key === 'Escape') setIsRenamingSuite(false);
                     }}
-                    className="flex-1 px-2 py-1 rounded-lg bg-surface-container-lowest border border-primary text-on-surface text-[11px] outline-none"
+                    className="flex-1 px-2 py-1 rounded-lg bg-surface-container-lowest border border-primary text-on-surface text-label outline-hidden"
                     autoFocus
                   />
                   <button
                     type="button"
                     data-testid="runner-rename-suite-save-btn"
                     onClick={handleConfirmRenameSuite}
-                    className="p-1 rounded text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                    className="p-1 rounded text-success hover:bg-success/10 cursor-pointer"
                     title="Save name"
                   >
-                    <span className="material-symbols-outlined text-[14px]">check</span>
+                    <span className="material-symbols-outlined text-sm">check</span>
                   </button>
                 </div>
               ) : (
@@ -1601,7 +1602,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   disabled={isRunning}
                   value={activeSuiteId}
                   onChange={(e) => handleSelectSuite(e.target.value)}
-                  className="flex-1 px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-[11px] font-semibold outline-none focus:border-primary"
+                  className="flex-1 px-2 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-label font-semibold outline-hidden focus:border-primary"
                 >
                   {suites.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1617,9 +1618,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 disabled={isRunning}
                 onClick={handleCreateSuite}
                 title="Create new test suite"
-                className="px-2 py-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 font-semibold text-[11px] flex items-center gap-0.5 cursor-pointer disabled:opacity-40 shrink-0"
+                className="px-2 py-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 font-semibold text-label flex items-center gap-0.5 cursor-pointer disabled:opacity-40 shrink-0"
               >
-                <span className="material-symbols-outlined text-[13px]">add</span>
+                <span className="material-symbols-outlined text-ui">add</span>
                 <span>New Test</span>
               </button>
 
@@ -1635,7 +1636,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   title="Rename test suite"
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-40 shrink-0"
                 >
-                  <span className="material-symbols-outlined text-[14px]">edit</span>
+                  <span className="material-symbols-outlined text-sm">edit</span>
                 </button>
               )}
 
@@ -1647,7 +1648,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 title="Delete test suite"
                 className="p-1 rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer disabled:opacity-30 shrink-0"
               >
-                <span className="material-symbols-outlined text-[14px]">delete</span>
+                <span className="material-symbols-outlined text-sm">delete</span>
               </button>
             </div>
           </div>
@@ -1664,7 +1665,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 setQueue([]);
                 setResults([]);
               }}
-              className="text-[11px] text-on-surface-variant hover:text-error hover:underline cursor-pointer disabled:opacity-40"
+              className="text-label text-on-surface-variant hover:text-error hover:underline cursor-pointer disabled:opacity-40"
             >
               Clear
             </button>
@@ -1673,9 +1674,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
             {resolvedQueue.length === 0 ? (
               <div className="h-full border-2 border-dashed border-outline-variant/60 rounded-xl flex flex-col items-center justify-center text-center p-6 text-on-surface-variant/70">
-                <span className="material-symbols-outlined text-[28px] mb-1.5">drag_pan</span>
+                <span className="material-symbols-outlined text-icon-xl mb-1.5">drag_pan</span>
                 <p className="font-medium text-on-surface-variant">Run Order is empty</p>
-                <p className="text-[11px] mt-1">
+                <p className="text-label mt-1">
                   Drag requests or folders from the left sidebar, or click + to add steps.
                 </p>
               </div>
@@ -1708,14 +1709,14 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   >
                     <span
                       title="Drag to reorder"
-                      className="material-symbols-outlined text-[14px] text-on-surface-variant/60 cursor-grab active:cursor-grabbing shrink-0"
+                      className="material-symbols-outlined text-sm text-on-surface-variant/60 cursor-grab active:cursor-grabbing shrink-0"
                     >
                       drag_indicator
                     </span>
-                    <span className="text-[10px] font-mono text-on-surface-variant w-6 text-center shrink-0">
+                    <span className="text-2xs font-mono text-on-surface-variant w-6 text-center shrink-0">
                       #{idx + 1}
                     </span>
-                    <span className="font-mono font-bold text-[10px] w-10 text-primary shrink-0">
+                    <span className="font-mono font-bold text-2xs w-10 text-primary shrink-0">
                       {entry.request.method}
                     </span>
                     <span className="truncate text-on-surface flex-1 font-medium">
@@ -1730,7 +1731,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Edit request"
                         className="p-0.5 rounded text-on-surface-variant hover:text-primary hover:bg-primary/10 disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[14px]">edit</span>
+                        <span className="material-symbols-outlined text-sm">edit</span>
                       </button>
                       <button
                         type="button"
@@ -1740,7 +1741,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Move up"
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[14px]">
+                        <span className="material-symbols-outlined text-sm">
                           keyboard_arrow_up
                         </span>
                       </button>
@@ -1752,7 +1753,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Move down"
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[14px]">
+                        <span className="material-symbols-outlined text-sm">
                           keyboard_arrow_down
                         </span>
                       </button>
@@ -1764,7 +1765,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Remove"
                         className="p-0.5 rounded text-on-surface-variant hover:text-error hover:bg-error/10 disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[14px]">close</span>
+                        <span className="material-symbols-outlined text-sm">close</span>
                       </button>
                     </div>
                   </div>
@@ -1780,11 +1781,11 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             <span className="font-bold text-on-surface">
               Test Flow Graph ({resolvedQueue.length})
             </span>
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold">
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+            <div className="flex items-center gap-1.5 text-2xs font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-warning/15 text-warning">
                 {orangeCount} Pending
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+              <span className="px-2 py-0.5 rounded-full bg-success/15 text-success">
                 {greenCount} 2xx OK
               </span>
               <span className="px-2 py-0.5 rounded-full bg-error/15 text-error">
@@ -1802,12 +1803,12 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   style={{ width: `${100 / graphNodes.length}%` }}
                   className={`h-full transition-colors duration-300 border-r border-surface last:border-r-0 ${
                     n.nodeStatus === 'success'
-                      ? 'bg-emerald-500'
+                      ? 'bg-success'
                       : n.nodeStatus === 'error'
                         ? 'bg-error'
                         : n.nodeStatus === 'running'
                           ? 'bg-primary animate-pulse'
-                          : 'bg-amber-500'
+                          : 'bg-warning'
                   }`}
                 />
               ))}
@@ -1819,45 +1820,45 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             {runnerMode === 'load' ? (
               !loadSummary ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/60 p-4">
-                  <span className="material-symbols-outlined text-[28px] mb-1">speed</span>
+                  <span className="material-symbols-outlined text-icon-xl mb-1">speed</span>
                   <p>Configure VUs &amp; Duration above, then click Run to start Load Test.</p>
                 </div>
               ) : (
                 <div className="space-y-3 py-1">
                   <div className="grid grid-cols-2 gap-2">
                     <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
-                      <div className="text-[10px] text-on-surface-variant uppercase">Throughput</div>
+                      <div className="text-2xs text-on-surface-variant uppercase">Throughput</div>
                       <div className="text-base font-bold text-primary">{loadSummary.rps} req/s</div>
-                      <div className="text-[10px] text-on-surface-variant">{loadSummary.totalRequests} total ({loadSummary.elapsedSec}s)</div>
+                      <div className="text-2xs text-on-surface-variant">{loadSummary.totalRequests} total ({loadSummary.elapsedSec}s)</div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60">
-                      <div className="text-[10px] text-on-surface-variant uppercase">Error Rate</div>
-                      <div className={`text-base font-bold ${loadSummary.errorRatePct > 0 ? 'text-error' : 'text-emerald-400'}`}>
+                      <div className="text-2xs text-on-surface-variant uppercase">Error Rate</div>
+                      <div className={`text-base font-bold ${loadSummary.errorRatePct > 0 ? 'text-error' : 'text-success'}`}>
                         {loadSummary.errorRatePct}%
                       </div>
-                      <div className="text-[10px] text-on-surface-variant">{loadSummary.errorCount} failed / {loadSummary.successCount} ok</div>
+                      <div className="text-2xs text-on-surface-variant">{loadSummary.errorCount} failed / {loadSummary.successCount} ok</div>
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 space-y-1.5">
-                    <div className="text-[10px] font-semibold text-on-surface-variant uppercase">Latency Percentiles (ms)</div>
-                    <div className="grid grid-cols-5 gap-1 text-center font-mono text-[11px]">
-                      <div><div className="text-[9px] text-on-surface-variant">Avg</div><div className="font-bold text-on-surface">{loadSummary.avgMs}</div></div>
-                      <div><div className="text-[9px] text-on-surface-variant">p50</div><div className="font-bold text-on-surface">{loadSummary.p50Ms}</div></div>
-                      <div><div className="text-[9px] text-on-surface-variant">p90</div><div className="font-bold text-amber-400">{loadSummary.p90Ms}</div></div>
-                      <div><div className="text-[9px] text-on-surface-variant">p95</div><div className="font-bold text-orange-400">{loadSummary.p95Ms}</div></div>
-                      <div><div className="text-[9px] text-on-surface-variant">p99</div><div className="font-bold text-error">{loadSummary.p99Ms}</div></div>
+                    <div className="text-2xs font-semibold text-on-surface-variant uppercase">Latency Percentiles (ms)</div>
+                    <div className="grid grid-cols-5 gap-1 text-center font-mono text-label">
+                      <div><div className="text-3xs text-on-surface-variant">Avg</div><div className="font-bold text-on-surface">{loadSummary.avgMs}</div></div>
+                      <div><div className="text-3xs text-on-surface-variant">p50</div><div className="font-bold text-on-surface">{loadSummary.p50Ms}</div></div>
+                      <div><div className="text-3xs text-on-surface-variant">p90</div><div className="font-bold text-warning">{loadSummary.p90Ms}</div></div>
+                      <div><div className="text-3xs text-on-surface-variant">p95</div><div className="font-bold text-warning">{loadSummary.p95Ms}</div></div>
+                      <div><div className="text-3xs text-on-surface-variant">p99</div><div className="font-bold text-error">{loadSummary.p99Ms}</div></div>
                     </div>
                   </div>
                   {loadSummary.perEndpoint.length > 0 && (
                     <div className="space-y-1">
-                      <div className="text-[10px] font-semibold text-on-surface-variant uppercase">Per Endpoint</div>
+                      <div className="text-2xs font-semibold text-on-surface-variant uppercase">Per Endpoint</div>
                       {loadSummary.perEndpoint.map((ep) => (
-                        <div key={ep.requestId} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-between text-[11px]">
+                        <div key={ep.requestId} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-between text-label">
                           <div className="truncate pr-2">
                             <span className="font-mono font-bold text-primary mr-1.5">{ep.method}</span>
                             <span className="text-on-surface">{ep.requestName}</span>
                           </div>
-                          <div className="font-mono text-[10px] text-on-surface-variant shrink-0">
+                          <div className="font-mono text-2xs text-on-surface-variant shrink-0">
                             {ep.count}x · avg {ep.avgMs}ms · p95 {ep.p95Ms}ms {ep.errors > 0 ? `· ${ep.errors} err` : ''}
                           </div>
                         </div>
@@ -1868,7 +1869,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               )
             ) : graphNodes.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/60">
-                <span className="material-symbols-outlined text-[28px] mb-1">account_tree</span>
+                <span className="material-symbols-outlined text-icon-xl mb-1">account_tree</span>
                 <p>Add requests to Run Order to visualize the test flow graph.</p>
               </div>
             ) : (
@@ -1878,21 +1879,21 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
 
                   const nodeColorClass =
                     nodeStatus === 'success'
-                      ? 'border-emerald-500/60 bg-emerald-500/10'
+                      ? 'border-success/60 bg-success/10'
                       : nodeStatus === 'error'
                         ? 'border-error/70 bg-error/10'
                         : nodeStatus === 'running'
                           ? 'border-primary bg-primary/15'
-                          : 'border-amber-500/50 bg-amber-500/10';
+                          : 'border-warning/50 bg-warning/10';
 
                   const dotColorClass =
                     nodeStatus === 'success'
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-success text-white'
                       : nodeStatus === 'error'
                         ? 'bg-error text-white'
                         : nodeStatus === 'running'
                           ? 'bg-primary text-on-primary animate-pulse'
-                          : 'bg-amber-500 text-black';
+                          : 'bg-warning text-black';
 
                   return (
                     <React.Fragment key={entry.queueId}>
@@ -1907,11 +1908,11 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${dotColorClass}`}
+                              className={`size-5 rounded-full flex items-center justify-center text-2xs font-bold shrink-0 ${dotColorClass}`}
                             >
                               {idx + 1}
                             </span>
-                            <span className="font-mono font-bold text-[10px] text-primary shrink-0">
+                            <span className="font-mono font-bold text-2xs text-primary shrink-0">
                               {entry.request.method}
                             </span>
                             <span className="font-semibold text-on-surface truncate">
@@ -1919,9 +1920,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0 font-mono text-[10px]">
+                          <div className="flex items-center gap-2 shrink-0 font-mono text-2xs">
                             {nodeStatus === 'pending' && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">
+                              <span className="px-1.5 py-0.5 rounded bg-warning/20 text-warning font-bold">
                                 PENDING
                               </span>
                             )}
@@ -1935,7 +1936,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                                 <span
                                   className={`px-1.5 py-0.5 rounded font-bold ${
                                     nodeStatus === 'success'
-                                      ? 'bg-emerald-500/20 text-emerald-400'
+                                      ? 'bg-success/20 text-success'
                                       : 'bg-error/20 text-error'
                                   }`}
                                 >
@@ -1948,16 +1949,16 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         </div>
 
                         {(isExp || nodeStatus === 'error') && res && (
-                          <div className="mt-2 pt-2 border-t border-outline-variant/40 space-y-1 text-[11px]">
-                            <div className="font-mono text-[10px] text-on-surface-variant truncate">
+                          <div className="mt-2 pt-2 border-t border-outline-variant/40 space-y-1 text-label">
+                            <div className="font-mono text-2xs text-on-surface-variant truncate">
                               {res.url}
                             </div>
                             {res.error && <div className="text-error font-medium">{res.error}</div>}
                             {res.tests.map((t, ti) => (
                               <div key={ti} className="flex items-start gap-1.5">
                                 <span
-                                  className={`material-symbols-outlined text-[14px] ${
-                                    t.passed ? 'text-emerald-400' : 'text-error'
+                                  className={`material-symbols-outlined text-sm ${
+                                    t.passed ? 'text-success' : 'text-error'
                                   }`}
                                 >
                                   {t.passed ? 'check_circle' : 'cancel'}
@@ -1965,7 +1966,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                                 <div>
                                   <span className="text-on-surface">{t.name}</span>
                                   {t.error && (
-                                    <div className="text-error text-[10px]">{t.error}</div>
+                                    <div className="text-error text-2xs">{t.error}</div>
                                   )}
                                 </div>
                               </div>
@@ -1977,12 +1978,12 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       {idx < graphNodes.length - 1 && (
                         <div className="flex justify-center py-0.5">
                           <span
-                            className={`material-symbols-outlined text-[16px] ${
+                            className={`material-symbols-outlined text-base ${
                               nodeStatus === 'success'
-                                ? 'text-emerald-500'
+                                ? 'text-success'
                                 : nodeStatus === 'error'
                                   ? 'text-error'
-                                  : 'text-amber-500/60'
+                                  : 'text-warning/60'
                             }`}
                           >
                             arrow_downward
@@ -1999,19 +2000,17 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
       </div>
 
       {/* Inline Request Editor Overlay */}
-      {editingDraft && (
-        <div
-          data-testid="runner-edit-modal"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-          onClick={() => setEditingDraft(null)}
-        >
-          <div
-            className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <Dialog
+        open={Boolean(editingDraft)}
+        onClose={() => setEditingDraft(null)}
+        overlayClassName="z-70"
+        className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-2xl shadow-2xl max-h-[85vh]"
+      >
+        {editingDraft && (
+          <div data-testid="runner-edit-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">edit</span>
+                <span className="material-symbols-outlined text-lg text-primary">edit</span>
                 <h3 className="text-sm font-bold text-on-surface">
                   Edit Request — {editingDraft.name}
                 </h3>
@@ -2021,7 +2020,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 onClick={() => setEditingDraft(null)}
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
 
@@ -2053,7 +2052,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       onChange={(e) =>
                         setEditingDraft({ ...editingDraft, name: e.target.value })
                       }
-                      className="w-full px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface outline-none focus:border-primary"
+                      className="w-full px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface outline-hidden focus:border-primary"
                     />
                   </div>
                   <div className="grid grid-cols-4 gap-2">
@@ -2067,7 +2066,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                             method: e.target.value as HttpMethod,
                           })
                         }
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface outline-none focus:border-primary"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface outline-hidden focus:border-primary"
                       >
                         {HTTP_METHODS.map((m) => (
                           <option key={m} value={m}>
@@ -2085,7 +2084,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         onChange={(e) =>
                           setEditingDraft({ ...editingDraft, url: e.target.value })
                         }
-                        className="w-full px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-none focus:border-primary"
+                        className="w-full px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-hidden focus:border-primary"
                       />
                     </div>
                   </div>
@@ -2136,7 +2135,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         }}
                         className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px]">delete</span>
+                        <span className="material-symbols-outlined text-icon-sm">delete</span>
                       </button>
                     </div>
                   ))}
@@ -2181,7 +2180,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         },
                       })
                     }
-                    className="w-full p-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-none focus:border-primary"
+                    className="w-full p-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-hidden focus:border-primary"
                   />
                 </div>
               )}
@@ -2196,7 +2195,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       onChange={(e) =>
                         setEditingDraft({ ...editingDraft, preRequestScript: e.target.value })
                       }
-                      className="w-full p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-none focus:border-primary"
+                      className="w-full p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-hidden focus:border-primary"
                     />
                   </div>
                   <div className="space-y-1">
@@ -2207,7 +2206,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       onChange={(e) =>
                         setEditingDraft({ ...editingDraft, testScript: e.target.value })
                       }
-                      className="w-full p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-none focus:border-primary"
+                      className="w-full p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-hidden focus:border-primary"
                     />
                   </div>
                 </div>
@@ -2232,23 +2231,21 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
 
       {/* Environment Variables Editor Overlay */}
-      {envDraft && (
-        <div
-          data-testid="runner-env-modal"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-          onClick={() => setEnvDraft(null)}
-        >
-          <div
-            className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[82vh] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <Dialog
+        open={Boolean(envDraft)}
+        onClose={() => setEnvDraft(null)}
+        overlayClassName="z-70"
+        className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-xl shadow-2xl max-h-[82vh]"
+      >
+        {envDraft && (
+          <div data-testid="runner-env-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-amber-500">tune</span>
+                <span className="material-symbols-outlined text-lg text-warning">tune</span>
                 <h3 className="text-sm font-bold text-on-surface">
                   Environment — {envDraft.name}
                 </h3>
@@ -2258,7 +2255,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 onClick={() => setEnvDraft(null)}
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
 
@@ -2306,7 +2303,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     }}
                     className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[15px]">delete</span>
+                    <span className="material-symbols-outlined text-icon-sm">delete</span>
                   </button>
                 </div>
               ))}
@@ -2346,23 +2343,20 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
 
       {/* Share & Import Flow Modal */}
-      {isShareOpen && (
-        <div
-          data-testid="runner-share-modal"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-          onClick={() => setIsShareOpen(false)}
-        >
-          <div
-            className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <Dialog
+        open={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        overlayClassName="z-70"
+        className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-lg shadow-2xl max-h-[85vh]"
+      >
+        <div data-testid="runner-share-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary">share</span>
+                <span className="material-symbols-outlined text-lg text-primary">share</span>
                 <h3 className="text-sm font-bold text-on-surface">
                   Share &amp; Import Test Flow
                 </h3>
@@ -2372,7 +2366,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 onClick={() => setIsShareOpen(false)}
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
 
@@ -2420,9 +2414,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   value={importFlowText}
                   onChange={(e) => setImportFlowText(e.target.value)}
                   placeholder="Paste shared .koda-runner.json content here..."
-                  className="w-full p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-none focus:border-primary"
+                  className="w-full p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-mono outline-hidden focus:border-primary"
                 />
-                {importFlowError && <div className="text-error text-[11px]">{importFlowError}</div>}
+                {importFlowError && <div className="text-error text-label">{importFlowError}</div>}
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -2436,9 +2430,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 </div>
               </div>
             </div>
-          </div>
         </div>
-      )}
+      </Dialog>
     </div>
   );
 };

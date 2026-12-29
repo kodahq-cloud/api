@@ -47,10 +47,10 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
         }`}
         title={t('request.requestHistory', 'Request History')}
       >
-        <span className="material-symbols-outlined text-[15px]">history</span>
-        <span className="text-[11px] font-semibold">{t('request.history', 'History')}</span>
+        <span className="material-symbols-outlined text-icon-sm">history</span>
+        <span className="text-label font-semibold">{t('request.history', 'History')}</span>
         {requestHistory && requestHistory.length > 0 && (
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-primary/20 text-primary">
+          <span className="px-1.5 py-0.2 rounded-full text-2xs font-mono font-bold bg-primary/20 text-primary">
             {requestHistory.length}
           </span>
         )}
@@ -63,9 +63,9 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
         >
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface-container-low border-b border-outline-variant">
             <div className="flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-primary">history</span>
+              <span className="material-symbols-outlined text-base text-primary">history</span>
               <span className="text-xs font-bold text-on-surface">Request History</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-surface-container text-on-surface-variant font-semibold">
+              <span className="text-2xs font-mono px-1.5 py-0.2 rounded-full bg-surface-container text-on-surface-variant font-semibold">
                 {requestHistory?.length || 0}
               </span>
             </div>
@@ -74,7 +74,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 <button
                   type="button"
                   onClick={onClearRequestHistory}
-                  className="text-[10px] text-error hover:underline px-1.5 py-0.5 cursor-pointer"
+                  className="text-2xs text-error hover:underline px-1.5 py-0.5 cursor-pointer"
                 >
                   Clear
                 </button>
@@ -84,7 +84,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 onClick={() => setShowHistoryDropdown(false)}
                 className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[14px]">close</span>
+                <span className="material-symbols-outlined text-sm">close</span>
               </button>
             </div>
           </div>
@@ -92,17 +92,17 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar max-h-80">
             {!requestHistory || requestHistory.length === 0 ? (
               <div className="py-8 text-center text-on-surface-variant/60">
-                <span className="material-symbols-outlined text-[28px] opacity-40 mb-1">history</span>
+                <span className="material-symbols-outlined text-icon-xl opacity-40 mb-1">history</span>
                 <p className="text-xs font-medium">No history for this request</p>
-                <p className="text-[10px] text-on-surface-variant/40 mt-0.5">Executions will be recorded here</p>
+                <p className="text-2xs text-on-surface-variant/40 mt-0.5">Executions will be recorded here</p>
               </div>
             ) : (
               requestHistory.map((item) => {
                 const isItemSuccess = item.status >= 200 && item.status < 300;
                 const statusColor = isItemSuccess
-                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                  ? 'text-success bg-success/10 border-success/30'
                   : item.status >= 400
-                  ? 'text-red-400 bg-red-500/10 border-red-500/30'
+                  ? 'text-destructive bg-destructive/10 border-destructive/30'
                   : 'text-on-surface-variant bg-surface-container border-outline-variant';
 
                 return (
@@ -117,15 +117,15 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                   >
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5">
-                        <span className={`px-1.5 py-0.5 rounded font-mono font-bold text-[9px] border ${statusColor}`}>
+                        <span className={`px-1.5 py-0.5 rounded font-mono font-bold text-3xs border ${statusColor}`}>
                           {item.status || 'ERR'}
                         </span>
-                        <span className="font-mono text-[10px] font-bold text-on-surface">
+                        <span className="font-mono text-2xs font-bold text-on-surface">
                           {item.method}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-on-surface-variant font-mono">
+                        <span className="text-2xs text-on-surface-variant font-mono">
                           {item.timeMs > 0 ? `${item.timeMs}ms` : ''}
                         </span>
                         {onDeleteHistoryItem && (
@@ -138,12 +138,12 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                             className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-on-surface-variant hover:text-error hover:bg-surface-container transition-all cursor-pointer"
                             title="Delete from history"
                           >
-                            <span className="material-symbols-outlined text-[13px]">delete</span>
+                            <span className="material-symbols-outlined text-ui">delete</span>
                           </button>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-on-surface-variant/70">
+                    <div className="flex items-center justify-between text-2xs text-on-surface-variant/70">
                       <span className="truncate max-w-[170px] font-mono">{item.url}</span>
                       <span>{item.timestamp || (item.createdAt ? new Date(item.createdAt).toLocaleTimeString() : '')}</span>
                     </div>
@@ -162,17 +162,17 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
       <div className="flex-1 flex flex-col h-full bg-surface overflow-hidden relative">
         <div className="flex items-center justify-between px-4 py-2 bg-surface-container-low border-b border-outline-variant/60">
           <div className="flex items-center gap-2 text-xs text-on-surface-variant">
-            <span className="material-symbols-outlined text-[16px] text-primary animate-spin">progress_activity</span>
+            <span className="material-symbols-outlined text-base text-primary animate-spin">progress_activity</span>
             <span className="font-medium">{t('request.sending', 'Sending Request...')}</span>
           </div>
           {historyButton}
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
-          <span className="material-symbols-outlined text-[32px] text-primary animate-spin mb-2">
+          <span className="material-symbols-outlined text-icon-2xl text-primary animate-spin mb-2">
             progress_activity
           </span>
           <p className="text-xs font-semibold text-on-surface">{t('request.sending', 'Sending Request...')}</p>
-          <p className="text-[11px] text-on-surface-variant mt-0.5">{t('request.waiting', 'Waiting for response from server')}</p>
+          <p className="text-label text-on-surface-variant mt-0.5">{t('request.waiting', 'Waiting for response from server')}</p>
         </div>
       </div>
     );
@@ -186,11 +186,11 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           {historyButton}
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
-          <div className="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant/40 mb-2 border border-outline-variant/60 shadow-2xs">
-            <span className="material-symbols-outlined text-[24px]">send</span>
+          <div className="size-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant/40 mb-2 border border-outline-variant/60 shadow-2xs">
+            <span className="material-symbols-outlined text-2xl">send</span>
           </div>
           <p className="text-xs font-semibold text-on-surface">{t('request.noResponseYet', 'No Response Yet')}</p>
-          <p className="text-[11px] text-on-surface-variant mt-0.5 max-w-xs">
+          <p className="text-label text-on-surface-variant mt-0.5 max-w-xs">
             {t('request.hitSendPrompt', 'Click Send to execute this request and view response body, headers, and cookies.')}
           </p>
         </div>
@@ -204,13 +204,13 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
   const isServerError = response.status >= 500;
 
   const statusColorClass = isSuccess
-    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+    ? 'bg-success/15 text-success border-success/30'
     : isRedirect
-    ? 'bg-sky-400/15 text-sky-400 border-sky-400/30'
+    ? 'bg-proto-info/15 text-proto-info border-proto-info/30'
     : isClientError
-    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+    ? 'bg-warning/15 text-warning border-warning/30'
     : isServerError
-    ? 'bg-red-500/15 text-red-400 border-red-500/30'
+    ? 'bg-destructive/15 text-destructive border-destructive/30'
     : 'bg-surface-container-high text-on-surface-variant border-outline-variant';
 
   const formatSize = (bytes: number) => {
@@ -267,18 +267,18 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
       <div className="flex items-center justify-between px-4 py-2 bg-surface-container-low border-b border-outline-variant/60 flex-wrap gap-2">
         {/* Status, Time, Size */}
         <div className="flex items-center gap-3 text-xs">
-          <span className={`px-2.5 py-0.5 rounded-full font-mono font-bold text-[11px] border ${statusColorClass}`}>
+          <span className={`px-2.5 py-0.5 rounded-full font-mono font-bold text-label border ${statusColorClass}`}>
             Status: {(() => {
               const text = response.statusText ? response.statusText.replace(new RegExp(`^${response.status}\\s*`, 'i'), '').trim() : '';
               return text ? `${response.status} ${text}` : `${response.status}`;
             })()}
           </span>
           <span className="text-on-surface-variant font-mono flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">timer</span>
+            <span className="material-symbols-outlined text-sm">timer</span>
             Time: {response.timeMs} ms
           </span>
           <span className="text-on-surface-variant font-mono flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">data_usage</span>
+            <span className="material-symbols-outlined text-sm">data_usage</span>
             Size: {formatSize(response.sizeBytes)}
           </span>
         </div>
@@ -291,7 +291,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title={t('common.copy', 'Copy response')}
           >
-            <span className="material-symbols-outlined text-[16px]">
+            <span className="material-symbols-outlined text-base">
               {isCopied ? 'check' : 'content_copy'}
             </span>
           </button>
@@ -301,7 +301,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title={t('request.downloadResponse', 'Download response')}
           >
-            <span className="material-symbols-outlined text-[16px]">download</span>
+            <span className="material-symbols-outlined text-base">download</span>
           </button>
           {historyButton}
         </div>
@@ -331,7 +331,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             }`}
           >
             <span>{t('request.headers', 'Headers')}</span>
-            <span className="text-[10px] font-mono px-1 rounded bg-surface-container text-on-surface-variant">
+            <span className="text-2xs font-mono px-1 rounded bg-surface-container text-on-surface-variant">
               {headerEntries.length}
             </span>
           </button>
@@ -345,7 +345,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             }`}
           >
             <span>{t('request.cookies', 'Cookies')}</span>
-            <span className="text-[10px] font-mono px-1 rounded bg-surface-container text-on-surface-variant">
+            <span className="text-2xs font-mono px-1 rounded bg-surface-container text-on-surface-variant">
               {cookieEntries.length}
             </span>
           </button>
@@ -362,9 +362,9 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             >
               <span>Test Results</span>
               <span
-                className={`text-[10px] font-mono px-1.5 py-0.2 rounded font-bold ${
+                className={`text-2xs font-mono px-1.5 py-0.2 rounded font-bold ${
                   testExecution.passedCount === testExecution.totalCount
-                    ? 'bg-emerald-500/20 text-emerald-400'
+                    ? 'bg-success/20 text-success'
                     : 'bg-error/20 text-error'
                 }`}
               >
@@ -384,7 +384,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           >
             <span>Diff</span>
             {pinnedBaseline && (
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              <span className="size-1.5 rounded-full bg-primary" />
             )}
           </button>
         </div>
@@ -399,7 +399,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 label: `HTTP ${response.status} (${new Date().toLocaleTimeString()})`,
               })
             }
-            className="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-outline-variant/50 cursor-pointer"
+            className="px-2 py-0.5 rounded text-label font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-outline-variant/50 cursor-pointer"
             title="Pin current response as Diff baseline"
           >
             {pinnedBaseline ? 'Update Baseline' : 'Pin Baseline'}
@@ -411,7 +411,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 key={mode}
                 type="button"
                 onClick={() => setBodyMode(mode)}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium uppercase transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 rounded text-label font-medium uppercase transition-colors cursor-pointer ${
                   bodyMode === mode
                     ? 'bg-surface-container text-primary font-bold shadow-2xs'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -452,7 +452,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           <div className="border border-outline-variant/60 rounded-xl overflow-hidden bg-surface-container-low">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-label font-semibold text-on-surface-variant uppercase tracking-wider">
                   <th className="px-3 py-2 w-1/3">{t('request.headerKey', 'Header')}</th>
                   <th className="px-3 py-2">{t('request.headerValue', 'Value')}</th>
                 </tr>
@@ -478,7 +478,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             ) : (
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-outline-variant bg-surface-container-high/40 text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                  <tr className="border-b border-outline-variant bg-surface-container-high/40 text-label font-semibold text-on-surface-variant uppercase tracking-wider">
                     <th className="px-3 py-2">{t('request.cookieName', 'Name')}</th>
                     <th className="px-3 py-2">{t('request.cookieValue', 'Value')}</th>
                   </tr>
@@ -502,8 +502,8 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             <div className="p-3 bg-surface-container-low border border-outline-variant/60 rounded-xl flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span
-                  className={`material-symbols-outlined text-[20px] ${
-                    testExecution.passedCount === testExecution.totalCount ? 'text-emerald-400' : 'text-error'
+                  className={`material-symbols-outlined text-xl ${
+                    testExecution.passedCount === testExecution.totalCount ? 'text-success' : 'text-error'
                   }`}
                 >
                   {testExecution.passedCount === testExecution.totalCount ? 'check_circle' : 'cancel'}
@@ -521,15 +521,15 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                   key={idx}
                   className={`p-2.5 rounded-lg border text-xs flex flex-col gap-1 transition-colors ${
                     res.passed
-                      ? 'bg-emerald-500/5 border-emerald-500/20'
+                      ? 'bg-success/5 border-success/20'
                       : 'bg-error/5 border-error/20'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                          res.passed ? 'bg-emerald-500/20 text-emerald-400' : 'bg-error/20 text-error'
+                        className={`text-2xs font-bold px-1.5 py-0.5 rounded ${
+                          res.passed ? 'bg-success/20 text-success' : 'bg-error/20 text-error'
                         }`}
                       >
                         {res.passed ? 'PASS' : 'FAIL'}
@@ -538,7 +538,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                     </div>
                   </div>
                   {res.error && (
-                    <div className="mt-1 p-2 rounded bg-surface-container-lowest border border-error/30 font-mono text-[11px] text-error">
+                    <div className="mt-1 p-2 rounded bg-surface-container-lowest border border-error/30 font-mono text-label text-error">
                       {res.error}
                     </div>
                   )}
@@ -549,10 +549,10 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             {/* Environment Variables modified */}
             {testExecution.logs.length > 0 && (
               <div className="mt-3 p-3 bg-surface-container-low border border-outline-variant/60 rounded-xl space-y-1.5">
-                <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider block">
+                <span className="text-2xs font-semibold text-on-surface-variant uppercase tracking-wider block">
                   Environment & Logs
                 </span>
-                <div className="space-y-1 font-mono text-[11px] text-on-surface-variant">
+                <div className="space-y-1 font-mono text-label text-on-surface-variant">
                   {testExecution.logs.map((log, idx) => (
                     <div key={idx} className="p-1 rounded bg-surface-container-lowest border border-outline-variant/40">
                       {log}
@@ -568,32 +568,32 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           <div className="h-full overflow-y-auto p-3 space-y-2">
             {!pinnedBaseline ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-xs text-on-surface-variant/70 p-6">
-                <span className="material-symbols-outlined text-[28px] mb-1">compare</span>
+                <span className="material-symbols-outlined text-icon-xl mb-1">compare</span>
                 <p>Click "Pin Baseline" above to save a response snapshot, then send another request to compare diffs.</p>
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between text-[11px] text-on-surface-variant pb-1 border-b border-outline-variant/40">
+                <div className="flex items-center justify-between text-label text-on-surface-variant pb-1 border-b border-outline-variant/40">
                   <span>
                     Baseline: <strong className="text-on-surface">{pinnedBaseline.label}</strong> vs Current: <strong className="text-on-surface">HTTP {response.status}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => setPinnedBaseline(null)}
-                    className="text-red-400 hover:underline cursor-pointer"
+                    className="text-destructive hover:underline cursor-pointer"
                   >
                     Clear Baseline
                   </button>
                 </div>
-                <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest overflow-hidden font-mono text-[11px]">
+                <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest overflow-hidden font-mono text-label">
                   {computeLineDiff(pinnedBaseline.body, response.body || '').map((line, idx) => (
                     <div
                       key={idx}
                       className={`px-3 py-0.5 whitespace-pre-wrap break-all ${
                         line.type === 'added'
-                          ? 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-success/15 text-success'
                           : line.type === 'removed'
-                            ? 'bg-red-500/15 text-red-300'
+                            ? 'bg-destructive/15 text-destructive'
                             : 'text-on-surface-variant'
                       }`}
                     >

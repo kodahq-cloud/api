@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+export const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'size-4' }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <path
       fill="#4285F4"
@@ -21,7 +21,7 @@ export const GoogleLogo: React.FC<{ className?: string }> = ({ className = 'w-4 
   </svg>
 );
 
-export const GitHubLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+export const GitHubLogo: React.FC<{ className?: string }> = ({ className = 'size-4' }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path
       fillRule="evenodd"

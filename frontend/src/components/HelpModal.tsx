@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, Input } from '../../../../core/ui';
 import { useI18n } from '../utils/i18n';
 
 import { HELP_TABS, HELP_TOPICS, HelpTab, getHelpLocale, getHelpShortcuts } from './help';
@@ -39,17 +40,6 @@ export const HelpModal: React.FC<HelpModalProps> = ({
     }
   }, [isOpen, initialTab]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
@@ -64,90 +54,88 @@ export const HelpModal: React.FC<HelpModalProps> = ({
     );
   }, [activeTab, searchQuery, topics]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className={`fixed inset-x-0 bottom-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs select-none animate-fade-in ${
-        isFullscreen ? 'top-0 p-0' : 'top-0 p-4'
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName={`z-50 bg-black/70 backdrop-blur-xs select-none animate-fade-in ${
+        isFullscreen ? 'p-0' : 'p-4'
       }`}
-      onClick={onClose}
+      className={`bg-background text-on-surface ${
+        isFullscreen
+          ? 'w-full max-w-none h-full max-h-none rounded-none border-0 shadow-none'
+          : 'w-[90vw] max-w-5xl h-[80vh] max-h-[80vh] rounded-2xl border-outline-variant shadow-2xl animate-scale-up'
+      }`}
     >
-      <div
-        className={`bg-background text-on-surface overflow-hidden flex flex-col ${
-          isFullscreen
-            ? 'w-full h-full rounded-none border-0'
-            : 'w-[90vw] max-w-5xl h-[80vh] max-h-[80vh] rounded-2xl border border-outline-variant shadow-2xl animate-scale-up'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <header className="h-14 border-b border-outline-variant bg-surface-container-low px-6 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[19px]">menu_book</span>
-            </div>
-            <div>
-              <h1 className="font-headline-sm text-sm font-bold text-on-surface">
-                {L.ui.title}
-              </h1>
-              <p className="text-[11px] text-on-surface-variant">
-                {L.ui.subtitle}
-              </p>
-            </div>
+      {/* Header */}
+      <DialogHeader className="h-14 border-outline-variant bg-surface-container-low px-6 py-0 gap-4">
+        <div className="flex items-center gap-3">
+          <div className="size-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+            <span className="material-symbols-outlined text-xl">menu_book</span>
           </div>
+          <div>
+            <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
+              {L.ui.title}
+            </DialogTitle>
+            <DialogDescription className="text-label text-on-surface-variant mt-0">
+              {L.ui.subtitle}
+            </DialogDescription>
+          </div>
+        </div>
 
-          <div className="flex items-center gap-3">
-            <div className="relative hidden sm:block w-64">
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                search
-              </span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={L.ui.searchPlaceholder}
-                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-surface-container border border-outline-variant focus:border-primary text-xs text-on-surface outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
-                  aria-label={L.ui.clearSearch}
-                >
-                  <span className="material-symbols-outlined text-[14px]">close</span>
-                </button>
-              )}
-            </div>
-
-            <span className="hidden md:inline-block text-[11px] text-on-surface-variant font-mono bg-surface-container px-2 py-0.5 rounded border border-outline-variant">
-              {L.ui.escToClose}
+        <div className="flex items-center gap-3">
+          <div className="relative hidden sm:block w-64">
+            <span className="material-symbols-outlined text-base text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none z-10">
+              search
             </span>
-
-            <button
-              type="button"
-              onClick={() => setIsFullscreen((prev) => !prev)}
-              className="w-8 h-8 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center cursor-pointer"
-              title={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
-              aria-label={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center cursor-pointer"
-              title={L.ui.close}
-              aria-label={L.ui.close}
-            >
-              <span className="material-symbols-outlined text-[20px]">close</span>
-            </button>
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={L.ui.searchPlaceholder}
+              className="pl-8 pr-7 py-1.5 rounded-xl bg-surface-container border-outline-variant focus:border-primary text-on-surface"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                aria-label={L.ui.clearSearch}
+              >
+                <span className="material-symbols-outlined text-sm">close</span>
+              </button>
+            )}
           </div>
-        </header>
+
+          <span className="hidden md:inline-block text-label text-on-surface-variant font-mono bg-surface-container px-2 py-0.5 rounded border border-outline-variant">
+            {L.ui.escToClose}
+          </span>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setIsFullscreen((prev) => !prev)}
+            className="border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface"
+            title={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
+            aria-label={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
+          >
+            <span className="material-symbols-outlined text-lg">
+              {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
+            </span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onClose}
+            className="border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface"
+            title={L.ui.close}
+            aria-label={L.ui.close}
+          >
+            <span className="material-symbols-outlined text-xl">close</span>
+          </Button>
+        </div>
+      </DialogHeader>
 
         {/* Body */}
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
@@ -169,7 +157,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                       : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
+                  <span className="material-symbols-outlined text-lg">{tab.icon}</span>
                   <span className="truncate">{L.tabs[tab.id]}</span>
                 </button>
               );
@@ -188,7 +176,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
 
               {filteredTopics.length === 0 ? (
                 <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant text-center space-y-2">
-                  <span className="material-symbols-outlined text-[32px] text-on-surface-variant/60">
+                  <span className="material-symbols-outlined text-icon-2xl text-on-surface-variant/60">
                     search_off
                   </span>
                   <p className="text-sm font-semibold text-on-surface">{L.ui.noResults}</p>
@@ -212,7 +200,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                             key={idx}
                             className="flex items-start gap-2 text-xs text-on-surface/90 leading-relaxed"
                           >
-                            <span className="material-symbols-outlined text-[14px] text-primary mt-0.5 shrink-0">
+                            <span className="material-symbols-outlined text-sm text-primary mt-0.5 shrink-0">
                               arrow_right
                             </span>
                             <span>{item}</span>
@@ -222,7 +210,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                     )}
 
                     {topic.code && (
-                      <pre className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-[11px] font-mono text-on-surface overflow-x-auto select-text">
+                      <pre className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-label font-mono text-on-surface overflow-x-auto select-text">
                         {topic.code}
                       </pre>
                     )}
@@ -235,7 +223,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                             className="flex items-center justify-between gap-4 px-3.5 py-2 text-xs"
                           >
                             <span className="text-on-surface-variant">{L.shortcuts[s.id]}</span>
-                            <kbd className="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-mono text-[11px] text-on-surface shrink-0">
+                            <kbd className="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-mono text-label text-on-surface shrink-0">
                               {s.keys}
                             </kbd>
                           </div>
@@ -248,7 +236,6 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             </div>
           </main>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

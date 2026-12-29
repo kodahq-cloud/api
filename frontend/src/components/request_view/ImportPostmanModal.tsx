@@ -1,4 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem, Environment } from '../../types/request';
 import { parseAnyCollection } from '../../utils/postman';
 import { parseBrunoDirectoryFiles } from '../../utils/bruno';
@@ -269,37 +279,39 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
   };
 
   return (
-    <div
-      data-testid="import-postman-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
-      onClick={onClose}
-    >
-      <div
-        className="bg-surface-container-high border border-outline-variant rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+    <>
+      <Dialog
+        open={isOpen}
+        onClose={onClose}
+        overlayClassName="z-50 animate-fade-in"
+        className="bg-surface-container-high border-outline-variant rounded-2xl w-full max-w-xl shadow-2xl max-h-[90vh]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[18px]">upload_file</span>
+        <div data-testid="import-postman-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Header */}
+          <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
+            <div className="flex items-center gap-2">
+              <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                <span className="material-symbols-outlined text-lg">upload_file</span>
+              </div>
+              <div>
+                <DialogTitle className="text-sm font-bold text-on-surface">Import Collection</DialogTitle>
+                <DialogDescription className="text-label text-on-surface-variant">
+                  Supports Postman Collection & Koda API JSON formats
+                </DialogDescription>
+              </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-on-surface">Import Collection</h2>
-              <p className="text-[11px] text-on-surface-variant">Supports Postman Collection & Koda API JSON formats</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+            >
+              <span className="material-symbols-outlined text-lg">close</span>
+            </Button>
+          </DialogHeader>
 
-        {/* Content */}
-        <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+          {/* Content */}
+          <DialogBody className="p-4 space-y-4 text-xs">
           {/* Dropzone */}
           <div
             onDragOver={(e) => {
@@ -322,13 +334,13 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               accept=".json,.koda.json,.yaml,.yml,.har,.bru,application/json,application/x-yaml,text/yaml"
               className="hidden"
             />
-            <span className="material-symbols-outlined text-[36px] text-primary/80 mb-1.5">
+            <span className="material-symbols-outlined text-4xl text-primary/80 mb-1.5">
               cloud_upload
             </span>
             <p className="font-semibold text-on-surface text-sm">
               {fileName ? fileName : 'Click to upload or drag & drop collection/spec file'}
             </p>
-            <p className="text-[11px] text-on-surface-variant mt-1">
+            <p className="text-label text-on-surface-variant mt-1">
               Supports Postman, OpenAPI/Swagger, HAR, Insomnia, Bruno (.bru / folder), Git YAML, and Koda API (.koda.json)
             </p>
             <div className="mt-3 flex justify-center" onClick={(e) => e.stopPropagation()}>
@@ -342,7 +354,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               <button
                 type="button"
                 onClick={() => folderInputRef.current?.click()}
-                className="px-3 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant cursor-pointer"
+                className="px-3 py-1 rounded-lg text-label font-semibold bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant cursor-pointer"
               >
                 Import Bruno Folder (.bru)
               </button>
@@ -351,7 +363,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
 
           {/* Import Destination Selection */}
           <div className="space-y-2 pt-2 border-t border-outline-variant/60">
-            <label className="text-[11px] font-bold text-on-surface uppercase tracking-wider block">
+            <label className="text-label font-bold text-on-surface uppercase tracking-wider block">
               Import Destination
             </label>
 
@@ -365,7 +377,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[18px] mb-1">home</span>
+                <span className="material-symbols-outlined text-lg mb-1">home</span>
                 <span className="text-xs">Root Level</span>
               </button>
 
@@ -378,7 +390,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[18px] mb-1">folder</span>
+                <span className="material-symbols-outlined text-lg mb-1">folder</span>
                 <span className="text-xs">Select Folder</span>
               </button>
 
@@ -391,7 +403,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[18px] mb-1">create_new_folder</span>
+                <span className="material-symbols-outlined text-lg mb-1">create_new_folder</span>
                 <span className="text-xs">New Folder</span>
               </button>
             </div>
@@ -400,12 +412,12 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
             {targetType === 'existing_folder' && (
               <div className="pt-1 animate-fade-in">
                 {folders.length === 0 ? (
-                  <div className="p-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-on-surface-variant text-[11px] text-center">
+                  <div className="p-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-on-surface-variant text-label text-center">
                     No folders found in this project. Items will be imported to root or you can choose &ldquo;New Folder&rdquo;.
                   </div>
                 ) : (
                   <div>
-                    <label className="text-[11px] font-medium text-on-surface-variant block mb-1.5">
+                    <label className="text-label font-medium text-on-surface-variant block mb-1.5">
                       Destination Folder (Hierarchy):
                     </label>
                     <div
@@ -413,8 +425,8 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                       className="w-full bg-surface-container-lowest border border-outline-variant hover:border-primary/60 rounded-xl p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-colors group shadow-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
-                          <span className="material-symbols-outlined text-[17px]">folder_open</span>
+                        <div className="size-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
+                          <span className="material-symbols-outlined text-icon-md">folder_open</span>
                         </div>
                         <div className="min-w-0 flex-1 text-xs">
                           {selectedFolderId ? (
@@ -434,9 +446,9 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                           e.stopPropagation();
                           setIsFolderPickerOpen(true);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-[11px] font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[14px]">account_tree</span>
+                        <span className="material-symbols-outlined text-sm">account_tree</span>
                         <span>Browse...</span>
                       </button>
                     </div>
@@ -448,15 +460,15 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
             {/* New Folder Name Input */}
             {targetType === 'new_folder' && (
               <div className="pt-1 animate-fade-in">
-                <label className="text-[11px] font-medium text-on-surface-variant block mb-1">
+                <label className="text-label font-medium text-on-surface-variant block mb-1">
                   New Folder Name:
                 </label>
-                <input
+                <Input
                   type="text"
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder="Enter new folder name..."
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-2 text-xs text-on-surface focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border-outline-variant rounded-xl text-on-surface focus:border-primary"
                 />
               </div>
             )}
@@ -465,7 +477,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
           {/* Error Message */}
           {error && (
             <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-error text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-[16px]">error</span>
+              <span className="material-symbols-outlined text-base">error</span>
               <span>{error}</span>
             </div>
           )}
@@ -478,12 +490,12 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                   <span className="text-on-surface-variant font-medium">Collection:</span>
                   <span className="font-bold text-primary">{preview.collectionName}</span>
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                <span className={`px-2 py-0.5 rounded-full text-2xs font-semibold uppercase tracking-wider ${
                   preview.format === 'koda'
                     ? 'bg-primary/10 text-primary border border-primary/20'
                     : preview.format === 'openapi'
-                      ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
-                      : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                      ? 'bg-proto-ws/10 text-proto-ws border border-proto-ws/20'
+                      : 'bg-warning/10 text-warning border border-warning/20'
                 }`}>
                   {preview.format === 'koda'
                     ? 'Koda API Backup'
@@ -494,16 +506,16 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               </div>
               <div className="flex items-center gap-4 text-on-surface">
                 <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[15px] text-amber-500">folder</span>
+                  <span className="material-symbols-outlined text-icon-sm text-warning">folder</span>
                   <span><strong>{preview.folders.length}</strong> Folders</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[15px] text-emerald-500">http</span>
+                  <span className="material-symbols-outlined text-icon-sm text-success">http</span>
                   <span><strong>{preview.requests.length}</strong> Requests</span>
                 </div>
                 {preview.environments.length > 0 && (
                   <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[15px] text-primary">tune</span>
+                    <span className="material-symbols-outlined text-icon-sm text-primary">tune</span>
                     <span><strong>{preview.environments.length}</strong> Environments</span>
                   </div>
                 )}
@@ -518,34 +530,34 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
             return (
               <div
                 data-testid="import-conflict-alert"
-                className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-3 animate-fade-in"
+                className="p-3.5 bg-warning/10 border border-warning/30 rounded-xl space-y-3 animate-fade-in"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 text-amber-500 font-bold text-xs">
-                    <span className="material-symbols-outlined text-[18px]">warning</span>
+                  <div className="flex items-center gap-2 text-warning font-bold text-xs">
+                    <span className="material-symbols-outlined text-lg">warning</span>
                     <span>Duplicate Request Found</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-warning/20 text-warning text-2xs font-bold">
                     {conflictState.currentIndex + 1} / {conflictState.conflicts.length}
                   </span>
                 </div>
 
                 <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[10px] font-bold">
+                    <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-2xs font-bold">
                       {currentConflict.importedRequest.method}
                     </span>
                     <span className="font-semibold text-on-surface truncate">
                       {currentConflict.importedRequest.name}
                     </span>
                   </div>
-                  <div className="text-[11px] text-on-surface-variant flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px]">folder</span>
+                  <div className="text-label text-on-surface-variant flex items-center gap-1">
+                    <span className="material-symbols-outlined text-ui">folder</span>
                     <span className="truncate">{currentConflict.folderPath}</span>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-on-surface-variant">
+                <p className="text-label text-on-surface-variant">
                   A request with the same name and method already exists in this folder. Choose how to handle it:
                 </p>
 
@@ -573,14 +585,14 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     data-testid="conflict-replace-btn"
                     disabled={isLoading}
                     onClick={() => handleConflictDecision('replace')}
-                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg bg-warning hover:bg-warning text-white font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
                   >
                     Replace
                   </button>
                 </div>
 
                 {remainingCount > 1 && (
-                  <label className="flex items-center gap-2 pt-1 text-[11px] text-on-surface cursor-pointer select-none">
+                  <label className="flex items-center gap-2 pt-1 text-label text-on-surface cursor-pointer select-none">
                     <input
                       type="checkbox"
                       data-testid="conflict-apply-all-checkbox"
@@ -594,12 +606,12 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               </div>
             );
           })()}
-        </div>
+        </DialogBody>
 
         {/* Footer */}
-        <div className="p-4 border-t border-outline-variant/60 flex items-center justify-end gap-2 bg-surface-container">
-          <button
-            type="button"
+        <DialogFooter className="p-4 border-outline-variant/60 bg-surface-container">
+          <Button
+            variant="ghost"
             onClick={() => {
               if (conflictState) {
                 setConflictState(null);
@@ -609,37 +621,33 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               }
             }}
             disabled={isLoading}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="rounded-xl font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
           >
             {conflictState ? 'Back' : t('common.cancel', 'Cancel')}
-          </button>
+          </Button>
           {!conflictState && (
-            <button
-              type="button"
+            <Button
               data-testid="confirm-import-btn"
               disabled={!preview || isLoading}
               onClick={handleExecuteImport}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                preview && !isLoading
-                  ? 'bg-primary hover:bg-primary/90 text-on-primary shadow-xs cursor-pointer'
-                  : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
-              }`}
+              className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs"
             >
               {isLoading ? (
                 <>
-                  <span className="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+                  <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
                   <span>Importing...</span>
                 </>
               ) : (
                 <>
-                  <span className="material-symbols-outlined text-[14px]">download</span>
+                  <span className="material-symbols-outlined text-sm">download</span>
                   <span>Import Collection</span>
                 </>
               )}
-            </button>
+            </Button>
           )}
+        </DialogFooter>
         </div>
-      </div>
+      </Dialog>
 
       {/* Hierarchical Folder Picker Modal */}
       <FolderPickerModal
@@ -649,6 +657,6 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
         onSelect={(folderId) => setSelectedFolderId(folderId)}
         onClose={() => setIsFolderPickerOpen(false)}
       />
-    </div>
+    </>
   );
 };

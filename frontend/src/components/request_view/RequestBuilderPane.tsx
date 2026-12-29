@@ -173,7 +173,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
             type="button"
             onClick={() => setActiveRequestTab(tab.id)}
             title={tab.description}
-            className={`py-1.5 px-2.5 text-[11px] font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`py-1.5 px-2.5 text-label font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
               activeRequestTab === tab.id
                 ? 'border-primary text-primary'
                 : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -182,7 +182,7 @@ export const RequestBuilderPane: React.FC<RequestBuilderPaneProps> = ({
             {tab.hasContent && (
               <span
                 data-testid={`subtab-dot-${tab.id}`}
-                className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 shadow-xs"
+                className="size-1.5 rounded-full bg-success shrink-0 shadow-xs"
                 title="Configured"
               />
             )}

@@ -94,7 +94,7 @@ export const VariableHighlightInput: React.FC<VariableHighlightInputProps> = Rea
           onScroll={handleScroll}
           placeholder={placeholder}
           data-testid={dataTestId}
-          className={`w-full bg-transparent px-2.5 py-1 font-mono outline-none placeholder:text-on-surface-variant/40 tracking-normal border-0 m-0 ${
+          className={`w-full bg-transparent px-2.5 py-1 font-mono outline-hidden placeholder:text-on-surface-variant/40 tracking-normal border-0 m-0 ${
             hasVars ? 'text-transparent selection:bg-primary/30' : 'text-on-surface'
           }`}
           style={{
@@ -129,8 +129,8 @@ export const VariableHighlightInput: React.FC<VariableHighlightInputProps> = Rea
                     data-testid={`path-token-${seg.varName}`}
                     className={`pointer-events-auto cursor-pointer font-mono transition-all inline-block rounded-xs ${
                       hasValue
-                        ? 'text-amber-500 bg-amber-500/20 hover:bg-amber-500/30'
-                        : 'text-amber-400 bg-amber-500/15 hover:bg-amber-500/25'
+                        ? 'text-warning bg-warning/20 hover:bg-warning/30'
+                        : 'text-warning bg-warning/15 hover:bg-warning/25'
                     }`}
                     style={sharedTextStyle}
                     title={hasValue ? `:${seg.varName}: ${pathParam?.value}` : `:${seg.varName} (Path Variable)`}
@@ -176,7 +176,7 @@ export const VariableHighlightInput: React.FC<VariableHighlightInputProps> = Rea
                   className={`pointer-events-auto cursor-pointer font-mono transition-all inline-block rounded-xs ${
                     isDefined
                       ? 'text-primary bg-primary/20 hover:bg-primary/30'
-                      : 'text-red-400 bg-red-500/20 hover:bg-red-500/30'
+                      : 'text-destructive bg-destructive/20 hover:bg-destructive/30'
                   }`}
                   style={sharedTextStyle}
                   title={isDefined ? `${seg.varName}: ${envVar?.value || '(empty)'}` : `${seg.varName} (Undefined)`}

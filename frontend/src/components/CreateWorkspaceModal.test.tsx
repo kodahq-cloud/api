@@ -33,7 +33,7 @@ describe('CreateWorkspaceModal Component', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(CreateWorkspace).toHaveBeenCalledWith('Acme Test Corp', 1);
+      expect(CreateWorkspace).toHaveBeenCalledWith('Acme Test Corp');
       expect(onSuccess).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
     });

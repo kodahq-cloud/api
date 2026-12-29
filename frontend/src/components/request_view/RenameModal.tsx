@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../../core/ui';
 
 export interface RenameTarget {
   id: string;
@@ -56,57 +57,61 @@ export const RenameModal: React.FC<RenameModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-5 relative">
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-outline-variant">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">edit</span>
-            <h3 className="font-headline-sm text-sm font-bold text-on-surface">
-              Rename {isFolder ? 'Folder' : 'Request'}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
+    <Dialog
+      open={isOpen || !!renameTarget}
+      onClose={onClose}
+      overlayClassName="z-200 bg-black/75 backdrop-blur-sm animate-fade-in"
+      className="w-full max-w-sm bg-surface-container border-outline-variant rounded-xl shadow-2xl p-5"
+    >
+      <DialogHeader className="p-0 pb-3 mb-3 bg-transparent border-outline-variant">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary">edit</span>
+          <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
+            Rename {isFolder ? 'Folder' : 'Request'}
+          </DialogTitle>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="size-7 text-on-surface-variant hover:text-on-surface"
+        >
+          <span className="material-symbols-outlined text-lg">close</span>
+        </Button>
+      </DialogHeader>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <Label className="block font-label-xs text-2xs text-on-surface-variant uppercase tracking-wider mb-1.5 font-semibold">
+            Name *
+          </Label>
+          <Input
+            type="text"
+            required
+            autoFocus
+            value={val}
+            onChange={handleChange}
+            placeholder={`Enter new ${isFolder ? 'folder' : 'request'} name`}
+            className="h-9 bg-surface-container-low border-outline-variant font-medium text-on-surface focus:border-primary"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block font-label-xs text-[10px] text-on-surface-variant uppercase tracking-wider mb-1.5 font-semibold">
-              Name *
-            </label>
-            <input
-              type="text"
-              required
-              autoFocus
-              value={val}
-              onChange={handleChange}
-              placeholder={`Enter new ${isFolder ? 'folder' : 'request'} name`}
-              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-xs font-medium text-on-surface focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3 py-1.5 border border-outline-variant text-on-surface-variant hover:text-on-surface rounded-lg text-xs transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-on-primary rounded-lg text-xs font-semibold shadow-xs transition-all cursor-pointer"
-            >
-              Save
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <DialogFooter className="p-0 pt-2 bg-transparent border-outline-variant">
+          <Button
+            variant="outline"
+            onClick={onClose}
+            className="border-outline-variant text-on-surface-variant hover:text-on-surface"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            className="bg-primary hover:bg-primary/90 text-on-primary font-semibold shadow-xs"
+          >
+            Save
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 };

@@ -24,7 +24,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <p className="font-semibold text-on-surface">Pre-test Script (runs before the request is sent)</p>
-          <p className="text-[10px] text-on-surface-variant mt-0.5">
+          <p className="text-2xs text-on-surface-variant mt-0.5">
             Executes JavaScript before sending the request. Mutate headers with <code className="font-mono text-primary font-bold">ka.request.setHeader(&quot;key&quot;, value)</code>, manipulate environment with <code className="font-mono text-primary font-bold">ka.environment.set(&quot;key&quot;, value)</code>, or generate cryptographic signatures with <code className="font-mono text-primary">CryptoJS</code> or <code className="font-mono text-primary">ka.crypto</code>.
           </p>
         </div>
@@ -36,10 +36,10 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
               type="button"
               data-testid="script-help-btn"
               onClick={onOpenHelp}
-              className="px-2 py-0.5 rounded text-[10px] font-medium text-on-surface-variant hover:text-on-surface bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors cursor-pointer flex items-center gap-1"
+              className="px-2 py-0.5 rounded text-2xs font-medium text-on-surface-variant hover:text-on-surface bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors cursor-pointer flex items-center gap-1"
               title="Open scripting help (Pre-test & Tests)"
             >
-              <span className="material-symbols-outlined text-[14px]">help</span>
+              <span className="material-symbols-outlined text-sm">help</span>
               <span>Help</span>
             </button>
           )}
@@ -50,7 +50,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
                 `// Set custom request header\nka.request.setHeader("X-Timestamp", String(Date.now()));\n`
               );
             }}
-            className="px-2 py-0.5 rounded text-[10px] font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/25 cursor-pointer transition-colors"
+            className="px-2 py-0.5 rounded text-2xs font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/25 cursor-pointer transition-colors"
             title="Set custom request header"
           >
             + Set Header
@@ -62,7 +62,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
                 `// Compute HMAC-SHA256 signature\nvar timestamp = Date.now().toString();\nvar secretKey = ka.environment.get("api_secret") || "default_secret";\nvar signature = CryptoJS.HmacSHA256(timestamp, secretKey).toString();\nka.request.setHeader("X-Signature", signature);\nka.request.setHeader("X-Timestamp", timestamp);\n`
               );
             }}
-            className="px-2 py-0.5 rounded text-[10px] font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/25 cursor-pointer transition-colors"
+            className="px-2 py-0.5 rounded text-2xs font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/25 cursor-pointer transition-colors"
             title="HMAC-SHA256 signature snippet"
           >
             + HMAC-SHA256
@@ -74,7 +74,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
                 `// Generate dynamic variable\nka.environment.set("current_uuid", ka.crypto.uuid());\n`
               );
             }}
-            className="px-2 py-0.5 rounded text-[10px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer transition-colors"
+            className="px-2 py-0.5 rounded text-2xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer transition-colors"
             title="Generate dynamic UUID"
           >
             + Dynamic UUID
@@ -86,7 +86,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
                 `// Read and set environment variable\nvar baseUrl = ka.environment.get("base_url");\nka.environment.set("last_checked", new Date().toISOString());\n`
               );
             }}
-            className="px-2 py-0.5 rounded text-[10px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer transition-colors"
+            className="px-2 py-0.5 rounded text-2xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer transition-colors"
             title="Environment variable snippet"
           >
             + Env Var
@@ -98,7 +98,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
                 `// Call another endpoint before this request\nconst res = await ka.sendRequest({\n  url: "{{base_url}}/auth/token",\n  method: "POST",\n  header: { "Content-Type": "application/json" },\n  body: { mode: "raw", raw: JSON.stringify({ client_id: ka.environment.get("client_id") }) },\n});\nka.environment.set("token", res.json().access_token);\n`
               );
             }}
-            className="px-2 py-0.5 rounded text-[10px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer transition-colors"
+            className="px-2 py-0.5 rounded text-2xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/60 cursor-pointer transition-colors"
             title="Send another request and save a value from its response"
           >
             + Send Request
@@ -109,8 +109,8 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
       {/* Active Environment Variables Quick Access Bar */}
       {activeEnvironment && activeEnvironment.variables && activeEnvironment.variables.filter((v) => v.enabled && v.key).length > 0 && (
         <div className="p-2 bg-surface-container-low border border-outline-variant/60 rounded-lg flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 text-[10px] font-semibold text-on-surface">
-            <span className="material-symbols-outlined text-[13px] text-emerald-400">deployed_code</span>
+          <div className="flex items-center gap-1 text-2xs font-semibold text-on-surface">
+            <span className="material-symbols-outlined text-ui text-success">deployed_code</span>
             <span>{activeEnvironment.name || 'Environment'}:</span>
           </div>
           <div className="flex items-center gap-1 flex-wrap">
@@ -128,7 +128,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
                         : `var ${v.key.replace(/[^a-zA-Z0-9_]/g, '_')} = ${codeSnippet};\n`
                     );
                   }}
-                  className="px-1.5 py-0.2 rounded bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-[10px] font-mono text-on-surface cursor-pointer transition-colors"
+                  className="px-1.5 py-0.2 rounded bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant text-2xs font-mono text-on-surface cursor-pointer transition-colors"
                   title={`Click to insert ka.environment.get("${v.key}") (Value: ${v.value})`}
                 >
                   {v.key}

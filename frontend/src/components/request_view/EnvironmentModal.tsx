@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 import { Environment, EnvironmentVariable } from '../../types/request';
 import { LocalProject } from '../../types/workspace';
 import { generateUUID } from '../../utils/uuid';
@@ -87,30 +88,38 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-surface border border-outline-variant rounded-2xl w-[80vw] max-w-[80vw] h-[80vh] max-h-[80vh] shadow-2xl overflow-hidden flex flex-col animate-scale-up">
+    <>
+      <Dialog
+        open={isOpen}
+        onClose={onClose}
+        overlayClassName="z-50 animate-fade-in"
+        className="bg-surface border-outline-variant rounded-2xl w-[80vw] max-w-[80vw] h-[80vh] max-h-[80vh] shadow-2xl animate-scale-up"
+      >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+        <DialogHeader className="px-5 py-4 border-outline-variant bg-surface-container-low">
           <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[22px]">tune</span>
-            <h3 className="font-headline-sm text-sm font-bold text-on-surface">Manage Environments & Variables</h3>
+            <span className="material-symbols-outlined text-primary text-icon-lg">tune</span>
+            <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
+              Manage Environments & Variables
+            </DialogTitle>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
+            <span className="material-symbols-outlined text-lg">close</span>
+          </Button>
+        </DialogHeader>
 
         {/* Modal Body */}
         <div className="flex-1 flex min-h-0 overflow-hidden">
           {environments.length === 0 ? (
             <div className="p-5 overflow-y-auto flex-1">
             <div className="p-8 text-center border border-dashed border-outline-variant/60 rounded-2xl bg-surface-container-lowest space-y-3">
-              <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
-                <span className="material-symbols-outlined text-[26px]">dataset</span>
+              <div className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                <span className="material-symbols-outlined text-icon-xl">dataset</span>
               </div>
               <div>
                 <h4 className="text-sm font-bold text-on-surface">No Environments Yet</h4>
@@ -136,7 +145,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                 }}
                 className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-xs text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
               >
-                <span className="material-symbols-outlined text-[16px]">add</span>
+                <span className="material-symbols-outlined text-base">add</span>
                 <span>Create First Environment</span>
               </button>
             </div>
@@ -162,7 +171,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                     }`}
                   >
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: env.color }} />
+                    <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: env.color }} />
                     <span className="truncate flex-1">{env.name}</span>
                   </button>
                 ))}
@@ -184,7 +193,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                   }}
                   className="w-full mt-1 px-3 py-2 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 border border-dashed border-primary/40 flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <span className="material-symbols-outlined text-[15px]">add</span>
+                  <span className="material-symbols-outlined text-icon-sm">add</span>
                   <span>Add Env</span>
                 </button>
               </aside>
@@ -199,7 +208,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                   <div className="flex items-center justify-between gap-3">
                     {/* Name Input */}
                     <div className="flex-1 min-w-0">
-                      <label className="block text-[10px] uppercase font-mono text-on-surface-variant mb-1">
+                      <label className="block text-2xs uppercase font-mono text-on-surface-variant mb-1">
                         Environment Name
                       </label>
                       <input
@@ -212,13 +221,13 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                           );
                         }}
                         placeholder="e.g. Production"
-                        className="w-full bg-surface-container px-2.5 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface outline-none focus:border-primary"
+                        className="w-full bg-surface-container px-2.5 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-on-surface outline-hidden focus:border-primary"
                       />
                     </div>
 
                     {/* Color Presets */}
                     <div className="shrink-0">
-                      <label className="block text-[10px] uppercase font-mono text-on-surface-variant mb-1">
+                      <label className="block text-2xs uppercase font-mono text-on-surface-variant mb-1">
                         Color Theme
                       </label>
                       <div className="flex items-center gap-1.5 pt-0.5">
@@ -231,7 +240,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                                 prev.map((env) => (env.id === activeEnv.id ? { ...env, color } : env))
                               );
                             }}
-                            className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${
+                            className={`size-5 rounded-full transition-transform cursor-pointer ${
                               activeEnv.color === color ? 'scale-125 ring-2 ring-primary ring-offset-1' : 'hover:scale-110'
                             }`}
                             style={{ backgroundColor: color }}
@@ -247,9 +256,9 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                           type="button"
                           onClick={() => handleDeleteEnvironment(activeEnv.id)}
                           title="Delete this environment"
-                          className="p-1.5 text-on-surface-variant hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-on-surface-variant hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
+                          <span className="material-symbols-outlined text-lg">delete</span>
                         </button>
                       </div>
                     )}
@@ -279,13 +288,13 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                       }}
                       className="text-primary hover:underline flex items-center gap-1 font-semibold cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[15px]">add</span> Add Variable
+                      <span className="material-symbols-outlined text-icon-sm">add</span> Add Variable
                     </button>
                   </div>
 
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-outline-variant text-[10px] uppercase font-mono text-on-surface-variant">
+                      <tr className="border-b border-outline-variant text-2xs uppercase font-mono text-on-surface-variant">
                         <th className="w-8 py-2"></th>
                         <th className="py-2 w-1/2">Variable</th>
                         <th className="py-2 w-1/2">Value</th>
@@ -308,7 +317,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                                   )
                                 );
                               }}
-                              className="rounded border-outline-variant text-primary focus:ring-primary w-3.5 h-3.5"
+                              className="rounded border-outline-variant text-primary focus:ring-primary size-3.5"
                             />
                           </td>
                           <td className="py-1.5 pr-2">
@@ -325,7 +334,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                                   )
                                 );
                               }}
-                              className="w-full bg-transparent px-2 py-1 rounded border border-outline-variant/60 font-mono text-xs text-on-surface outline-none focus:border-primary"
+                              className="w-full bg-transparent px-2 py-1 rounded border border-outline-variant/60 font-mono text-xs text-on-surface outline-hidden focus:border-primary"
                             />
                           </td>
                           <td className="py-1.5 pr-2">
@@ -342,7 +351,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                                   )
                                 );
                               }}
-                              className="w-full bg-transparent px-2 py-1 rounded border border-outline-variant/60 font-mono text-xs text-on-surface outline-none focus:border-primary"
+                              className="w-full bg-transparent px-2 py-1 rounded border border-outline-variant/60 font-mono text-xs text-on-surface outline-hidden focus:border-primary"
                             />
                           </td>
                           <td className="py-1.5 text-center">
@@ -356,9 +365,9 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                                   )
                                 );
                               }}
-                              className="text-on-surface-variant hover:text-rose-400 cursor-pointer"
+                              className="text-on-surface-variant hover:text-destructive cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[15px]">close</span>
+                              <span className="material-symbols-outlined text-icon-sm">close</span>
                             </button>
                           </td>
                         </tr>
@@ -374,16 +383,15 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3 border-t border-outline-variant flex items-center justify-end gap-2 bg-surface-container-low">
-          <button
-            type="button"
+        <DialogFooter className="px-5 py-3 border-outline-variant bg-surface-container-low">
+          <Button
+            variant="outline"
             onClick={onClose}
-            className="px-4 py-1.5 border border-outline-variant text-on-surface-variant hover:text-on-surface rounded-xl font-label-xs text-xs transition-colors cursor-pointer"
+            className="border-outline-variant text-on-surface-variant hover:text-on-surface rounded-xl font-label-xs"
           >
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             disabled={isSavingEnv}
             onClick={async () => {
               if (readOnly) {
@@ -416,13 +424,13 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
                 setIsSavingEnv(false);
               }
             }}
-            className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-xs text-xs font-semibold transition-all shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            className="bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-xs font-semibold shadow-2xs"
           >
             <span>{isSavingEnv ? 'Saving...' : 'Done'}</span>
-            <span className="material-symbols-outlined text-[15px]">check</span>
-          </button>
-        </div>
-      </div>
+            <span className="material-symbols-outlined text-icon-sm">check</span>
+          </Button>
+        </DialogFooter>
+      </Dialog>
 
       {/* Environment Item Context Menu */}
       {contextMenu && (
@@ -444,7 +452,7 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
             }}
             className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[15px] text-on-surface-variant">content_copy</span>
+            <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
             <span>Duplicate</span>
           </button>
           <button
@@ -455,11 +463,11 @@ export const EnvironmentModal: React.FC<EnvironmentModalProps> = ({
             }}
             className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[15px] text-error">delete</span>
+            <span className="material-symbols-outlined text-icon-sm text-error">delete</span>
             <span>Delete</span>
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 };

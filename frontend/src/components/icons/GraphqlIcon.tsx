@@ -8,7 +8,7 @@ interface GraphqlIconProps {
 /**
  * Official GraphQL Hexagonal Vector Icon
  */
-export const GraphqlIcon: React.FC<GraphqlIconProps> = ({ className = 'text-[#e535ab]', size = 14 }) => {
+export const GraphqlIcon: React.FC<GraphqlIconProps> = ({ className = 'text-graphql', size = 14 }) => {
   return (
     <svg
       width={size}

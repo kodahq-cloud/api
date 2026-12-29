@@ -559,12 +559,12 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-surface-container-high transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="material-symbols-outlined text-primary text-[17px] shrink-0">inventory_2</span>
+              <span className="material-symbols-outlined text-primary text-icon-md shrink-0">inventory_2</span>
               <span className="font-headline-sm text-xs font-bold text-on-surface truncate">
                 {currentProject?.name || 'Project API'}
               </span>
             </div>
-            <span className="material-symbols-outlined text-[15px] text-on-surface-variant group-hover:text-on-surface">
+            <span className="material-symbols-outlined text-icon-sm text-on-surface-variant group-hover:text-on-surface">
               {showProjectDropdown ? 'expand_less' : 'expand_more'}
             </span>
           </button>
@@ -575,7 +575,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               className="absolute left-0 top-full mt-1 w-56 bg-surface border border-outline-variant rounded-xl shadow-2xl py-1 z-40 animate-scale-up"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
+              <div className="px-3 py-1.5 text-2xs uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
                 Workspace Projects
               </div>
               <div className="max-h-48 overflow-y-auto py-1">
@@ -593,7 +593,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   >
                     <span className="truncate">{proj.name}</span>
                     {proj.id === currentProject?.id && (
-                      <span className="material-symbols-outlined text-[14px]">check</span>
+                      <span className="material-symbols-outlined text-sm">check</span>
                     )}
                   </button>
                 ))}
@@ -610,7 +610,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title="Edit Project Name & Description"
           >
-            <span className="material-symbols-outlined text-[16px]">edit</span>
+            <span className="material-symbols-outlined text-base">edit</span>
           </button>
         </div>
       </div>
@@ -636,7 +636,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       }
                     : undefined
                 }
-                className={`w-full flex items-center justify-between gap-1.5 border rounded-lg pl-2.5 pr-1.5 py-1 text-xs font-semibold focus:outline-none transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-1.5 border rounded-lg pl-2.5 pr-1.5 py-1 text-xs font-semibold focus:outline-hidden transition-colors cursor-pointer ${
                   activeEnv
                     ? 'hover:brightness-110'
                     : 'bg-surface-container hover:bg-surface-container-high border-outline-variant focus:border-primary text-on-surface font-normal'
@@ -646,7 +646,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   {activeEnv?.name || t('request.noEnvironment', 'No Environment')}
                 </span>
                 <span
-                  className={`material-symbols-outlined text-[16px] shrink-0 transition-transform ${
+                  className={`material-symbols-outlined text-base shrink-0 transition-transform ${
                     activeEnv ? '' : 'text-on-surface-variant'
                   } ${showEnvDropdown ? 'rotate-180' : ''}`}
                 >
@@ -677,7 +677,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               >
                 <span className="truncate">{t('request.noEnvironment', 'No Environment')}</span>
                 {!activeEnvironmentId && (
-                  <span className="material-symbols-outlined text-[14px] text-primary shrink-0">check</span>
+                  <span className="material-symbols-outlined text-sm text-primary shrink-0">check</span>
                 )}
               </button>
 
@@ -705,7 +705,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   >
                     <span className="truncate">{env.name}</span>
                     {isSelected && (
-                      <span className="material-symbols-outlined text-[14px] shrink-0">check</span>
+                      <span className="material-symbols-outlined text-sm shrink-0">check</span>
                     )}
                   </button>
                 );
@@ -720,14 +720,14 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
           className="p-1 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer shrink-0"
           title={t('request.manageEnvironments', 'Manage Environments')}
         >
-          <span className="material-symbols-outlined text-[16px]">tune</span>
+          <span className="material-symbols-outlined text-base">tune</span>
         </button>
       </div>
 
       {/* Search Bar & Action Buttons */}
       <div className="p-2 border-b border-outline-variant/60 flex items-center gap-1.5 relative">
         <div className="relative flex-1">
-          <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-[14px]">
+          <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">
             search
           </span>
           <input
@@ -735,7 +735,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('request.searchCollection', 'Search folder, request, URL...')}
-            className="w-full pl-6 pr-6 py-1 bg-surface-container border border-outline-variant rounded-lg text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary"
+            className="w-full pl-6 pr-6 py-1 bg-surface-container border border-outline-variant rounded-lg text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden focus:border-primary"
           />
           {searchQuery && (
             <button
@@ -744,7 +744,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-on-surface-variant hover:text-on-surface rounded-full cursor-pointer flex items-center justify-center"
               title="Clear search"
             >
-              <span className="material-symbols-outlined text-[13px]">close</span>
+              <span className="material-symbols-outlined text-ui">close</span>
             </button>
           )}
         </div>
@@ -771,7 +771,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               className="p-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer shrink-0 flex items-center"
               title={allExpanded ? 'Collapse all folders' : 'Expand all folders'}
             >
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-lg">
                 {allExpanded ? 'unfold_less' : 'unfold_more'}
               </span>
             </button>
@@ -790,7 +790,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             className="p-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer shrink-0 flex items-center"
             title="Create New Item"
           >
-            <span className="material-symbols-outlined text-[18px]">add</span>
+            <span className="material-symbols-outlined text-lg">add</span>
           </button>
 
           {showAddDropdown && (
@@ -798,7 +798,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               className="absolute right-0 top-full mt-1 w-44 bg-surface border border-outline-variant rounded-xl shadow-2xl py-1 z-40 animate-scale-up"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
+              <div className="px-3 py-1.5 text-2xs uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
                 Create New
               </div>
               <button
@@ -809,7 +809,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-amber-400">create_new_folder</span>
+                <span className="material-symbols-outlined text-base text-warning">create_new_folder</span>
                 <span>Folder</span>
               </button>
               <div className="border-t border-outline-variant/50 my-0.5" />
@@ -821,7 +821,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-primary">http</span>
+                <span className="material-symbols-outlined text-base text-primary">http</span>
                 <span>HTTP / REST</span>
               </button>
               <button
@@ -832,7 +832,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <GraphqlIcon size={16} className="text-pink-400" />
+                <GraphqlIcon size={16} className="text-graphql" />
                 <span>GraphQL</span>
               </button>
               <button
@@ -843,7 +843,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-[var(--koda-accent)]">hub</span>
+                <span className="material-symbols-outlined text-base text-primary">hub</span>
                 <span>gRPC</span>
               </button>
               <button
@@ -854,7 +854,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-emerald-400">sync_alt</span>
+                <span className="material-symbols-outlined text-base text-success">sync_alt</span>
                 <span>WebSocket</span>
               </button>
               <button
@@ -865,7 +865,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-teal-400">podcasts</span>
+                <span className="material-symbols-outlined text-base text-proto-sse">podcasts</span>
                 <span>SSE (Event Stream)</span>
               </button>
               <button
@@ -876,7 +876,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-cyan-400">hub</span>
+                <span className="material-symbols-outlined text-base text-proto-ws">hub</span>
                 <span>Socket.IO</span>
               </button>
               <button
@@ -887,7 +887,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 }}
                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] text-teal-300">sensors</span>
+                <span className="material-symbols-outlined text-base text-proto-sse">sensors</span>
                 <span>MQTT</span>
               </button>
             </div>
@@ -906,10 +906,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setShowBatchMoveMenu((p) => !p); }}
-                className="text-[11px] font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
+                className="text-label font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
                 title="Move selected to folder"
               >
-                <span className="material-symbols-outlined text-[14px]">drive_file_move</span>
+                <span className="material-symbols-outlined text-sm">drive_file_move</span>
                 <span>Move</span>
               </button>
               {showBatchMoveMenu && (
@@ -917,7 +917,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   className="absolute right-0 top-full mt-1 w-48 bg-surface border border-outline-variant rounded-xl shadow-2xl py-1 z-50 animate-scale-up max-h-56 overflow-y-auto"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="px-3 py-1 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
+                  <div className="px-3 py-1 text-2xs uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
                     Move to...
                   </div>
                   <button
@@ -925,7 +925,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                     onClick={() => { onBatchMove(undefined); setShowBatchMoveMenu(false); }}
                     className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[14px] text-on-surface-variant">home</span>
+                    <span className="material-symbols-outlined text-sm text-on-surface-variant">home</span>
                     <span>Root (No Folder)</span>
                   </button>
                   <div className="border-t border-outline-variant/50 my-0.5" />
@@ -936,7 +936,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       onClick={() => { onBatchMove(folder.id); setShowBatchMoveMenu(false); }}
                       className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[14px] text-amber-400">folder</span>
+                      <span className="material-symbols-outlined text-sm text-warning">folder</span>
                       <span className="truncate">{folder.name}</span>
                     </button>
                   ))}
@@ -946,18 +946,18 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             <button
               type="button"
               onClick={onBatchDuplicate}
-              className="text-[11px] font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
+              className="text-label font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
               title="Duplicate selected items"
             >
-              <span className="material-symbols-outlined text-[14px]">content_copy</span>
+              <span className="material-symbols-outlined text-sm">content_copy</span>
               <span>Duplicate</span>
             </button>
             <button
               type="button"
               onClick={onBatchDelete}
-              className="text-[11px] font-bold text-error hover:underline cursor-pointer flex items-center gap-1"
+              className="text-label font-bold text-error hover:underline cursor-pointer flex items-center gap-1"
             >
-              <span className="material-symbols-outlined text-[14px]">delete</span>
+              <span className="material-symbols-outlined text-sm">delete</span>
               <span>Delete All</span>
             </button>
           </div>
@@ -990,7 +990,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             : 'h-0 opacity-0 overflow-hidden'
         }`}
       >
-        <span className="material-symbols-outlined text-[16px]">drive_file_move</span>
+        <span className="material-symbols-outlined text-base">drive_file_move</span>
         <span>
           {draggedIds.length > 1
             ? `Move ${draggedIds.length} Items to Root Level`
@@ -1105,7 +1105,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                     activeFolderAddMenu === folder.id ? 'relative z-30' : 'relative'
                   } ${
                     highlightedEntityId === folder.id
-                      ? 'ring-2 ring-amber-400 bg-amber-400/20 shadow-md shadow-amber-400/30 animate-pulse text-amber-300 font-bold'
+                      ? 'ring-2 ring-warning bg-warning/20 shadow-md shadow-warning/30 animate-pulse text-warning font-bold'
                       : selected
                       ? 'bg-primary/15 text-primary font-semibold'
                       : isDragOver && dragOverFolderId === folder.id
@@ -1116,11 +1116,11 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <span
                       onClick={(e) => toggleFolder(folder.id, e)}
-                      className="material-symbols-outlined text-on-surface-variant text-[15px] shrink-0 hover:text-on-surface"
+                      className="material-symbols-outlined text-on-surface-variant text-icon-sm shrink-0 hover:text-on-surface"
                     >
                       {isExpanded ? 'expand_more' : 'chevron_right'}
                     </span>
-                    <span className="material-symbols-outlined text-primary text-[16px] shrink-0">
+                    <span className="material-symbols-outlined text-primary text-base shrink-0">
                       {isExpanded ? 'folder_open' : 'folder'}
                     </span>
                     {editingItemId === folder.id ? (
@@ -1141,7 +1141,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                             cancelInlineRename();
                           }
                         }}
-                        className="flex-1 bg-surface-container border border-primary rounded px-1.5 py-0.5 text-xs font-semibold text-on-surface outline-none"
+                        className="flex-1 bg-surface-container border border-primary rounded px-1.5 py-0.5 text-xs font-semibold text-on-surface outline-hidden"
                       />
                     ) : (
                       <span className="font-semibold truncate">{folder.name}</span>
@@ -1151,7 +1151,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   <div className="flex items-center gap-1">
                     {folderHasUnsaved && (
                       <span
-                        className="w-2 h-2 rounded-full bg-amber-400 shrink-0 shadow-xs"
+                        className="size-2 rounded-full bg-warning shrink-0 shadow-xs"
                         title="Folder contains unsaved requests"
                       />
                     )}
@@ -1166,15 +1166,15 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                           className="p-0.5 rounded text-on-surface-variant hover:text-primary"
                           title="Add item to folder"
                         >
-                          <span className="material-symbols-outlined text-[14px]">add</span>
+                          <span className="material-symbols-outlined text-sm">add</span>
                         </button>
 
                         {activeFolderAddMenu === folder.id && (
                           <div
-                            className="absolute right-0 top-full mt-1 w-44 bg-surface border border-outline-variant rounded-xl shadow-2xl py-1 z-[9999] animate-scale-up"
+                            className="absolute right-0 top-full mt-1 w-44 bg-surface border border-outline-variant rounded-xl shadow-2xl py-1 z-9999 animate-scale-up"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <div className="px-3 py-1 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
+                            <div className="px-3 py-1 text-2xs uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
                               Add inside folder
                             </div>
                             <button
@@ -1186,7 +1186,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-amber-400">create_new_folder</span>
+                              <span className="material-symbols-outlined text-base text-warning">create_new_folder</span>
                               <span>Subfolder</span>
                             </button>
                             <div className="border-t border-outline-variant/50 my-0.5" />
@@ -1199,7 +1199,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-primary">http</span>
+                              <span className="material-symbols-outlined text-base text-primary">http</span>
                               <span>HTTP / REST</span>
                             </button>
                             <button
@@ -1211,7 +1211,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <GraphqlIcon size={16} className="text-pink-400" />
+                              <GraphqlIcon size={16} className="text-graphql" />
                               <span>GraphQL</span>
                             </button>
                             <button
@@ -1223,7 +1223,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-[var(--koda-accent)]">hub</span>
+                              <span className="material-symbols-outlined text-base text-primary">hub</span>
                               <span>gRPC</span>
                             </button>
                             <button
@@ -1235,7 +1235,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-emerald-400">sync_alt</span>
+                              <span className="material-symbols-outlined text-base text-success">sync_alt</span>
                               <span>WebSocket</span>
                             </button>
                             <button
@@ -1247,7 +1247,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-teal-400">podcasts</span>
+                              <span className="material-symbols-outlined text-base text-proto-sse">podcasts</span>
                               <span>SSE (Event Stream)</span>
                             </button>
                             <button
@@ -1259,7 +1259,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-cyan-400">hub</span>
+                              <span className="material-symbols-outlined text-base text-proto-ws">hub</span>
                               <span>Socket.IO</span>
                             </button>
                             <button
@@ -1271,7 +1271,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                               }}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[16px] text-teal-300">sensors</span>
+                              <span className="material-symbols-outlined text-base text-proto-sse">sensors</span>
                               <span>MQTT</span>
                             </button>
                           </div>
@@ -1287,7 +1287,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface"
                         title="Rename"
                       >
-                        <span className="material-symbols-outlined text-[14px]">edit</span>
+                        <span className="material-symbols-outlined text-sm">edit</span>
                       </button>
                       <button
                         type="button"
@@ -1298,7 +1298,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         className="p-0.5 rounded text-on-surface-variant hover:text-error"
                         title="Delete"
                       >
-                        <span className="material-symbols-outlined text-[14px]">delete</span>
+                        <span className="material-symbols-outlined text-sm">delete</span>
                       </button>
                     </div>
                   </div>
@@ -1383,7 +1383,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                             style={{ paddingLeft: `${(depth + 1) * 14 + 12}px` }}
                             className={`group flex items-center justify-between pr-2 py-1.5 rounded-lg transition-all duration-500 cursor-pointer text-xs ${
                               highlightedEntityId === req.id
-                                ? 'ring-2 ring-amber-400 bg-amber-400/20 shadow-md shadow-amber-400/30 animate-pulse text-amber-300 font-bold'
+                                ? 'ring-2 ring-warning bg-warning/20 shadow-md shadow-warning/30 animate-pulse text-warning font-bold'
                                 : reqSelected || isActive
                                 ? 'bg-primary/10 text-primary font-medium'
                                 : 'hover:bg-surface-container text-on-surface'
@@ -1391,9 +1391,9 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                           >
                             <div className="flex items-center gap-1.5 min-w-0 flex-1">
                               {req.protocol === 'graphql' ? (
-                                <GraphqlIcon size={12} className="text-[#e535ab] shrink-0" />
+                                <GraphqlIcon size={12} className="text-graphql shrink-0" />
                               ) : (
-                                <span className={`text-[10px] font-mono font-bold shrink-0 ${methodColor}`}>
+                                <span className={`text-2xs font-mono font-bold shrink-0 ${methodColor}`}>
                                   {req.protocol === 'grpc' ? 'gRPC' : req.protocol === 'websocket' ? 'WS' : req.protocol === 'sse' ? 'SSE' : req.protocol === 'socketio' ? 'SIO' : req.protocol === 'mqtt' ? 'MQTT' : method}
                                 </span>
                               )}
@@ -1415,7 +1415,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                                       cancelInlineRename();
                                     }
                                   }}
-                                  className="flex-1 bg-surface-container border border-primary rounded px-1.5 py-0.5 text-xs text-on-surface outline-none"
+                                  className="flex-1 bg-surface-container border border-primary rounded px-1.5 py-0.5 text-xs text-on-surface outline-hidden"
                                 />
                               ) : (
                                 <span className="truncate">{req.name || 'Untitled'}</span>
@@ -1425,7 +1425,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                             <div className="flex items-center gap-1">
                               {dirty && (
                                 <span
-                                  className="w-2 h-2 rounded-full bg-amber-400 shrink-0 shadow-xs"
+                                  className="size-2 rounded-full bg-warning shrink-0 shadow-xs"
                                   title="Unsaved changes"
                                 />
                               )}
@@ -1439,7 +1439,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                                   className="p-0.5 rounded text-on-surface-variant hover:text-on-surface"
                                   title="Rename"
                                 >
-                                  <span className="material-symbols-outlined text-[13px]">edit</span>
+                                  <span className="material-symbols-outlined text-ui">edit</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1450,7 +1450,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                                   className="p-0.5 rounded text-on-surface-variant hover:text-on-surface"
                                   title="Duplicate"
                                 >
-                                  <span className="material-symbols-outlined text-[13px]">content_copy</span>
+                                  <span className="material-symbols-outlined text-ui">content_copy</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1461,7 +1461,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                                   className="p-0.5 rounded text-on-surface-variant hover:text-error"
                                   title="Delete"
                                 >
-                                  <span className="material-symbols-outlined text-[13px]">delete</span>
+                                  <span className="material-symbols-outlined text-ui">delete</span>
                                 </button>
                               </div>
                             </div>
@@ -1485,11 +1485,11 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
         {/* Empty Search Result State */}
         {isSearching && rootFolders.length === 0 && rootRequests.length === 0 && (
           <div className="py-8 px-3 text-center text-on-surface-variant select-none animate-fade-in">
-            <span className="material-symbols-outlined text-[28px] text-on-surface-variant/40 mb-1">
+            <span className="material-symbols-outlined text-icon-xl text-on-surface-variant/40 mb-1">
               search_off
             </span>
             <p className="text-xs font-semibold text-on-surface">No results found</p>
-            <p className="text-[11px] text-on-surface-variant/70 mt-0.5">
+            <p className="text-label text-on-surface-variant/70 mt-0.5">
               No folders, requests, or URLs match &ldquo;{searchQuery}&rdquo;
             </p>
           </div>
@@ -1559,7 +1559,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   }}
                   className={`group flex items-center justify-between px-2 py-1.5 rounded-lg transition-all duration-500 cursor-pointer text-xs ${
                     highlightedEntityId === req.id
-                      ? 'ring-2 ring-amber-400 bg-amber-400/20 shadow-md shadow-amber-400/30 animate-pulse text-amber-300 font-bold'
+                      ? 'ring-2 ring-warning bg-warning/20 shadow-md shadow-warning/30 animate-pulse text-warning font-bold'
                       : reqSelected || isActive
                       ? 'bg-primary/10 text-primary font-medium'
                       : 'hover:bg-surface-container text-on-surface'
@@ -1567,9 +1567,9 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     {req.protocol === 'graphql' ? (
-                      <GraphqlIcon size={12} className="text-[#e535ab] shrink-0" />
+                      <GraphqlIcon size={12} className="text-graphql shrink-0" />
                     ) : (
-                      <span className={`text-[10px] font-mono font-bold shrink-0 ${methodColor}`}>
+                      <span className={`text-2xs font-mono font-bold shrink-0 ${methodColor}`}>
                         {req.protocol === 'grpc' ? 'gRPC' : req.protocol === 'websocket' ? 'WS' : req.protocol === 'sse' ? 'SSE' : req.protocol === 'socketio' ? 'SIO' : req.protocol === 'mqtt' ? 'MQTT' : method}
                       </span>
                     )}
@@ -1591,7 +1591,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                             cancelInlineRename();
                           }
                         }}
-                        className="flex-1 bg-surface-container border border-primary rounded px-1.5 py-0.5 text-xs text-on-surface outline-none"
+                        className="flex-1 bg-surface-container border border-primary rounded px-1.5 py-0.5 text-xs text-on-surface outline-hidden"
                       />
                     ) : (
                       <span className="truncate">{req.name || 'Untitled'}</span>
@@ -1601,7 +1601,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   <div className="flex items-center gap-1">
                     {dirty && (
                       <span
-                        className="w-2 h-2 rounded-full bg-amber-400 shrink-0 shadow-xs"
+                        className="size-2 rounded-full bg-warning shrink-0 shadow-xs"
                         title="Unsaved changes"
                       />
                     )}
@@ -1615,7 +1615,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface"
                         title="Rename"
                       >
-                        <span className="material-symbols-outlined text-[13px]">edit</span>
+                        <span className="material-symbols-outlined text-ui">edit</span>
                       </button>
                       <button
                         type="button"
@@ -1626,7 +1626,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface"
                         title="Duplicate"
                       >
-                        <span className="material-symbols-outlined text-[13px]">content_copy</span>
+                        <span className="material-symbols-outlined text-ui">content_copy</span>
                       </button>
                       <button
                         type="button"
@@ -1637,7 +1637,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         className="p-0.5 rounded text-on-surface-variant hover:text-error"
                         title="Delete"
                       >
-                        <span className="material-symbols-outlined text-[13px]">delete</span>
+                        <span className="material-symbols-outlined text-ui">delete</span>
                       </button>
                     </div>
                   </div>
@@ -1673,7 +1673,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
             {isMultiSelectContext ? (
               /* ── Multi-select batch actions ── */
               <>
-                <div className="px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
+                <div className="px-3 py-1.5 text-2xs uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
                   {selectedItemIds.length} items selected
                 </div>
 
@@ -1692,10 +1692,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                     className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[15px] text-primary">drive_file_move</span>
+                      <span className="material-symbols-outlined text-icon-sm text-primary">drive_file_move</span>
                       <span>Move to Folder</span>
                     </div>
-                    <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+                    <span className="material-symbols-outlined text-sm">chevron_right</span>
                   </button>
 
                   {showMoveSubmenu && (
@@ -1703,7 +1703,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       className="absolute left-full top-0 ml-1 w-48 bg-surface border border-outline-variant rounded-xl shadow-2xl py-1 z-50 animate-scale-up max-h-64 overflow-y-auto"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="px-3 py-1 text-[10px] uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
+                      <div className="px-3 py-1 text-2xs uppercase font-bold tracking-wider text-on-surface-variant border-b border-outline-variant/50">
                         Move to...
                       </div>
                       {/* Root level option */}
@@ -1716,7 +1716,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-on-surface-variant">home</span>
+                        <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">home</span>
                         <span>Root (No Folder)</span>
                       </button>
                       <div className="border-t border-outline-variant/50 my-0.5" />
@@ -1731,7 +1731,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                           }}
                           className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[15px] text-amber-400">folder</span>
+                          <span className="material-symbols-outlined text-icon-sm text-warning">folder</span>
                           <span className="truncate">{folder.name}</span>
                         </button>
                       ))}
@@ -1748,10 +1748,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[15px] text-on-surface-variant">content_copy</span>
+                    <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
                     <span>Duplicate Selected ({selectedItemIds.length})</span>
                   </div>
-                  <kbd className="text-[10px] font-mono text-on-surface-variant/70">
+                  <kbd className="text-2xs font-mono text-on-surface-variant/70">
                     {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+D' : 'Ctrl+D'}
                   </kbd>
                 </button>
@@ -1766,10 +1766,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[15px] text-error">delete_sweep</span>
+                    <span className="material-symbols-outlined text-icon-sm text-error">delete_sweep</span>
                     <span>Delete Selected ({selectedItemIds.length})</span>
                   </div>
-                  <kbd className="text-[10px] font-mono text-error/70">
+                  <kbd className="text-2xs font-mono text-error/70">
                     {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌫' : 'Del'}
                   </kbd>
                 </button>
@@ -1789,7 +1789,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                   }}
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[15px] text-amber-400">create_new_folder</span>
+                  <span className="material-symbols-outlined text-icon-sm text-warning">create_new_folder</span>
                   <span>{contextMenu.targetType === 'folder' ? 'Add Subfolder' : 'Add Folder'}</span>
                 </button>
 
@@ -1808,10 +1808,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                     className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[15px] text-primary">add_circle</span>
+                      <span className="material-symbols-outlined text-icon-sm text-primary">add_circle</span>
                       <span>Request</span>
                     </div>
-                    <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+                    <span className="material-symbols-outlined text-sm">chevron_right</span>
                   </button>
 
                   {showSubmenu && (
@@ -1832,7 +1832,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-primary">http</span>
+                        <span className="material-symbols-outlined text-icon-sm text-primary">http</span>
                         <span>HTTP / REST</span>
                       </button>
                       <button
@@ -1847,7 +1847,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <GraphqlIcon size={15} className="text-pink-400" />
+                        <GraphqlIcon size={15} className="text-graphql" />
                         <span>GraphQL</span>
                       </button>
                       <button
@@ -1862,7 +1862,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-[var(--koda-accent)]">hub</span>
+                        <span className="material-symbols-outlined text-icon-sm text-primary">hub</span>
                         <span>gRPC</span>
                       </button>
                       <button
@@ -1877,7 +1877,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-emerald-400">sync_alt</span>
+                        <span className="material-symbols-outlined text-icon-sm text-success">sync_alt</span>
                         <span>WebSocket</span>
                       </button>
                       <button
@@ -1892,7 +1892,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-teal-400">podcasts</span>
+                        <span className="material-symbols-outlined text-icon-sm text-proto-sse">podcasts</span>
                         <span>SSE (Event Stream)</span>
                       </button>
                       <button
@@ -1907,7 +1907,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-cyan-400">hub</span>
+                        <span className="material-symbols-outlined text-icon-sm text-proto-ws">hub</span>
                         <span>Socket.IO</span>
                       </button>
                       <button
@@ -1922,7 +1922,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-teal-300">sensors</span>
+                        <span className="material-symbols-outlined text-icon-sm text-proto-sse">sensors</span>
                         <span>MQTT</span>
                       </button>
                     </div>
@@ -1940,7 +1940,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                         }}
                         className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-primary">play_circle</span>
+                        <span className="material-symbols-outlined text-icon-sm text-primary">play_circle</span>
                         <span>Run Folder</span>
                       </button>
                     )}
@@ -1968,7 +1968,7 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                           }}
                           className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer text-primary font-medium"
                         >
-                          <span className="material-symbols-outlined text-[15px] text-primary">forum</span>
+                          <span className="material-symbols-outlined text-icon-sm text-primary">forum</span>
                           <span>Add to Chat</span>
                         </button>
                         <div className="border-t border-outline-variant/50 my-1" />
@@ -1987,10 +1987,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-on-surface-variant">edit</span>
+                        <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">edit</span>
                         <span>Rename</span>
                       </div>
-                      <kbd className="text-[10px] font-mono text-on-surface-variant/70">
+                      <kbd className="text-2xs font-mono text-on-surface-variant/70">
                         {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+E' : 'Ctrl+E'}
                       </kbd>
                     </button>
@@ -2004,10 +2004,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-on-surface-variant">content_copy</span>
+                        <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
                         <span>Duplicate</span>
                       </div>
-                      <kbd className="text-[10px] font-mono text-on-surface-variant/70">
+                      <kbd className="text-2xs font-mono text-on-surface-variant/70">
                         {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+D' : 'Ctrl+D'}
                       </kbd>
                     </button>
@@ -2025,11 +2025,11 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                           className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center justify-between cursor-pointer"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[15px] text-on-surface-variant">dns</span>
+                            <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">dns</span>
                             <span>{t('mock.setupMenu', 'Setup Mock Response')}</span>
                           </div>
                           {(contextMenu.targetItem?.mockResponses?.length || 0) > 0 && (
-                            <span className="text-[10px] font-mono text-primary">
+                            <span className="text-2xs font-mono text-primary">
                               {contextMenu.targetItem.mockResponses.length}
                             </span>
                           )}
@@ -2045,10 +2045,10 @@ const getExpandedFoldersStorageKey = (projId?: string) => {
                       className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center justify-between cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-error">delete</span>
+                        <span className="material-symbols-outlined text-icon-sm text-error">delete</span>
                         <span>Delete</span>
                       </div>
-                      <kbd className="text-[10px] font-mono text-error/70">
+                      <kbd className="text-2xs font-mono text-error/70">
                         {typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌫' : 'Del'}
                       </kbd>
                     </button>

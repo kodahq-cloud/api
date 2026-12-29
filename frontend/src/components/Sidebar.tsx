@@ -93,8 +93,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onSubmit={handleSaveEdit}
             className="flex items-center gap-1 p-1 rounded-xl bg-surface-container border border-primary animate-fade-in shadow-2xs"
           >
-            <div className="w-6 h-6 rounded-md bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant">
-              <img src={logoImg} alt="Koda API Logo" className="w-4 h-4 object-contain" />
+            <div className="size-6 rounded-md bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant">
+              <img src={logoImg} alt="Koda API Logo" className="size-4 object-contain" />
             </div>
             <input
               type="text"
@@ -104,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setIsEditing(false);
               }}
-              className="flex-1 min-w-0 px-1 py-0.5 bg-surface-container-lowest border border-outline-variant rounded text-xs text-on-surface font-medium focus:outline-none focus:border-primary"
+              className="flex-1 min-w-0 px-1 py-0.5 bg-surface-container-lowest border border-outline-variant rounded text-xs text-on-surface font-medium focus:outline-hidden focus:border-primary"
               placeholder="Workspace name..."
             />
             <button
@@ -113,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="p-1 text-primary hover:bg-primary/10 rounded transition-colors shrink-0 cursor-pointer"
               title="Save"
             >
-              <span className="material-symbols-outlined text-[15px]">
+              <span className="material-symbols-outlined text-icon-sm">
                 {isSaving ? 'sync' : 'check'}
               </span>
             </button>
@@ -123,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="p-1 text-on-surface-variant hover:text-on-surface rounded transition-colors shrink-0 cursor-pointer"
               title="Cancel"
             >
-              <span className="material-symbols-outlined text-[15px]">close</span>
+              <span className="material-symbols-outlined text-icon-sm">close</span>
             </button>
           </form>
         ) : (
@@ -132,8 +132,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-surface-container-high border border-transparent hover:border-outline-variant transition-all cursor-pointer group/switcher shadow-2xs"
             title="Click to switch workspace"
           >
-            <div className="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant shadow-2xs">
-              <img src={logoImg} alt="Koda API Logo" className="w-5 h-5 object-contain" />
+            <div className="size-7 rounded-lg bg-surface-container flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant shadow-2xs">
+              <img src={logoImg} alt="Koda API Logo" className="size-5 object-contain" />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -151,16 +151,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="opacity-0 group-hover/switcher:opacity-100 p-0.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded transition-all cursor-pointer shrink-0"
                     title="Edit Workspace Name"
                   >
-                    <span className="material-symbols-outlined text-[13px]">edit</span>
+                    <span className="material-symbols-outlined text-ui">edit</span>
                   </button>
                 )}
               </div>
-              <span className="text-[10px] text-on-surface-variant font-mono tracking-tight block">
+              <span className="text-2xs text-on-surface-variant font-mono tracking-tight block">
                 {t('nav.workspace', 'Workspace')}
               </span>
             </div>
 
-            <span className="material-symbols-outlined text-on-surface-variant group-hover/switcher:text-on-surface transition-colors text-[18px] shrink-0">
+            <span className="material-symbols-outlined text-on-surface-variant group-hover/switcher:text-on-surface transition-colors text-lg shrink-0">
               unfold_more
             </span>
           </div>
@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className={`material-symbols-outlined text-[18px] ${activeTab === 'projects' ? 'text-primary' : 'text-on-surface-variant'}`}>
+            <span className={`material-symbols-outlined text-lg ${activeTab === 'projects' ? 'text-primary' : 'text-on-surface-variant'}`}>
               grid_view
             </span>
             <span>{t('nav.projects', 'Projects')}</span>
@@ -198,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className={`material-symbols-outlined text-[18px] ${activeTab === 'workspace' ? 'text-primary' : 'text-on-surface-variant'}`}>
+                <span className={`material-symbols-outlined text-lg ${activeTab === 'workspace' ? 'text-primary' : 'text-on-surface-variant'}`}>
                   domain
                 </span>
                 <span>{t('nav.workspace', 'Workspace')}</span>
@@ -215,7 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className={`material-symbols-outlined text-[18px] ${activeTab === 'invoices' ? 'text-primary' : 'text-on-surface-variant'}`}>
+                <span className={`material-symbols-outlined text-lg ${activeTab === 'invoices' ? 'text-primary' : 'text-on-surface-variant'}`}>
                   receipt_long
                 </span>
                 <span>{t('nav.invoices', 'Invoices')}</span>
@@ -233,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded-xl font-label-xs text-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
             title={t('settings.appearanceDesc', 'Open Settings (Display & Theme)')}
           >
-            <span className="material-symbols-outlined text-[18px]">settings</span>
+            <span className="material-symbols-outlined text-lg">settings</span>
             <span>{t('nav.settings', 'Settings')}</span>
           </button>
         )}
@@ -245,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title={isDark ? t('nav.switchToLight', 'Switch to Light Mode (Ctrl+Shift+L)') : t('nav.switchToDark', 'Switch to Dark Mode (Ctrl+Shift+L)')}
           aria-label={t('nav.toggleTheme', 'Toggle Theme')}
         >
-          <span className="material-symbols-outlined text-[18px]">
+          <span className="material-symbols-outlined text-lg">
             {isDark ? 'light_mode' : 'dark_mode'}
           </span>
         </button>

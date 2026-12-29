@@ -197,7 +197,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           handleToggleMaximize();
         }
       }}
-      className={`h-12 border-b border-outline-variant/60 flex items-center justify-between shrink-0 bg-surface-container-low z-[60] relative gap-3 select-none ${
+      className={`h-12 border-b border-outline-variant/60 flex items-center justify-between shrink-0 bg-surface-container-low z-60 relative gap-3 select-none ${
         controlsOnLeft ? 'px-3 sm:px-4 md:px-5' : 'pl-3 sm:pl-4 md:pl-5 pr-0'
       }`}
     >
@@ -219,8 +219,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           />
         )}
         <div data-testid="topbar-logo" style={noDragStyle} className="flex items-center gap-2.5 shrink-0 animate-fade-in">
-          <div className="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant shadow-2xs">
-            <img src={logoImg} alt="Koda API Logo" className="w-5 h-5 object-contain" />
+          <div className="size-7 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant shadow-2xs">
+            <img src={logoImg} alt="Koda API Logo" className="size-5 object-contain" />
           </div>
           <span className="font-headline-sm font-semibold text-sm text-on-surface tracking-tight">
             Koda <span className="text-primary font-bold">API</span>
@@ -238,9 +238,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '') ? '⌘+P' : 'Ctrl+P'
             })`}
             onClick={onOpenCommandPalette}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
+            className="size-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[20px]">search</span>
+            <span className="material-symbols-outlined text-xl">search</span>
           </button>
         )}
         <div id="topbar-request-tools" className="flex items-center gap-1" />
@@ -259,28 +259,28 @@ export const TopBar: React.FC<TopBarProps> = ({
         {user?.is_guest ? (
           <div
             data-testid="status-guest"
-            className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 font-label-xs text-[11px] font-semibold tracking-wide select-none shrink-0"
+            className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-warning/10 border border-warning/20 text-warning font-label-xs text-label font-semibold tracking-wide select-none shrink-0"
             title={t('auth.guestMode', 'Guest Mode')}
           >
-            <span className="material-symbols-outlined text-[14px] shrink-0">offline_bolt</span>
+            <span className="material-symbols-outlined text-sm shrink-0">offline_bolt</span>
             <span className="hidden md:inline">{t('auth.guestMode', 'Guest Mode')}</span>
           </div>
         ) : isOnline ? (
           <div
             data-testid="status-online"
-            className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-label-xs text-[11px] font-semibold tracking-wide select-none shrink-0"
+            className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-success/10 border border-success/30 text-success font-label-xs text-label font-semibold tracking-wide select-none shrink-0"
             title="Connected to server"
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <span className="size-2 rounded-full bg-success animate-pulse shrink-0"></span>
             <span className="hidden md:inline">{t('topbar.online', 'Online')}</span>
           </div>
         ) : (
           <div
             data-testid="status-offline"
-            className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-error/10 border border-error/30 text-error font-label-xs text-[11px] font-semibold tracking-wide select-none animate-pulse shrink-0"
+            className="flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-error/10 border border-error/30 text-error font-label-xs text-label font-semibold tracking-wide select-none animate-pulse shrink-0"
             title="Offline - Local changes will automatically sync when connected"
           >
-            <span className="w-2 h-2 rounded-full bg-error shrink-0"></span>
+            <span className="size-2 rounded-full bg-error shrink-0"></span>
             <span className="hidden md:inline">{t('topbar.offline', 'Offline')}</span>
           </div>
         )}
@@ -298,7 +298,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             }`}
             title={isChatOpen ? 'Close Project Chat' : 'Open Project Chat'}
           >
-            <span className="material-symbols-outlined text-[19px] sm:text-[20px]">forum</span>
+            <span className="material-symbols-outlined text-xl sm:text-xl">forum</span>
           </button>
         )}
 
@@ -321,11 +321,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             }`}
             title="Notifications & Invitations"
           >
-            <span className="material-symbols-outlined text-[19px] sm:text-[20px]">notifications</span>
+            <span className="material-symbols-outlined text-xl sm:text-xl">notifications</span>
             {isOnline && invitations.length > 0 && (
               <span
                 data-testid="notification-badge"
-                className="absolute -top-0.5 -right-0.5 px-1.5 py-0.5 bg-error text-on-error rounded-full text-[9px] font-bold leading-none min-w-[16px] text-center shadow-sm animate-pulse"
+                className="absolute -top-0.5 -right-0.5 px-1.5 py-0.5 bg-error text-on-error rounded-full text-3xs font-bold leading-none min-w-[16px] text-center shadow-sm animate-pulse"
               >
                 {invitations.length}
               </span>
@@ -340,7 +340,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             >
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-outline-variant/60">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-[20px]">mail</span>
+                  <span className="material-symbols-outlined text-primary text-xl">mail</span>
                   <h4 className="font-label-xs font-bold text-on-surface uppercase tracking-wider text-xs">
                     Workspace Invitations
                   </h4>
@@ -353,7 +353,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     title="Refresh invitations"
                   >
                     <span
-                      className={`material-symbols-outlined text-[16px] ${
+                      className={`material-symbols-outlined text-base ${
                         isLoadingInvs ? 'animate-spin' : ''
                       }`}
                     >
@@ -365,24 +365,24 @@ export const TopBar: React.FC<TopBarProps> = ({
 
               {!isOnline ? (
                 <div data-testid="notification-offline" className="py-6 text-center text-on-surface-variant">
-                  <span className="material-symbols-outlined text-error text-[32px] mb-2">cloud_off</span>
+                  <span className="material-symbols-outlined text-error text-icon-2xl mb-2">cloud_off</span>
                   <p className="font-label-xs font-semibold text-xs text-on-surface">You are currently offline</p>
-                  <p className="text-[11px] text-on-surface-variant/80 mt-1">
+                  <p className="text-label text-on-surface-variant/80 mt-1">
                     Connect to the internet to view and accept pending workspace invitations.
                   </p>
                 </div>
               ) : isLoadingInvs ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
-                  <span className="material-symbols-outlined animate-spin text-primary text-[24px]">
+                  <span className="material-symbols-outlined animate-spin text-primary text-2xl">
                     progress_activity
                   </span>
                   <span className="text-xs font-label-xs">Checking for invitations...</span>
                 </div>
               ) : invitations.length === 0 ? (
                 <div className="py-6 text-center text-on-surface-variant">
-                  <span className="material-symbols-outlined text-primary/40 text-[32px] mb-2">drafts</span>
+                  <span className="material-symbols-outlined text-primary/40 text-icon-2xl mb-2">drafts</span>
                   <p className="font-label-xs font-semibold text-xs text-on-surface">No Pending Invitations</p>
-                  <p className="text-[11px] text-on-surface-variant/80 mt-1">
+                  <p className="text-label text-on-surface-variant/80 mt-1">
                     You're all caught up! When you're invited to a workspace, it will appear here.
                   </p>
                 </div>
@@ -399,11 +399,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                           <h5 className="font-label-xs font-bold text-on-surface text-xs truncate">
                             {inv.workspace_name || 'Unnamed Workspace'}
                           </h5>
-                          <p className="text-[11px] text-on-surface-variant truncate">
+                          <p className="text-label text-on-surface-variant truncate">
                             {inv.inviter_name ? `Invited by ${inv.inviter_name}` : 'Workspace Invite'}
                           </p>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-primary/10 text-primary border border-primary/20 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wide bg-primary/10 text-primary border border-primary/20 shrink-0">
                           {inv.role || 'Member'}
                         </span>
                       </div>
@@ -425,14 +425,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                         >
                           {actionLoadingId === inv.id ? (
                             <>
-                              <span className="material-symbols-outlined text-[14px] animate-spin">
+                              <span className="material-symbols-outlined text-sm animate-spin">
                                 progress_activity
                               </span>
                               <span>Joining...</span>
                             </>
                           ) : (
                             <>
-                              <span className="material-symbols-outlined text-[14px]">check</span>
+                              <span className="material-symbols-outlined text-sm">check</span>
                               <span>Accept</span>
                             </>
                           )}
@@ -452,10 +452,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onOpenUpdate}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-xs text-label font-bold transition-colors cursor-pointer shrink-0"
             title={`Update ${updateInfo.latest_version || ''} available`}
           >
-            <span className="material-symbols-outlined text-[13px]">download</span>
+            <span className="material-symbols-outlined text-ui">download</span>
             <span>Update {updateInfo.latest_version || ''}</span>
           </button>
         )}
@@ -465,10 +465,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onUpgradeToPro}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 font-label-xs text-label font-bold transition-colors cursor-pointer shrink-0"
             title={t('workspace.upgradePlan', 'Upgrade to Pro')}
           >
-            <span className="material-symbols-outlined text-[13px]">workspace_premium</span>
+            <span className="material-symbols-outlined text-ui">workspace_premium</span>
             <span>{t('workspace.upgradePlan', 'Upgrade to Pro')}</span>
           </button>
         )}
@@ -477,10 +477,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onUpgradeToPro}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning/15 hover:bg-warning/25 text-warning border border-warning/30 font-label-xs text-label font-bold transition-colors cursor-pointer shrink-0"
             title={t('subscription.renewProNow', 'Renew Pro')}
           >
-            <span className="material-symbols-outlined text-[13px]">schedule</span>
+            <span className="material-symbols-outlined text-ui">schedule</span>
             <span>
               {daysRemaining === 1
                 ? t('subscription.expiresInOneDay', '1 hari lagi habis · Renew')
@@ -493,10 +493,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onUpgradeToPro}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error/15 hover:bg-error/25 text-error border border-error/30 font-label-xs text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error/15 hover:bg-error/25 text-error border border-error/30 font-label-xs text-label font-bold transition-colors cursor-pointer shrink-0"
             title={t('subscription.renewProNow', 'Renew Pro')}
           >
-            <span className="material-symbols-outlined text-[13px]">warning</span>
+            <span className="material-symbols-outlined text-ui">warning</span>
             <span>{t('subscription.expiredRenew', 'Pro Expired · Renew')}</span>
           </button>
         )}
@@ -513,10 +513,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className="hidden sm:inline-block font-label-xs font-semibold text-xs text-on-surface truncate max-w-[100px]">
               {user?.name ? user.name.trim().split(' ')[0] : 'Developer'}
             </span>
-            <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-bold text-[11px] shrink-0">
+            <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-bold text-label shrink-0">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
             </div>
-            <span className="material-symbols-outlined text-on-surface-variant text-[15px]">expand_more</span>
+            <span className="material-symbols-outlined text-on-surface-variant text-icon-sm">expand_more</span>
           </button>
 
           {/* Dropdown Menu */}
@@ -528,20 +528,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                     {user?.name || 'Developer'}
                   </p>
                   {(!user || user.is_guest) ? (
-                    <span className="px-1.5 py-0.5 bg-amber-500/15 text-amber-500 text-[9px] font-bold rounded shrink-0">
+                    <span className="px-1.5 py-0.5 bg-warning/15 text-warning text-3xs font-bold rounded shrink-0">
                       OFFLINE
                     </span>
                   ) : isProActive ? (
-                    <span className="px-1.5 py-0.5 bg-emerald-500/15 text-emerald-500 text-[9px] font-bold rounded shrink-0">
+                    <span className="px-1.5 py-0.5 bg-success/15 text-success text-3xs font-bold rounded shrink-0">
                       PRO
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant text-[9px] font-bold rounded shrink-0">
+                    <span className="px-1.5 py-0.5 bg-surface-container-highest text-on-surface-variant text-3xs font-bold rounded shrink-0">
                       FREE
                     </span>
                   )}
                 </div>
-                <p className="font-code-md text-[11px] text-on-surface-variant truncate mt-0.5">
+                <p className="font-code-md text-label text-on-surface-variant truncate mt-0.5">
                   {user?.email || 'guest@local'}
                 </p>
               </div>
@@ -557,7 +557,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }}
                 className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-on-surface hover:bg-surface-container-highest transition-colors text-left cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px] text-on-surface-variant">settings</span>
+                <span className="material-symbols-outlined text-lg text-on-surface-variant">settings</span>
                 <span>{t('nav.settings', 'Settings')}</span>
               </button>
 
@@ -570,7 +570,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-on-surface hover:bg-surface-container-highest transition-colors text-left cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant">delete_outline</span>
+                  <span className="material-symbols-outlined text-lg text-on-surface-variant">delete_outline</span>
                   <span>{t('trash.menuItem', 'Trash')}</span>
                 </button>
               )}
@@ -584,7 +584,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-on-surface hover:bg-surface-container-highest transition-colors text-left cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant">help</span>
+                  <span className="material-symbols-outlined text-lg text-on-surface-variant">help</span>
                   <span>{t('help.menuItem', 'Help')}</span>
                 </button>
               )}
@@ -598,7 +598,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-on-surface hover:bg-surface-container-highest transition-colors text-left cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant">feedback</span>
+                  <span className="material-symbols-outlined text-lg text-on-surface-variant">feedback</span>
                   <span>{t('feedback.menuItem', 'Feedback')}</span>
                 </button>
               )}
@@ -609,7 +609,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={onLogout}
                 className="w-full flex items-center gap-3 px-4 py-2 text-label-xs text-error hover:bg-error-container/20 transition-colors text-left cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <span className="material-symbols-outlined text-lg">logout</span>
                 <span>{t('topbar.signOut', 'Sign Out')}</span>
               </button>
             </div>

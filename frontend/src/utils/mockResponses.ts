@@ -138,7 +138,7 @@ export function mockPathFromUrl(raw: string): string {
 
 export function statusColorClass(status: number): string {
   if (status >= 500) return 'text-error bg-error/10 border-error/30';
-  if (status >= 400) return 'text-amber-500 bg-amber-500/10 border-amber-500/30';
-  if (status >= 300) return 'text-sky-400 bg-sky-400/10 border-sky-400/30';
-  return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+  if (status >= 400) return 'text-warning bg-warning/10 border-warning/30';
+  if (status >= 300) return 'text-proto-info bg-proto-info/10 border-proto-info/30';
+  return 'text-success bg-success/10 border-success/30';
 }

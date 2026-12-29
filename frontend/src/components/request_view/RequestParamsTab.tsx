@@ -117,9 +117,9 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
       {/* 1. Query Parameters Section */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+          <span className="font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
             <span>{t('request.queryParams', 'Query Parameters')}</span>
-            <span className="text-[10px] text-on-surface-variant font-mono">
+            <span className="text-2xs text-on-surface-variant font-mono">
               ({params.filter((p) => p.key).length})
             </span>
           </span>
@@ -127,14 +127,14 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
             <button
               type="button"
               onClick={handleClearAll}
-              className="text-[10px] text-on-surface-variant hover:text-error transition-colors cursor-pointer"
+              className="text-2xs text-on-surface-variant hover:text-error transition-colors cursor-pointer"
             >
               {t('common.clear', 'Clear All')}
             </button>
             <button
               type="button"
               onClick={handleToggleBulk}
-              className="text-[10px] font-medium text-primary hover:underline cursor-pointer"
+              className="text-2xs font-medium text-primary hover:underline cursor-pointer"
             >
               {isBulkEdit ? t('request.keyValues', 'Key-Value Edit') : t('request.bulkEdit', 'Bulk Edit')}
             </button>
@@ -147,13 +147,13 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
             placeholder={`id: 101\n// filter: active\nsearch: keyword`}
-            className="w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-[11px] text-on-surface focus:outline-none focus:border-primary resize-none"
+            className="w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-mono text-label text-on-surface focus:outline-hidden focus:border-primary resize-none"
           />
         ) : (
           <div className="border border-outline-variant/60 rounded-lg overflow-hidden bg-surface-container-low">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-2xs font-semibold text-on-surface-variant uppercase tracking-wider">
                   <th className="w-6 px-1.5 py-1 text-center"></th>
                   <th className="px-2 py-1 w-1/3">{t('request.paramKey', 'Parameter')}</th>
                   <th className="px-2 py-1 w-1/3">{t('request.paramValue', 'Value')}</th>
@@ -161,7 +161,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                   <th className="w-6 px-1 py-1 text-center"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40 text-[11px]">
+              <tbody className="divide-y divide-outline-variant/40 text-label">
                 {effectiveParams.map((param: KeyValuePair, index: number) => (
                   <tr key={param.id || index} className="group hover:bg-surface-container-high/30 transition-colors">
                     <td className="px-1.5 py-0.5 text-center">
@@ -169,7 +169,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         type="checkbox"
                         checked={param.enabled}
                         onChange={(e) => handleParamChange(index, 'enabled', e.target.checked)}
-                        className="w-3 h-3 rounded border-outline-variant text-primary accent-primary cursor-pointer align-middle"
+                        className="size-3 rounded border-outline-variant text-primary accent-primary cursor-pointer align-middle"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -180,7 +180,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         activeEnvironment={activeEnvironment}
                         onHoverVar={onHoverVar}
                         dataTestId="param-key-input"
-                        className="py-0 px-1 text-on-surface text-[11px]"
+                        className="py-0 px-1 text-on-surface text-label"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -191,7 +191,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         activeEnvironment={activeEnvironment}
                         onHoverVar={onHoverVar}
                         dataTestId="param-val-input"
-                        className="py-0 px-1 text-on-surface text-[11px]"
+                        className="py-0 px-1 text-on-surface text-label"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -200,7 +200,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         value={param.description || ''}
                         onChange={(e) => handleParamChange(index, 'description', e.target.value)}
                         placeholder={t('request.paramDescPlaceholder', 'Description')}
-                        className="w-full bg-transparent px-1 py-0 text-[11px] text-on-surface-variant placeholder:text-on-surface-variant/40 outline-none"
+                        className="w-full bg-transparent px-1 py-0 text-label text-on-surface-variant placeholder:text-on-surface-variant/40 outline-hidden"
                       />
                     </td>
                     <td className="px-1 py-0.5 text-center">
@@ -211,7 +211,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                           className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                           title={t('common.delete', 'Delete')}
                         >
-                          <span className="material-symbols-outlined text-[13px]">close</span>
+                          <span className="material-symbols-outlined text-ui">close</span>
                         </button>
                       )}
                     </td>
@@ -226,9 +226,9 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
       {/* 2. Path Variables Section */}
       <div className="space-y-2 pt-1 border-t border-outline-variant/40">
         <div className="flex items-center justify-between">
-          <span className="font-label-xs text-[10px] font-semibold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
-            <span className="text-amber-500 font-bold">Path Variables</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30">
+          <span className="font-label-xs text-2xs font-semibold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-warning font-bold">Path Variables</span>
+            <span className="text-2xs font-mono px-1.5 py-0.2 rounded bg-warning/15 text-warning border border-warning/30">
               {pathParams.length}
             </span>
           </span>
@@ -238,14 +238,14 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
           <div className="border border-outline-variant/60 rounded-lg overflow-hidden bg-surface-container-low">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                <tr className="border-b border-outline-variant bg-surface-container-high/40 text-2xs font-semibold text-on-surface-variant uppercase tracking-wider">
                   <th className="w-6 px-1.5 py-1 text-center"></th>
                   <th className="px-2 py-1 w-1/3">Path Variable</th>
                   <th className="px-2 py-1 w-1/3">{t('request.paramValue', 'Value')}</th>
                   <th className="px-2 py-1">{t('request.description', 'Description')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40 text-[11px]">
+              <tbody className="divide-y divide-outline-variant/40 text-label">
                 {pathParams.map((param: KeyValuePair, index: number) => (
                   <tr key={param.id || param.key || index} className="group hover:bg-surface-container-high/30 transition-colors">
                     <td className="px-1.5 py-0.5 text-center">
@@ -253,11 +253,11 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         type="checkbox"
                         checked={param.enabled}
                         onChange={(e) => handlePathParamChange(index, 'enabled', e.target.checked)}
-                        className="w-3 h-3 rounded border-outline-variant text-amber-500 accent-amber-500 cursor-pointer align-middle"
+                        className="size-3 rounded border-outline-variant text-warning accent-warning cursor-pointer align-middle"
                       />
                     </td>
                     <td className="px-1.5 py-1">
-                      <div className="flex items-center gap-1 font-mono text-xs font-semibold text-amber-500 px-1">
+                      <div className="flex items-center gap-1 font-mono text-xs font-semibold text-warning px-1">
                         <span>{param.key.startsWith(':') ? param.key.slice(1) : param.key}</span>
                       </div>
                     </td>
@@ -269,7 +269,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         activeEnvironment={activeEnvironment}
                         onHoverVar={onHoverVar}
                         dataTestId={`path-val-input-${param.key}`}
-                        className="py-0 px-1 text-on-surface text-[11px]"
+                        className="py-0 px-1 text-on-surface text-label"
                       />
                     </td>
                     <td className="px-1.5 py-0.5">
@@ -278,7 +278,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                         value={param.description || ''}
                         onChange={(e) => handlePathParamChange(index, 'description', e.target.value)}
                         placeholder={t('request.paramDescPlaceholder', 'Description')}
-                        className="w-full bg-transparent px-1 py-0 text-[11px] text-on-surface-variant placeholder:text-on-surface-variant/40 outline-none"
+                        className="w-full bg-transparent px-1 py-0 text-label text-on-surface-variant placeholder:text-on-surface-variant/40 outline-hidden"
                       />
                     </td>
                   </tr>
@@ -288,9 +288,9 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
           </div>
         ) : (
           <div className="px-3 py-2.5 bg-surface-container-lowest border border-dashed border-outline-variant/80 rounded-lg flex items-center gap-2 text-xs text-on-surface-variant/70">
-            <span className="material-symbols-outlined text-[16px] text-amber-500/70">info</span>
+            <span className="material-symbols-outlined text-base text-warning/70">info</span>
             <span>
-              No path variables detected. Use <code className="text-amber-500 font-mono bg-amber-500/10 px-1 py-0.5 rounded text-[11px]">:variable_name</code> in the URL path (e.g. <code className="text-on-surface-variant font-mono text-[10px]">/users/:userId</code>) to automatically create path variables.
+              No path variables detected. Use <code className="text-warning font-mono bg-warning/10 px-1 py-0.5 rounded text-label">:variable_name</code> in the URL path (e.g. <code className="text-on-surface-variant font-mono text-2xs">/users/:userId</code>) to automatically create path variables.
             </span>
           </div>
         )}

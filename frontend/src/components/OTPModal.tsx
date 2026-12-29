@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Button, Dialog, DialogBody } from '../../../../core/ui';
 import { VerifyOTP, ResendOTP } from '../../bindings/github.com/kodahq-cloud/api/app';
 import logoImg from '../assets/images/logo.png';
 import { getErrorMessage } from '../utils/error';
@@ -114,18 +115,27 @@ export const OTPModal: React.FC<OTPModalProps> = ({ email, isOpen, onSuccess, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-[420px] bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-6 relative">
-        <button
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel="Verify Your Email"
+      overlayClassName="z-50 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className="max-w-[420px] bg-surface-container border-outline-variant relative"
+    >
+      <DialogBody className="p-6 relative">
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={onClose}
-          className="absolute top-4 right-4 text-on-surface-variant hover:text-on-surface transition-colors"
+          aria-label="Close"
+          className="absolute top-3 right-3 text-on-surface-variant hover:text-on-surface"
         >
-          <span className="material-symbols-outlined text-[20px]">close</span>
-        </button>
+          <span className="material-symbols-outlined text-xl">close</span>
+        </Button>
 
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 flex items-center justify-center mb-3">
-            <img src={logoImg} alt="Koda API" className="w-14 h-14 rounded-2xl shadow-md object-contain" />
+          <div className="size-14 flex items-center justify-center mb-3">
+            <img src={logoImg} alt="Koda API" className="size-14 rounded-2xl shadow-md object-contain" />
           </div>
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Verify Your Email</h2>
           <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
@@ -135,14 +145,14 @@ export const OTPModal: React.FC<OTPModalProps> = ({ email, isOpen, onSuccess, on
 
         {error && (
           <div className="mb-4 p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <span className="material-symbols-outlined text-lg">error</span>
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
           <div className="mb-4 p-3 bg-primary/10 border border-primary/30 rounded text-primary text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">check_circle</span>
+            <span className="material-symbols-outlined text-lg">check_circle</span>
             <span>{successMsg}</span>
           </div>
         )}
@@ -160,38 +170,39 @@ export const OTPModal: React.FC<OTPModalProps> = ({ email, isOpen, onSuccess, on
                 value={digit}
                 onChange={(e) => handleChange(i, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(i, e)}
-                className="w-12 h-12 text-center font-mono text-lg bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-inner"
+                className="size-12 text-center font-mono text-lg bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-inner"
               />
             ))}
           </div>
 
-          <button
+          <Button
             type="submit"
             disabled={loading || digits.join('').length !== 6}
-            className="w-full bg-primary hover:bg-primary-fixed disabled:opacity-50 text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors shadow-sm"
+            className="w-full h-10"
           >
             {loading ? (
-              <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+              <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
             ) : (
               <>
                 Verify & Continue
-                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                <span className="material-symbols-outlined text-base">arrow_forward</span>
               </>
             )}
-          </button>
+          </Button>
         </form>
 
         <div className="mt-6 text-center text-body-sm text-on-surface-variant flex items-center justify-center gap-1">
           <span>Didn't receive the code?</span>
-          <button
+          <Button
+            variant="link"
             onClick={handleResend}
             disabled={cooldown > 0 || resending}
-            className="text-primary hover:underline font-medium disabled:text-on-surface-variant/50 disabled:no-underline ml-1"
+            className="ml-1 text-body-sm"
           >
             {cooldown > 0 ? `Resend in ${formatCooldown(cooldown)}` : 'Resend Code'}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   );
 };

@@ -324,9 +324,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   const getAvatarBg = (role: string, _name: string) => {
     const r = (role || '').toLowerCase();
     if (r === 'owner') return 'bg-primary/20 text-primary border-primary/30';
-    if (r === 'admin') return 'bg-[var(--koda-accent-hover)]/20 text-[var(--koda-accent)] border-[var(--koda-accent)]/30';
-    if (r === 'member') return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
-    return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+    if (r === 'admin') return 'bg-primary-hover/20 text-primary border-primary/30';
+    if (r === 'member') return 'bg-proto-grpc/20 text-proto-grpc border-proto-grpc/30';
+    return 'bg-warning/20 text-warning border-warning/30';
   };
 
   const filteredMembers = members.filter(
@@ -480,8 +480,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       {error && (
         <div className="absolute inset-0 z-30 flex items-center justify-center p-6 bg-background/60 backdrop-blur-md animate-fade-in">
           <div className="w-full max-w-md bg-surface-container border border-error/30 rounded-2xl p-6 shadow-2xl shadow-black/60 flex flex-col items-center text-center gap-4 animate-scale-up">
-            <div className="w-16 h-16 rounded-2xl bg-error-container/20 border border-error/30 flex items-center justify-center text-error shadow-inner">
-              <span className="material-symbols-outlined text-[36px]">cloud_off</span>
+            <div className="size-16 rounded-2xl bg-error-container/20 border border-error/30 flex items-center justify-center text-error shadow-inner">
+              <span className="material-symbols-outlined text-4xl">cloud_off</span>
             </div>
             <div className="space-y-1.5">
               <h3 className="font-headline-sm text-body-lg font-bold text-on-surface">
@@ -493,7 +493,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 {error}
               </p>
             </div>
-            <p className="text-[12px] text-on-surface-variant/80 border-t border-outline-variant/60 pt-3 w-full">
+            <p className="text-xs text-on-surface-variant/80 border-t border-outline-variant/60 pt-3 w-full">
               {/unauthorized|forbidden|permission|expired|session/i.test(error)
                 ? 'Please retry or sign in again if your session or workspace permissions changed.'
                 : 'Teams & Access Management requires an active server connection.'}
@@ -504,7 +504,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 disabled={isLoading}
                 className="flex-1 bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs px-4 py-2.5 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 shadow-md active:scale-95 duration-100 disabled:opacity-50"
               >
-                <span className={`material-symbols-outlined text-[18px] ${isLoading ? 'animate-spin' : ''}`}>
+                <span className={`material-symbols-outlined text-lg ${isLoading ? 'animate-spin' : ''}`}>
                   refresh
                 </span>
                 <span>{isLoading ? 'Connecting...' : 'Retry Online'}</span>
@@ -525,39 +525,39 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <h1 className="font-headline-sm text-base font-bold text-on-surface">
                 {t('workspace.manageTeam', 'Teams & Access Management')}
               </h1>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              <span className="text-2xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
+                <span className="size-1.5 rounded-full bg-primary animate-pulse"></span>
                 Live Server Data
               </span>
 
               {/* Plan Badge */}
               {isFree && (
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant border border-outline-variant flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[13px]">person</span>
+                <span className="text-label font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant border border-outline-variant flex items-center gap-1">
+                  <span className="material-symbols-outlined text-ui">person</span>
                   {t('workspace.freePlan', 'Free Plan')}
                 </span>
               )}
               {isPro && !isExpired && (
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[13px]">workspace_premium</span>
+                <span className="text-label font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-ui">workspace_premium</span>
                   {t('workspace.proActive', 'Pro Active')}
                 </span>
               )}
               {isProExpired && (
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-error/10 text-error border border-error/30 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[13px]">warning</span>
+                <span className="text-label font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-error/10 text-error border border-error/30 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-ui">warning</span>
                   {t('workspace.proExpired', 'Pro Expired')}
                 </span>
               )}
 
               {/* Subscription Expiry Badge */}
               {isPro && formattedExpiryDate && (
-                <span className={`text-[11px] font-medium px-2 py-0.5 rounded border flex items-center gap-1 ${
+                <span className={`text-label font-medium px-2 py-0.5 rounded border flex items-center gap-1 ${
                   isExpired || (remainingDays !== null && remainingDays <= 7)
-                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                    ? 'bg-warning/10 text-warning border-warning/30'
                     : 'bg-surface-container-highest text-on-surface-variant border-outline-variant'
                 }`}>
-                  <span className="material-symbols-outlined text-[13px]">
+                  <span className="material-symbols-outlined text-ui">
                     {isExpired ? 'event_busy' : 'event'}
                   </span>
                   <span>
@@ -580,7 +580,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 onClick={() => setShowUpgradeModal(true)}
                 className="shrink-0 bg-surface-container-highest hover:bg-surface-container-high text-on-surface border border-outline-variant font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium cursor-pointer shadow-2xs"
               >
-                <span className="material-symbols-outlined text-[16px] text-primary">rocket_launch</span>
+                <span className="material-symbols-outlined text-base text-primary">rocket_launch</span>
                 {t('workspace.upgradePlan', 'Upgrade to Pro')}
               </button>
             )}
@@ -591,7 +591,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 onClick={() => setShowRenewModal(true)}
                 className="shrink-0 bg-error hover:bg-error/90 text-on-error font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium cursor-pointer shadow-2xs"
               >
-                <span className="material-symbols-outlined text-[16px]">autorenew</span>
+                <span className="material-symbols-outlined text-base">autorenew</span>
                 {t('workspace.renewSubscription', 'Renew Subscription')}
               </button>
             )}
@@ -602,7 +602,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface rounded-md transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
               title="Refresh Teams"
             >
-              <span className={`material-symbols-outlined text-[16px] ${isLoading ? 'animate-spin text-primary' : ''}`}>
+              <span className={`material-symbols-outlined text-base ${isLoading ? 'animate-spin text-primary' : ''}`}>
                 refresh
               </span>
             </button>
@@ -622,7 +622,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               }}
               className="shrink-0 bg-primary hover:bg-primary/90 text-on-primary font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span className="material-symbols-outlined text-[16px]">person_add</span>
+              <span className="material-symbols-outlined text-base">person_add</span>
               {t('workspace.inviteMember', 'Invite Member')}
             </button>
           </div>
@@ -636,23 +636,23 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="font-headline-sm text-xs font-semibold text-on-surface flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-on-surface-variant text-[16px]">group</span>
+                    <span className="material-symbols-outlined text-on-surface-variant text-base">group</span>
                     {isEnterprise ? t('workspace.seatsUsed', 'Seat Usage & Capacity') : t('workspace.membersSummary', 'Team Members')}
                   </h2>
                   {isEnterprise && isNearLimit && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[10px]">warning</span>
+                    <span className="px-1.5 py-0.5 text-2xs font-semibold uppercase rounded bg-warning/10 text-warning border border-warning/20 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-2xs">warning</span>
                       {isSeatLimitReached ? 'Limit Reached' : 'Near Limit'}
                     </span>
                   )}
                 </div>
-                <p className="font-body-sm text-[11px] text-on-surface-variant mt-0.5 flex items-center gap-2 flex-wrap">
+                <p className="font-body-sm text-label text-on-surface-variant mt-0.5 flex items-center gap-2 flex-wrap">
                   <span>
                     Active members in workspace <span className="font-medium text-on-surface">{currentWorkspace?.name || teamsData?.workspace_name || 'Workspace'}</span>
                   </span>
                   {(isPro || isEnterprise) && formattedExpiryDate && (
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-500/90 font-medium">
-                      • <span className="material-symbols-outlined text-[12px]">schedule</span>
+                    <span className="inline-flex items-center gap-1 font-mono text-label text-warning/90 font-medium">
+                      • <span className="material-symbols-outlined text-xs">schedule</span>
                       {isExpired
                         ? `Expired: ${formattedExpiryDate}`
                         : `Masa aktif s/d ${formattedExpiryDate}${remainingDays !== null ? ` (${remainingDays} hari lagi)` : ''}`}
@@ -669,7 +669,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     className="bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                     title="Perpanjang masa aktif langganan"
                   >
-                    <span className="material-symbols-outlined text-[14px]">autorenew</span>
+                    <span className="material-symbols-outlined text-sm">autorenew</span>
                     <span>Renew</span>
                   </button>
                 )}
@@ -678,10 +678,10 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 {isEnterprise && (
                   <button
                     onClick={() => setShowAddLimitModal(true)}
-                    className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                    className="bg-warning/10 hover:bg-warning/20 text-warning dark:text-warning border border-warning/25 px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
                     title="Tambah kapasitas seat workspace"
                   >
-                    <span className="material-symbols-outlined text-[14px]">add_circle</span>
+                    <span className="material-symbols-outlined text-sm">add_circle</span>
                     {t('workspace.addSeats', 'Tambah Seat')}
                   </button>
                 )}
@@ -692,7 +692,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     onClick={() => setShowUpgradeModal(true)}
                     className="bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[14px] text-primary">rocket_launch</span>
+                    <span className="material-symbols-outlined text-sm text-primary">rocket_launch</span>
                     {t('workspace.upgradePlan', 'Upgrade Plan')}
                   </button>
                 )}
@@ -704,7 +704,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         {usedSeats}
                         <span className="text-on-surface-variant text-xs font-normal"> / {seatsLimit}</span>
                       </span>
-                      <p className="font-label-xs text-[10px] text-on-surface-variant uppercase tracking-wider font-medium">
+                      <p className="font-label-xs text-2xs text-on-surface-variant uppercase tracking-wider font-medium">
                         Assigned ({seatPercentage}%)
                       </p>
                     </>
@@ -713,7 +713,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       <span className="font-mono text-base font-semibold text-on-surface tracking-tight">
                         {usedSeats}
                       </span>
-                      <p className="font-label-xs text-[10px] text-on-surface-variant uppercase tracking-wider font-medium">
+                      <p className="font-label-xs text-2xs text-on-surface-variant uppercase tracking-wider font-medium">
                         {t('workspace.activeMembersLabel', 'Active Members')}
                       </p>
                     </>
@@ -726,7 +726,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               <div className="relative w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden mt-3 z-10 border border-outline-variant/40">
                 <div
                   className={`absolute top-0 left-0 h-full rounded-full transition-all duration-500 ease-out ${
-                    isNearLimit ? 'bg-amber-500' : 'bg-primary'
+                    isNearLimit ? 'bg-warning' : 'bg-primary'
                   }`}
                   style={{ width: `${seatPercentage}%` }}
                 />
@@ -745,7 +745,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
               </h3>
 
               <div className="relative w-full sm:w-72">
-                <span className="material-symbols-outlined absolute left-3 top-2 text-on-surface-variant text-[16px]">
+                <span className="material-symbols-outlined absolute left-3 top-2 text-on-surface-variant text-base">
                   search
                 </span>
                 <input
@@ -753,7 +753,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search member by name or email..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary text-xs"
+                  className="w-full pl-8 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden focus:border-primary text-xs"
                 />
               </div>
             </div>
@@ -770,7 +770,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             {/* Loading Skeleton */}
             {isLoading && (
               <div className="p-8 text-center text-on-surface-variant space-y-3">
-                <span className="material-symbols-outlined text-[32px] text-primary animate-spin">
+                <span className="material-symbols-outlined text-icon-2xl text-primary animate-spin">
                   sync
                 </span>
                 <p className="text-sm font-medium">{t('common.loading', 'Fetching team members live from server...')}</p>
@@ -780,7 +780,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             {/* Empty State */}
             {!isLoading && filteredMembers.length === 0 && (
               <div className="p-12 text-center text-on-surface-variant">
-                <span className="material-symbols-outlined text-[48px] text-outline-variant mb-2">
+                <span className="material-symbols-outlined text-5xl text-outline-variant mb-2">
                   group_off
                 </span>
                 <p className="text-sm font-medium text-on-surface">{t('workspace.noMembers', 'No team members found')}</p>
@@ -807,7 +807,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       {/* Member Info */}
                       <div className="col-span-4 flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs border ${avatarBg} shrink-0`}
+                          className={`size-9 rounded-full flex items-center justify-center font-bold text-xs border ${avatarBg} shrink-0`}
                         >
                           {(member.name || 'U').charAt(0).toUpperCase()}
                         </div>
@@ -822,15 +822,15 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       {/* Role */}
                       <div className="col-span-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-xs text-[11px] font-semibold border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-xs text-label font-semibold border ${
                             isMemberOwner
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : isMemberAdmin
-                              ? 'bg-[var(--koda-accent-hover)]/10 text-[var(--koda-accent)] border-[var(--koda-accent)]/30'
+                              ? 'bg-primary-hover/10 text-primary border-primary/30'
                               : 'bg-secondary-container/20 text-secondary border-secondary-container/30'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px]">
+                          <span className="material-symbols-outlined text-sm">
                             {isMemberOwner ? 'verified_user' : isMemberAdmin ? 'admin_panel_settings' : 'person'}
                           </span>
                           {member.role ? member.role.charAt(0).toUpperCase() + member.role.slice(1) : 'Member'}
@@ -858,8 +858,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         >
                           <div className="min-w-0 flex-1 truncate">
                             {isMemberOwner || (member.projects && member.projects.includes('*')) ? (
-                              <span className="font-code-md text-[11px] px-2 py-0.5 bg-primary/10 border border-primary/30 text-primary rounded-md font-semibold inline-flex items-center gap-1">
-                                <span className="material-symbols-outlined text-[13px]">all_inclusive</span>
+                              <span className="font-code-md text-label px-2 py-0.5 bg-primary/10 border border-primary/30 text-primary rounded-md font-semibold inline-flex items-center gap-1">
+                                <span className="material-symbols-outlined text-ui">all_inclusive</span>
                                 All Projects (*)
                               </span>
                             ) : member.projects && member.projects.length > 0 ? (
@@ -867,13 +867,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                 {member.projects.slice(0, 2).map((proj, idx) => (
                                  <span
                                     key={idx}
-                                    className="font-code-md text-[11px] px-1.5 py-0.5 bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant rounded truncate max-w-[100px]"
+                                    className="font-code-md text-label px-1.5 py-0.5 bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant rounded truncate max-w-[100px]"
                                   >
                                     {proj}
                                   </span>
                                 ))}
                                 {member.projects.length > 2 && (
-                                  <span className="font-code-md text-[11px] px-1.5 py-0.5 bg-surface-container-highest text-primary rounded font-semibold">
+                                  <span className="font-code-md text-label px-1.5 py-0.5 bg-surface-container-highest text-primary rounded font-semibold">
                                     +{member.projects.length - 2}
                                   </span>
                                 )}
@@ -884,7 +884,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                               </span>
                             )}
                           </div>
-                          <span className="material-symbols-outlined text-[14px] text-on-surface-variant opacity-0 group-hover/proj:opacity-100 group-hover/proj:text-primary transition-opacity shrink-0">
+                          <span className="material-symbols-outlined text-sm text-on-surface-variant opacity-0 group-hover/proj:opacity-100 group-hover/proj:text-primary transition-opacity shrink-0">
                             tune
                           </span>
                         </button>
@@ -896,8 +896,8 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           const statusLower = (member.status || '').toLowerCase();
                           if (statusLower === 'active') {
                             return (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-xs font-semibold text-primary bg-primary/10 border border-primary/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-label font-label-xs font-semibold text-primary bg-primary/10 border border-primary/20">
+                                <span className="size-1.5 rounded-full bg-primary animate-pulse" />
                                 Active
                               </span>
                             );
@@ -907,22 +907,22 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             if (expiry?.isExpired) {
                               return (
                                 <div className="flex flex-col items-center">
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-xs font-semibold text-error bg-error/10 border border-error/20">
-                                    <span className="material-symbols-outlined text-[13px]">timer_off</span>
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-label font-label-xs font-semibold text-error bg-error/10 border border-error/20">
+                                    <span className="material-symbols-outlined text-ui">timer_off</span>
                                     Expired
                                   </span>
-                                  <span className="text-[10px] text-error/80 font-medium">Over 48h</span>
+                                  <span className="text-2xs text-error/80 font-medium">Over 48h</span>
                                 </div>
                               );
                             }
                             return (
                               <div className="flex flex-col items-center">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-label font-label-xs font-semibold text-warning bg-warning/10 border border-warning/20">
+                                  <span className="size-1.5 rounded-full bg-warning animate-pulse" />
                                   Pending
                                 </span>
                                 {expiry && (
-                                  <span className="text-[10px] text-on-surface-variant font-mono">
+                                  <span className="text-2xs text-on-surface-variant font-mono">
                                     {expiry.text}
                                   </span>
                                 )}
@@ -930,7 +930,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                             );
                           }
                           return (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-xs font-semibold text-on-surface-variant bg-surface-container-highest border border-outline-variant">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-label font-label-xs font-semibold text-on-surface-variant bg-surface-container-highest border border-outline-variant">
                               {member.status || 'Unknown'}
                             </span>
                           );
@@ -952,7 +952,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                   className="text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-lg hover:bg-primary/10 cursor-pointer disabled:opacity-50"
                                   title="Resend Invitation (refresh 48h validity)"
                                 >
-                                  <span className={`material-symbols-outlined text-[17px] ${isResending ? 'animate-spin' : ''}`}>
+                                  <span className={`material-symbols-outlined text-icon-md ${isResending ? 'animate-spin' : ''}`}>
                                     {isResending ? 'sync' : 'forward_to_inbox'}
                                   </span>
                                 </button>
@@ -962,7 +962,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                   className="text-on-surface-variant hover:text-error transition-colors p-1.5 rounded-lg hover:bg-error/10 cursor-pointer disabled:opacity-50"
                                   title="Revoke / Cancel Invitation"
                                 >
-                                  <span className="material-symbols-outlined text-[17px]">
+                                  <span className="material-symbols-outlined text-icon-md">
                                     cancel
                                   </span>
                                 </button>
@@ -981,7 +981,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                 className="text-on-surface-variant hover:text-error transition-colors p-1.5 rounded-lg hover:bg-error/10 cursor-pointer"
                                 title="Remove Member"
                               >
-                                <span className="material-symbols-outlined text-[18px]">person_remove</span>
+                                <span className="material-symbols-outlined text-lg">person_remove</span>
                               </button>
                             );
                           }
@@ -992,7 +992,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                                 className="text-on-surface-variant/40 p-1.5 cursor-default"
                                 title="Owner cannot be removed"
                               >
-                                <span className="material-symbols-outlined text-[18px]">lock</span>
+                                <span className="material-symbols-outlined text-lg">lock</span>
                               </span>
                             );
                           }
@@ -1029,7 +1029,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       className="px-3 py-2 bg-surface-container-highest text-on-surface-variant border border-outline-variant rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
                       title={t('workspace.lastCannotDelete', 'The last remaining workspace cannot be deleted')}
                     >
-                      <span className="material-symbols-outlined text-[16px]">lock</span>
+                      <span className="material-symbols-outlined text-base">lock</span>
                       {t('workspace.lastCannotDeleteShort', 'Last Workspace (Protected)')}
                     </span>
                   ) : (
@@ -1040,7 +1040,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       }}
                       className="px-4 py-2 bg-error/15 hover:bg-error text-error hover:text-on-error border border-error/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px]">delete_forever</span>
+                      <span className="material-symbols-outlined text-base">delete_forever</span>
                       {t('workspace.deleteWorkspace', 'Delete Workspace')}
                     </button>
                   )
@@ -1050,9 +1050,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       setActionModalType('leave');
                       setShowActionModal(true);
                     }}
-                    className="px-4 py-2 bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-black border border-amber-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+                    className="px-4 py-2 bg-warning/15 hover:bg-warning text-warning hover:text-black border border-warning/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">exit_to_app</span>
+                    <span className="material-symbols-outlined text-base">exit_to_app</span>
                     {t('workspace.leaveWorkspace', 'Leave Workspace')}
                   </button>
                 )}
@@ -1075,30 +1075,30 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 onClick={() => setShowInviteModal(false)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined text-xl">close</span>
               </button>
             </div>
 
             <form onSubmit={handleInvite} className="space-y-4">
               {inviteError && (
                 <div className="p-3 bg-error/10 border border-error/30 rounded-lg text-error text-xs flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px]">error</span>
+                  <span className="material-symbols-outlined text-lg">error</span>
                   <span>{inviteError}</span>
                 </div>
               )}
 
               {inviteSuccess && (
-                <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-xs flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                <div className="p-3 bg-success/10 border border-success/30 rounded-lg text-success text-xs flex items-center gap-2">
+                  <span className="material-symbols-outlined text-lg">check_circle</span>
                   <span>{inviteSuccess}</span>
                 </div>
               )}
 
               {/* Free Plan Seat Limit Reached Notice */}
               {isSeatLimitReached && isFree && (
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs space-y-2.5">
-                  <div className="flex items-start gap-2 text-amber-400">
-                    <span className="material-symbols-outlined text-[20px] shrink-0">warning</span>
+                <div className="p-3.5 bg-warning/10 border border-warning/30 rounded-xl text-xs space-y-2.5">
+                  <div className="flex items-start gap-2 text-warning">
+                    <span className="material-symbols-outlined text-xl shrink-0">warning</span>
                     <div className="space-y-1">
                       <p className="font-semibold text-on-surface">Seat Limit Reached ({usedSeats} / {seatsLimit})</p>
                       <p className="text-on-surface-variant">
@@ -1112,9 +1112,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       setShowInviteModal(false);
                       setShowUpgradeModal(true);
                     }}
-                    className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-2 px-4 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+                    className="w-full bg-gradient-to-r from-warning to-warning hover:from-warning/90 hover:to-warning/90 text-white font-semibold py-2 px-4 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">rocket_launch</span>
+                    <span className="material-symbols-outlined text-base">rocket_launch</span>
                     Upgrade to Pro Plan
                   </button>
                 </div>
@@ -1122,9 +1122,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
               {/* Pro Plan Seat Capacity Reached Notice */}
               {isSeatLimitReached && isPro && !isProExpired && (
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs space-y-2.5">
-                  <div className="flex items-start gap-2 text-amber-400">
-                    <span className="material-symbols-outlined text-[20px] shrink-0">warning</span>
+                <div className="p-3.5 bg-warning/10 border border-warning/30 rounded-xl text-xs space-y-2.5">
+                  <div className="flex items-start gap-2 text-warning">
+                    <span className="material-symbols-outlined text-xl shrink-0">warning</span>
                     <div className="space-y-1">
                       <p className="font-semibold text-on-surface">Seat Capacity Reached ({usedSeats} / {seatsLimit})</p>
                       <p className="text-on-surface-variant">
@@ -1138,9 +1138,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       setShowInviteModal(false);
                       setShowAddLimitModal(true);
                     }}
-                    className="w-full bg-amber-500 hover:bg-amber-600 text-black font-semibold py-2 px-4 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+                    className="w-full bg-warning hover:bg-warning text-black font-semibold py-2 px-4 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">add_circle</span>
+                    <span className="material-symbols-outlined text-base">add_circle</span>
                     Add Seats Limit
                   </button>
                 </div>
@@ -1157,7 +1157,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="e.g. member@example.com"
-                  className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -1170,13 +1170,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     disabled={isSeatLimitReached}
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value as any)}
-                    className="w-full px-3 pr-8 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed appearance-none cursor-pointer"
+                    className="w-full px-3 pr-8 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-hidden focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed appearance-none cursor-pointer"
                   >
                     <option value="Admin" className="bg-surface-container-lowest text-on-surface">Admin (Can manage members & projects)</option>
                     <option value="Member" className="bg-surface-container-lowest text-on-surface">Member (Can create & edit collections)</option>
                     <option value="Viewer" className="bg-surface-container-lowest text-on-surface">Viewer (Read-only access)</option>
                   </select>
-                  <span className="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+                  <span className="material-symbols-outlined text-lg text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
                     expand_more
                   </span>
                 </div>
@@ -1202,13 +1202,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 >
                   {isInviting ? (
                     <>
-                      <span className="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+                      <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
                       <span>Sending...</span>
                     </>
                   ) : (
                     <>
                       <span>Send Invitation</span>
-                      <span className="material-symbols-outlined text-[16px]">send</span>
+                      <span className="material-symbols-outlined text-base">send</span>
                     </>
                   )}
                 </button>
@@ -1224,7 +1224,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           <div className="w-full max-w-lg bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-outline-variant">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-amber-400">workspace_premium</span>
+                <span className="material-symbols-outlined text-warning">workspace_premium</span>
                 <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">
                   {isProExpired ? 'Renew Pro Subscription' : 'Upgrade to Pro Plan'}
                 </h3>
@@ -1233,7 +1233,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 onClick={() => setShowUpgradeModal(false)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined text-xl">close</span>
               </button>
             </div>
 
@@ -1264,7 +1264,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   }`}
                 >
                   <span>Tahunan</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                  <span className="text-2xs px-1.5 py-0.2 rounded-full bg-success/20 text-success font-bold">
                     Hemat 2 Bulan
                   </span>
                 </button>
@@ -1274,7 +1274,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 <div className="flex justify-between items-center">
                   <div>
                     <span className="font-semibold text-sm block">Pro Plan</span>
-                    <span className="text-[11px] text-emerald-400 font-medium">Special Launch Promo</span>
+                    <span className="text-label text-success font-medium">Special Launch Promo</span>
                   </div>
                   <div className="flex items-baseline gap-2">
                     {proOriginalPrice > proDiscountedPrice && (
@@ -1285,16 +1285,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     <span className="text-primary font-bold text-base font-mono">
                       Rp. {proDiscountedPrice.toLocaleString('id-ID')}
                     </span>
-                    <span className="text-[11px] text-on-surface-variant">/ {proBillingPeriod}</span>
+                    <span className="text-label text-on-surface-variant">/ {proBillingPeriod}</span>
                   </div>
                 </div>
                 <ul className="text-xs text-on-surface-variant space-y-1.5">
                   <li className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[16px]">check_circle</span>
+                    <span className="material-symbols-outlined text-primary text-base">check_circle</span>
                     Unlimited projects and environments
                   </li>
                   <li className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[16px]">check_circle</span>
+                    <span className="material-symbols-outlined text-primary text-base">check_circle</span>
                     Unlimited team members & cloud sync
                   </li>
                 </ul>
@@ -1313,7 +1313,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       value={selectedPaymentMethod}
                       disabled={isUpgrading}
                       onChange={(e) => setSelectedPaymentMethod(e.target.value)}
-                      className="bg-surface-container-high border border-outline-variant text-on-surface text-xs font-semibold rounded-md pl-2 pr-6 py-1 focus:outline-none focus:border-primary cursor-pointer appearance-none"
+                      className="bg-surface-container-high border border-outline-variant text-on-surface text-xs font-semibold rounded-md pl-2 pr-6 py-1 focus:outline-hidden focus:border-primary cursor-pointer appearance-none"
                     >
                       {COMMON_PAYMENT_METHODS.map((method) => (
                         <option key={method.code} value={method.code} className="bg-surface-container-high text-on-surface">
@@ -1321,7 +1321,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         </option>
                       ))}
                     </select>
-                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
+                    <span className="material-symbols-outlined text-base text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
                       expand_more
                     </span>
                   </div>
@@ -1334,22 +1334,22 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         Rp. {proOriginalPrice.toLocaleString('id-ID')}
                       </span>
                     )}
-                    <span className="font-mono font-bold text-base text-amber-400">
+                    <span className="font-mono font-bold text-base text-warning">
                       Rp. {proDiscountedPrice.toLocaleString('id-ID')}
                     </span>
-                    <span className="text-[11px] text-on-surface-variant">/ {proBillingPeriod}</span>
+                    <span className="text-label text-on-surface-variant">/ {proBillingPeriod}</span>
                   </div>
                 </div>
                 {proOriginalPrice > proDiscountedPrice && (
-                  <div className="text-[11px] text-emerald-400 font-medium text-right">
+                  <div className="text-label text-success font-medium text-right">
                     Hemat Rp. {(proOriginalPrice - proDiscountedPrice).toLocaleString('id-ID')} / {proBillingPeriod}
                   </div>
                 )}
               </div>
 
               {/* Payment Notice */}
-              <div className="p-2.5 bg-surface-container-lowest border border-amber-500/20 rounded-lg text-xs text-amber-300/90 flex items-start gap-2">
-                <span className="material-symbols-outlined text-[16px] text-amber-400 mt-0.5 shrink-0">info</span>
+              <div className="p-2.5 bg-surface-container-lowest border border-warning/20 rounded-lg text-xs text-warning/90 flex items-start gap-2">
+                <span className="material-symbols-outlined text-base text-warning mt-0.5 shrink-0">info</span>
                 <span>
                   Invoice akan diterbitkan dan Anda akan diarahkan ke halaman pembayaran Duitku. Status workspace tetap <strong>Free</strong> hingga pembayaran invoice terkonfirmasi.
                 </span>
@@ -1368,16 +1368,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   type="button"
                   disabled={isUpgrading}
                   onClick={handleUpgradeWorkspace}
-                  className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-gradient-to-r from-warning to-warning hover:from-warning/90 hover:to-warning/90 disabled:opacity-50 text-white rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   {isUpgrading ? (
                     <>
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                      <span className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                       <span>Creating Invoice...</span>
                     </>
                   ) : (
                     <>
-                      <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                      <span className="material-symbols-outlined text-base">receipt_long</span>
                       <span>Pay & Upgrade to Pro</span>
                     </>
                   )}
@@ -1394,20 +1394,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-outline-variant">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-amber-400">add_circle</span>
+                <span className="material-symbols-outlined text-warning">add_circle</span>
                 <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">Add Workspace Seat Limit</h3>
               </div>
               <button
                 onClick={() => setShowAddLimitModal(false)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined text-xl">close</span>
               </button>
             </div>
 
             {isFree ? (
               <div className="space-y-4 text-on-surface">
-                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-xs text-amber-300">
+                <div className="p-3 bg-warning/10 border border-warning/30 rounded-lg text-xs text-warning">
                   Add-on seat expansion is available exclusively for Pro plans. Free workspaces have a fixed 2-seat limit and must upgrade to Pro to add more members.
                 </div>
                 <div className="pt-3 flex items-center justify-end gap-2 border-t border-outline-variant mt-6">
@@ -1424,9 +1424,9 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       setShowAddLimitModal(false);
                       setShowUpgradeModal(true);
                     }}
-                    className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5"
+                    className="px-4 py-2 bg-gradient-to-r from-warning to-warning hover:from-warning/90 hover:to-warning/90 text-white rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5"
                   >
-                    <span className="material-symbols-outlined text-[16px]">rocket_launch</span>
+                    <span className="material-symbols-outlined text-base">rocket_launch</span>
                     <span>Upgrade to Pro</span>
                   </button>
                 </div>
@@ -1434,7 +1434,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
             ) : (
               <div className="space-y-4 text-on-surface">
                 <p className="text-sm text-on-surface-variant">
-                  Your workspace is at <span className="font-semibold text-amber-400">{seatPercentage}%</span> capacity ({usedSeats} / {seatsLimit} seats used). Add extra seats to invite more collaborators.
+                  Your workspace is at <span className="font-semibold text-warning">{seatPercentage}%</span> capacity ({usedSeats} / {seatsLimit} seats used). Add extra seats to invite more collaborators.
                 </p>
 
                 <div>
@@ -1445,7 +1445,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setAdditionalSeats((prev) => Math.max(1, prev - 1))}
-                      className="w-10 h-10 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-lg font-bold hover:bg-surface-container-high"
+                      className="size-10 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-lg font-bold hover:bg-surface-container-high"
                     >
                       -
                     </button>
@@ -1454,12 +1454,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       min="1"
                       value={additionalSeats}
                       onChange={(e) => setAdditionalSeats(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-24 text-center px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md font-bold text-on-surface focus:outline-none focus:border-primary"
+                      className="w-24 text-center px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md font-bold text-on-surface focus:outline-hidden focus:border-primary"
                     />
                     <button
                       type="button"
                       onClick={() => setAdditionalSeats((prev) => prev + 1)}
-                      className="w-10 h-10 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-lg font-bold hover:bg-surface-container-high"
+                      className="size-10 rounded-lg border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-lg font-bold hover:bg-surface-container-high"
                     >
                       +
                     </button>
@@ -1477,7 +1477,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   </div>
                   <div className="flex justify-between pt-1 border-t border-outline-variant/50">
                     <span className="text-on-surface-variant">Estimated Add-on Price:</span>
-                    <span className="font-mono font-bold text-amber-400">
+                    <span className="font-mono font-bold text-warning">
                       Rp. {(additionalSeats * proDiscountedPrice).toLocaleString('id-ID')} (prorated)
                     </span>
                   </div>
@@ -1488,7 +1488,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         value={selectedPaymentMethod}
                         disabled={isAddingSeats}
                         onChange={(e) => setSelectedPaymentMethod(e.target.value)}
-                        className="bg-surface-container-high border border-outline-variant text-on-surface text-xs font-semibold rounded-md pl-2 pr-6 py-1 focus:outline-none focus:border-primary cursor-pointer appearance-none"
+                        className="bg-surface-container-high border border-outline-variant text-on-surface text-xs font-semibold rounded-md pl-2 pr-6 py-1 focus:outline-hidden focus:border-primary cursor-pointer appearance-none"
                       >
                         {COMMON_PAYMENT_METHODS.map((method) => (
                           <option key={method.code} value={method.code} className="bg-surface-container-high text-on-surface">
@@ -1496,7 +1496,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                           </option>
                         ))}
                       </select>
-                      <span className="material-symbols-outlined text-[16px] text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
+                      <span className="material-symbols-outlined text-base text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
                         expand_more
                       </span>
                     </div>
@@ -1516,16 +1516,16 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                     type="button"
                     disabled={isAddingSeats}
                     onClick={handleAddSeats}
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-black font-semibold rounded-lg font-label-xs text-label-xs shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 bg-warning hover:bg-warning disabled:opacity-50 text-black font-semibold rounded-lg font-label-xs text-label-xs shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     {isAddingSeats ? (
                       <>
-                        <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>
+                        <span className="size-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>
                         <span>Creating Invoice...</span>
                       </>
                     ) : (
                       <>
-                        <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                        <span className="material-symbols-outlined text-base">receipt_long</span>
                         <span>Pay & Add Seats</span>
                       </>
                     )}
@@ -1550,7 +1550,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 onClick={() => setShowRenewModal(false)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined text-xl">close</span>
               </button>
             </div>
 
@@ -1583,7 +1583,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                   }`}
                 >
                   <span>Tahunan</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                  <span className="text-2xs px-1.5 py-0.2 rounded-full bg-success/20 text-success font-bold">
                     Hemat 2 Bulan
                   </span>
                 </button>
@@ -1630,7 +1630,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                       value={selectedPaymentMethod}
                       disabled={isRenewing}
                       onChange={(e) => setSelectedPaymentMethod(e.target.value)}
-                      className="bg-surface-container-high border border-outline-variant text-on-surface text-xs font-semibold rounded-md pl-2 pr-6 py-1 focus:outline-none focus:border-primary cursor-pointer appearance-none"
+                      className="bg-surface-container-high border border-outline-variant text-on-surface text-xs font-semibold rounded-md pl-2 pr-6 py-1 focus:outline-hidden focus:border-primary cursor-pointer appearance-none"
                     >
                       {COMMON_PAYMENT_METHODS.map((method) => (
                         <option key={method.code} value={method.code} className="bg-surface-container-high text-on-surface">
@@ -1638,7 +1638,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                         </option>
                       ))}
                     </select>
-                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
+                    <span className="material-symbols-outlined text-base text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
                       expand_more
                     </span>
                   </div>
@@ -1653,7 +1653,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
 
               {/* Payment Notice */}
               <div className="p-2.5 bg-surface-container-lowest border border-primary/20 rounded-lg text-xs text-primary/90 flex items-start gap-2">
-                <span className="material-symbols-outlined text-[16px] text-primary mt-0.5 shrink-0">info</span>
+                <span className="material-symbols-outlined text-base text-primary mt-0.5 shrink-0">info</span>
                 <span>
                   Invoice perpanjangan akan diterbitkan dan Anda akan diarahkan ke halaman pembayaran Duitku. Langganan diperpanjang otomatis setelah pembayaran berhasil.
                 </span>
@@ -1676,12 +1676,12 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
                 >
                   {isRenewing ? (
                     <>
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                      <span className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                       <span>Creating Invoice...</span>
                     </>
                   ) : (
                     <>
-                      <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                      <span className="material-symbols-outlined text-base">receipt_long</span>
                       <span>Pay & Renew Subscription</span>
                     </>
                   )}

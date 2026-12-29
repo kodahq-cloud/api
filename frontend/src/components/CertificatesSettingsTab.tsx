@@ -127,7 +127,7 @@ export const CertificatesSettingsTab: React.FC = () => {
           </p>
         </div>
         {savedNotice && (
-          <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="text-label font-medium px-2.5 py-1 rounded-full bg-success/15 text-success border border-success/30">
             Saved
           </span>
         )}
@@ -153,7 +153,7 @@ export const CertificatesSettingsTab: React.FC = () => {
           }`}
         >
           <span
-            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+            className={`inline-block size-5 transform rounded-full bg-white shadow transition-transform ${
               settings.verifySSL ? 'translate-x-5' : 'translate-x-0'
             }`}
           />
@@ -186,7 +186,7 @@ export const CertificatesSettingsTab: React.FC = () => {
           onChange={(e) => updateSettings({ ...settings, caCertPem: e.target.value })}
           placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"
           rows={4}
-          className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2.5 text-xs font-mono text-on-surface focus:outline-none focus:border-primary"
+          className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2.5 text-xs font-mono text-on-surface focus:outline-hidden focus:border-primary"
         />
       </div>
 
@@ -215,7 +215,7 @@ export const CertificatesSettingsTab: React.FC = () => {
           >
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
+                <label className="block text-label font-medium text-on-surface-variant mb-1">
                   Label (optional)
                 </label>
                 <input
@@ -227,7 +227,7 @@ export const CertificatesSettingsTab: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
+                <label className="block text-label font-medium text-on-surface-variant mb-1">
                   Host Pattern *
                 </label>
                 <input
@@ -240,7 +240,7 @@ export const CertificatesSettingsTab: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
+                <label className="block text-label font-medium text-on-surface-variant mb-1">
                   Port (optional)
                 </label>
                 <input
@@ -256,10 +256,10 @@ export const CertificatesSettingsTab: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-medium text-on-surface-variant">
+                  <label className="text-label font-medium text-on-surface-variant">
                     Client Certificate (PEM) *
                   </label>
-                  <label className="text-[10px] text-primary cursor-pointer hover:underline">
+                  <label className="text-2xs text-primary cursor-pointer hover:underline">
                     Load file
                     <input
                       type="file"
@@ -275,15 +275,15 @@ export const CertificatesSettingsTab: React.FC = () => {
                   value={newCertPem}
                   onChange={(e) => setNewCertPem(e.target.value)}
                   placeholder="-----BEGIN CERTIFICATE-----"
-                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2 text-[11px] font-mono text-on-surface"
+                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2 text-label font-mono text-on-surface"
                 />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-medium text-on-surface-variant">
+                  <label className="text-label font-medium text-on-surface-variant">
                     Private Key (PEM) *
                   </label>
-                  <label className="text-[10px] text-primary cursor-pointer hover:underline">
+                  <label className="text-2xs text-primary cursor-pointer hover:underline">
                     Load file
                     <input
                       type="file"
@@ -299,14 +299,14 @@ export const CertificatesSettingsTab: React.FC = () => {
                   value={newKeyPem}
                   onChange={(e) => setNewKeyPem(e.target.value)}
                   placeholder="-----BEGIN PRIVATE KEY-----"
-                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2 text-[11px] font-mono text-on-surface"
+                  className="w-full rounded-lg bg-surface-container-lowest border border-outline-variant/40 p-2 text-label font-mono text-on-surface"
                 />
               </div>
             </div>
 
             <div className="flex items-end justify-between gap-3">
               <div className="flex-1 max-w-xs">
-                <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
+                <label className="block text-label font-medium text-on-surface-variant mb-1">
                   Key Passphrase (optional)
                 </label>
                 <input
@@ -343,11 +343,11 @@ export const CertificatesSettingsTab: React.FC = () => {
                     <span className="text-xs font-semibold text-on-surface truncate">
                       {cert.name || cert.host}
                     </span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
+                    <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">
                       {cert.host}
                       {cert.port ? `:${cert.port}` : ''}
                     </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400">
+                    <span className="text-2xs px-1.5 py-0.5 rounded bg-success/10 text-success">
                       Encrypted
                     </span>
                   </div>
@@ -356,9 +356,9 @@ export const CertificatesSettingsTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toggleCert(cert.id)}
-                    className={`px-2 py-1 rounded text-[11px] font-medium cursor-pointer ${
+                    className={`px-2 py-1 rounded text-label font-medium cursor-pointer ${
                       cert.enabled
-                        ? 'bg-emerald-500/15 text-emerald-400'
+                        ? 'bg-success/15 text-success'
                         : 'bg-surface-container-high text-on-surface-variant'
                     }`}
                   >
@@ -367,7 +367,7 @@ export const CertificatesSettingsTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => deleteCert(cert.id)}
-                    className="px-2 py-1 rounded text-[11px] font-medium text-red-400 hover:bg-red-500/10 cursor-pointer"
+                    className="px-2 py-1 rounded text-label font-medium text-destructive hover:bg-destructive/10 cursor-pointer"
                   >
                     Delete
                   </button>

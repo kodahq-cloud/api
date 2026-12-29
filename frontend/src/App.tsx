@@ -260,7 +260,7 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <FramelessTitleBar />
-        <span className="material-symbols-outlined animate-spin text-primary text-[32px]">
+        <span className="material-symbols-outlined animate-spin text-primary text-icon-2xl">
           progress_activity
         </span>
       </div>
@@ -391,7 +391,7 @@ export const App: React.FC = () => {
       {pendingApproval && currentView === 'workspace' && keyStatus === 'unlocked' && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full bg-surface-container-low border border-primary/40 rounded-xl p-4 shadow-2xl flex flex-col gap-3">
           <div className="flex items-start gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[22px]">devices</span>
+            <span className="material-symbols-outlined text-primary text-icon-lg">devices</span>
             <div className="flex-1 min-w-0">
               <h4 className="text-sm font-semibold text-on-surface">New Device Login Request</h4>
               <p className="text-xs text-on-surface-variant mt-0.5">

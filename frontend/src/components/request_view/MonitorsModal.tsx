@@ -1,4 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../../../../core/ui';
 import { ApiRequestItem, Environment } from '../../types/request';
 import {
   ListMonitors,
@@ -271,47 +278,46 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
   const selectedMonitor = monitors.find((m) => m.id === selectedMonitorId) || null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50"
+      className="w-full max-w-4xl h-[78vh] max-h-[78vh] bg-surface-container-high border-outline-variant rounded-2xl shadow-2xl"
     >
-      <div
-        className="w-full max-w-4xl h-[78vh] bg-surface-container-high border border-outline-variant rounded-2xl shadow-2xl flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-outline-variant/60">
-          <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-[20px] text-primary">schedule</span>
-            <div>
-              <h2 className="text-sm font-bold text-on-surface">Scheduled Monitors</h2>
-              <p className="text-[11px] text-on-surface-variant">
-                Periodically run endpoint health checks in the background with optional failure webhooks.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsCreating((v) => !v)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-on-primary hover:bg-primary/90 cursor-pointer"
-            >
-              {isCreating ? 'Back to List' : '+ New Monitor'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">close</span>
-            </button>
+      <DialogHeader className="px-5 py-3.5 bg-transparent border-outline-variant/60">
+        <div className="flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-xl text-primary">schedule</span>
+          <div>
+            <DialogTitle className="text-sm font-bold text-on-surface">Scheduled Monitors</DialogTitle>
+            <DialogDescription className="text-label text-on-surface-variant">
+              Periodically run endpoint health checks in the background with optional failure webhooks.
+            </DialogDescription>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            onClick={() => setIsCreating((v) => !v)}
+            className="bg-primary text-on-primary hover:bg-primary/90 font-semibold"
+          >
+            {isCreating ? 'Back to List' : '+ New Monitor'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+          >
+            <span className="material-symbols-outlined text-lg">close</span>
+          </Button>
+        </div>
+      </DialogHeader>
 
         {isCreating ? (
           <form onSubmit={handleCreate} className="flex-1 overflow-y-auto p-5 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                <label className="block text-label font-semibold text-on-surface-variant mb-1">
                   Monitor Name *
                 </label>
                 <input
@@ -324,7 +330,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                <label className="block text-label font-semibold text-on-surface-variant mb-1">
                   Run Interval
                 </label>
                 <select
@@ -342,7 +348,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+              <label className="block text-label font-semibold text-on-surface-variant mb-1">
                 Failure Webhook URL (optional)
               </label>
               <input
@@ -366,7 +372,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                <label className="block text-label font-semibold text-on-surface-variant mb-1">
                   Expected Status (optional)
                 </label>
                 <input
@@ -378,7 +384,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                <label className="block text-label font-semibold text-on-surface-variant mb-1">
                   Body Contains (optional)
                 </label>
                 <input
@@ -390,7 +396,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                <label className="block text-label font-semibold text-on-surface-variant mb-1">
                   Max Latency ms (optional)
                 </label>
                 <input
@@ -404,7 +410,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-on-surface-variant mb-1.5">
+              <label className="block text-label font-semibold text-on-surface-variant mb-1.5">
                 Select Requests to Monitor ({selectedReqIds.size} selected) *
               </label>
               <div className="max-h-52 overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant/40">
@@ -431,9 +437,9 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                         }}
                         className="accent-primary"
                       />
-                      <span className="font-mono font-bold text-[10px] text-primary w-14">{req.method}</span>
+                      <span className="font-mono font-bold text-2xs text-primary w-14">{req.method}</span>
                       <span className="text-on-surface font-medium truncate">{req.name}</span>
-                      <span className="text-on-surface-variant font-mono text-[10px] truncate ml-auto">
+                      <span className="text-on-surface-variant font-mono text-2xs truncate ml-auto">
                         {req.url}
                       </span>
                     </label>
@@ -457,7 +463,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
             <div className="col-span-5 overflow-y-auto p-3 space-y-2">
               {monitors.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-xs text-on-surface-variant/70 p-4">
-                  <span className="material-symbols-outlined text-[28px] mb-1">monitor_heart</span>
+                  <span className="material-symbols-outlined text-icon-xl mb-1">monitor_heart</span>
                   <p>No monitors configured yet. Click "+ New Monitor" to create one.</p>
                 </div>
               ) : (
@@ -474,9 +480,9 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-on-surface truncate">{mon.name}</span>
                       <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        className={`text-2xs font-bold px-1.5 py-0.5 rounded uppercase ${
                           mon.last_status === 'passed'
-                            ? 'bg-emerald-500/15 text-emerald-400'
+                            ? 'bg-success/15 text-success'
                             : mon.last_status === 'failed'
                               ? 'bg-error/15 text-error'
                               : 'bg-surface-container-high text-on-surface-variant'
@@ -485,7 +491,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                         {mon.last_status || 'pending'}
                       </span>
                     </div>
-                    <div className="text-[10px] text-on-surface-variant mt-1 flex items-center justify-between">
+                    <div className="text-2xs text-on-surface-variant mt-1 flex items-center justify-between">
                       <span>Every {mon.interval_sec}s · {mon.requests?.length || 0} reqs</span>
                       <span>{mon.last_summary || 'Never run'}</span>
                     </div>
@@ -497,7 +503,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                           handleRunNow(mon.id);
                         }}
                         disabled={runningId === mon.id}
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary hover:bg-primary/25 cursor-pointer"
+                        className="px-2 py-0.5 rounded text-2xs font-semibold bg-primary/15 text-primary hover:bg-primary/25 cursor-pointer"
                       >
                         {runningId === mon.id ? 'Running...' : 'Run Now'}
                       </button>
@@ -507,7 +513,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                           e.stopPropagation();
                           handleToggle(mon);
                         }}
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-container-high text-on-surface-variant cursor-pointer"
+                        className="px-2 py-0.5 rounded text-2xs font-semibold bg-surface-container-high text-on-surface-variant cursor-pointer"
                       >
                         {mon.enabled ? 'Pause' : 'Resume'}
                       </button>
@@ -517,7 +523,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                           e.stopPropagation();
                           handleSyncRequests(mon);
                         }}
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-container-high text-on-surface-variant hover:text-primary cursor-pointer"
+                        className="px-2 py-0.5 rounded text-2xs font-semibold bg-surface-container-high text-on-surface-variant hover:text-primary cursor-pointer"
                         title="Sync latest URL, headers & body from collection"
                       >
                         Sync
@@ -528,7 +534,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                           e.stopPropagation();
                           handleDelete(mon.id);
                         }}
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold text-red-400 hover:bg-red-500/10 ml-auto cursor-pointer"
+                        className="px-2 py-0.5 rounded text-2xs font-semibold text-destructive hover:bg-destructive/10 ml-auto cursor-pointer"
                       >
                         Delete
                       </button>
@@ -555,16 +561,16 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <span
-                      className={`w-2 h-2 rounded-full ${
-                        r.status === 'passed' ? 'bg-emerald-400' : 'bg-error'
+                      className={`size-2 rounded-full ${
+                        r.status === 'passed' ? 'bg-success' : 'bg-error'
                       }`}
                     />
                     <span className="font-semibold capitalize text-on-surface">{r.status}</span>
-                    <span className="text-on-surface-variant text-[11px]">
+                    <span className="text-on-surface-variant text-label">
                       {r.passed_requests}/{r.total_requests} passed · {r.duration_ms}ms
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono text-on-surface-variant">
+                  <span className="text-2xs font-mono text-on-surface-variant">
                     {new Date(r.ran_at * 1000).toLocaleString()}
                   </span>
                 </div>
@@ -572,7 +578,6 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 };

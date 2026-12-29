@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  Button,
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from '../../../../core/ui';
+import {
   CreateFeedback,
   ListMyFeedbacks,
   GetFeedbackDetail,
@@ -131,8 +140,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     }
   };
 
-  if (!isOpen) return null;
-
   const formatDate = (iso?: string) => {
     if (!iso) return '';
     const d = new Date(iso);
@@ -141,98 +148,105 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-      data-testid="feedback-modal"
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      overlayClassName="z-50"
+      className="w-full max-w-2xl h-[620px] max-h-[90vh] bg-surface-container-low border-outline-variant rounded-2xl shadow-2xl"
     >
-      <div className="w-full max-w-2xl h-[620px] max-h-[90vh] bg-surface-container-low border border-outline-variant rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden" data-testid="feedback-modal">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container">
+        <DialogHeader className="px-5 py-4 border-outline-variant/60 bg-surface-container">
           <div className="flex items-center gap-2.5">
             {view !== 'list' && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => {
                   setView('list');
                   setError(null);
                 }}
-                className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                className="size-7 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                 aria-label="Back to feedback list"
               >
-                <span className="material-symbols-outlined text-[20px]">arrow_back</span>
-              </button>
+                <span className="material-symbols-outlined text-xl">arrow_back</span>
+              </Button>
             )}
-            <span className="material-symbols-outlined text-primary text-[22px]">feedback</span>
+            <span className="material-symbols-outlined text-primary text-icon-lg">feedback</span>
             <div>
-              <h2 className="font-headline-sm text-sm font-bold text-on-surface">
+              <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
                 {view === 'create'
                   ? t('feedback.newTitle', 'Submit Feedback')
                   : view === 'detail' && selectedFeedback
                   ? selectedFeedback.subject
                   : t('feedback.title', 'Feedback & Support Tickets')}
-              </h2>
-              <p className="text-[11px] text-on-surface-variant">
+              </DialogTitle>
+              <DialogDescription className="text-label text-on-surface-variant">
                 {view === 'create'
                   ? t('feedback.newSubtitle', 'System & app version info is attached automatically')
                   : view === 'detail' && selectedFeedback
                   ? `${selectedFeedback.status.toUpperCase()} • ${formatDate(selectedFeedback.created_at)}`
                   : t('feedback.subtitle', 'Send feedback or track replies from our team')}
-              </p>
+              </DialogDescription>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {view === 'list' && (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => fetchFeedbacks(statusFilter)}
                   disabled={loading}
-                  className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                  className="size-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                   title="Refresh"
                 >
-                  <span className={`material-symbols-outlined text-[18px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
-                </button>
-                <button
-                  type="button"
+                  <span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>refresh</span>
+                </Button>
+                <Button
+                  size="sm"
                   data-testid="feedback-new-btn"
                   onClick={() => {
                     setError(null);
                     setView('create');
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-fixed text-on-primary text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="bg-primary hover:bg-primary-fixed text-on-primary font-semibold"
                 >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
+                  <span className="material-symbols-outlined text-base">add</span>
                   <span>{t('feedback.newBtn', 'New Feedback')}</span>
-                </button>
+                </Button>
               </>
             )}
             {view === 'detail' && selectedFeedback && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => handleOpenDetail(selectedFeedback.id)}
                 disabled={loading}
-                className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                className="size-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                 title="Refresh replies"
               >
-                <span className={`material-symbols-outlined text-[18px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
-              </button>
+                <span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>refresh</span>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+              className="size-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
               aria-label="Close feedback modal"
             >
-              <span className="material-symbols-outlined text-[20px]">close</span>
-            </button>
+              <span className="material-symbols-outlined text-xl">close</span>
+            </Button>
           </div>
-        </div>
+        </DialogHeader>
 
         {/* Error Banner */}
         {error && (
           <div className="mx-5 mt-3 p-2.5 bg-error-container/30 border border-error/30 rounded-lg text-error text-xs flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px]">error</span>
+            <span className="material-symbols-outlined text-base">error</span>
             <span>{error}</span>
           </div>
         )}
@@ -265,12 +279,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
               {loading && feedbacks.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-on-surface-variant text-xs gap-2">
-                  <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                  <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
                   <span>Loading feedbacks...</span>
                 </div>
               ) : feedbacks.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant gap-2 py-8">
-                  <span className="material-symbols-outlined text-[36px] opacity-50">inbox</span>
+                  <span className="material-symbols-outlined text-4xl opacity-50">inbox</span>
                   <p className="text-sm font-medium text-on-surface">No feedback tickets yet</p>
                   <p className="text-xs max-w-xs">
                     Have a bug report, feature request, or question? Click New Feedback to start a ticket.
@@ -288,10 +302,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-on-surface truncate">{fb.subject}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                          className={`px-2 py-0.5 rounded-full text-2xs font-bold uppercase shrink-0 ${
                             fb.status === 'done'
-                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                              ? 'bg-success/15 text-success border border-success/30'
+                              : 'bg-warning/15 text-warning border border-warning/30'
                           }`}
                         >
                           {fb.status}
@@ -300,13 +314,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                       {fb.last_message && (
                         <p className="text-xs text-on-surface-variant truncate mt-1">{fb.last_message}</p>
                       )}
-                      <div className="flex items-center gap-3 mt-2 text-[10px] text-on-surface-variant/80 font-mono">
+                      <div className="flex items-center gap-3 mt-2 text-2xs text-on-surface-variant/80 font-mono">
                         <span>{formatDate(fb.updated_at || fb.created_at)}</span>
                         <span>•</span>
                         <span>{fb.message_count} messages</span>
                       </div>
                     </div>
-                    <span className="material-symbols-outlined text-on-surface-variant text-[18px] mt-1">
+                    <span className="material-symbols-outlined text-on-surface-variant text-lg mt-1">
                       chevron_right
                     </span>
                   </button>
@@ -320,22 +334,24 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   Page {page} of {totalPages} · {total} total
                 </span>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={page <= 1 || loading}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
+                    className="border-outline-variant bg-surface-container hover:bg-surface-container-high"
                   >
                     Previous
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={page >= totalPages || loading}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
+                    className="border-outline-variant bg-surface-container hover:bg-surface-container-high"
                   >
                     Next
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -345,10 +361,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         {view === 'create' && (
           <form onSubmit={handleCreate} className="flex-1 flex flex-col p-5 gap-4 overflow-y-auto">
             <div className="space-y-1.5">
-              <label htmlFor="feedback-subject" className="block text-xs font-medium text-on-surface-variant">
+              <Label htmlFor="feedback-subject" className="block text-xs font-medium text-on-surface-variant">
                 {t('feedback.subjectLabel', 'Subject')}
-              </label>
-              <input
+              </Label>
+              <Input
                 id="feedback-subject"
                 type="text"
                 required
@@ -356,14 +372,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={t('feedback.subjectPlaceholder', 'Brief summary of your feedback or issue')}
-                className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary"
+                className="h-9 bg-surface border-outline-variant text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary"
               />
             </div>
 
             <div className="flex-1 flex flex-col space-y-1.5">
-              <label htmlFor="feedback-message" className="block text-xs font-medium text-on-surface-variant">
+              <Label htmlFor="feedback-message" className="block text-xs font-medium text-on-surface-variant">
                 {t('feedback.messageLabel', 'Message')}
-              </label>
+              </Label>
               <textarea
                 id="feedback-message"
                 required
@@ -371,12 +387,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t('feedback.messagePlaceholder', 'Describe your feedback, bug steps, or suggestion...')}
-                className="flex-1 min-h-[160px] w-full px-3 py-2.5 bg-surface border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary resize-none"
+                className="flex-1 min-h-[160px] w-full px-3 py-2.5 bg-surface border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden focus:border-primary resize-none"
               />
             </div>
 
-            <div className="p-3 rounded-lg bg-surface-container border border-outline-variant/50 text-[11px] text-on-surface-variant flex items-start gap-2">
-              <span className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">info</span>
+            <div className="p-3 rounded-lg bg-surface-container border border-outline-variant/50 text-label text-on-surface-variant flex items-start gap-2">
+              <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">info</span>
               <span>
                 Your user ID, OS &amp; version (including Linux distro if applicable), basic hardware info, and app
                 version will be included automatically to help us investigate faster.
@@ -384,25 +400,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={() => setView('list')}
-                className="px-4 py-2 rounded-lg text-xs font-medium text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer"
+                className="text-on-surface-variant hover:bg-surface-container-high"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-fixed text-on-primary text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                className="bg-primary hover:bg-primary-fixed text-on-primary font-semibold"
               >
                 {submitting ? (
-                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
                 ) : (
-                  <span className="material-symbols-outlined text-[16px]">send</span>
+                  <span className="material-symbols-outlined text-base">send</span>
                 )}
                 <span>{t('feedback.submitBtn', 'Submit Feedback')}</span>
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -410,12 +426,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         {view === 'detail' && selectedFeedback && (
           <div className="flex-1 flex flex-col overflow-hidden">
             {/* Metadata bar */}
-            <div className="px-5 py-2.5 bg-surface-container/60 border-b border-outline-variant/40 flex flex-wrap items-center gap-2 text-[11px] text-on-surface-variant font-mono">
+            <div className="px-5 py-2.5 bg-surface-container/60 border-b border-outline-variant/40 flex flex-wrap items-center gap-2 text-label text-on-surface-variant font-mono">
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-sans ${
+                className={`px-2 py-0.5 rounded-full text-2xs font-bold uppercase font-sans ${
                   selectedFeedback.status === 'done'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                    ? 'bg-success/15 text-success border border-success/30'
+                    : 'bg-warning/15 text-warning border border-warning/30'
                 }`}
               >
                 {selectedFeedback.status}
@@ -439,7 +455,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 const isUser = msg.sender_type === 'user';
                 return (
                   <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
-                    <div className="flex items-center gap-1.5 mb-1 text-[10px] text-on-surface-variant">
+                    <div className="flex items-center gap-1.5 mb-1 text-2xs text-on-surface-variant">
                       <span className="font-semibold">{isUser ? 'You' : msg.sender_name || 'Admin'}</span>
                       <span>•</span>
                       <span>{formatDate(msg.created_at)}</span>
@@ -469,24 +485,24 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder={t('feedback.replyPlaceholder', 'Write a reply...')}
-                className="flex-1 px-3 py-2 bg-surface border border-outline-variant rounded-xl text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary resize-none"
+                className="flex-1 px-3 py-2 bg-surface border border-outline-variant rounded-xl text-xs text-on-surface placeholder:text-on-surface-variant/50 focus:outline-hidden focus:border-primary resize-none"
               />
-              <button
+              <Button
                 type="submit"
                 disabled={submitting || !replyText.trim()}
-                className="px-3.5 py-2.5 rounded-xl bg-primary hover:bg-primary-fixed text-on-primary text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-auto px-3.5 py-2.5 rounded-xl bg-primary hover:bg-primary-fixed text-on-primary font-semibold"
               >
                 {submitting ? (
-                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
                 ) : (
-                  <span className="material-symbols-outlined text-[16px]">send</span>
+                  <span className="material-symbols-outlined text-base">send</span>
                 )}
                 <span>Send</span>
-              </button>
+              </Button>
             </form>
           </div>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 };

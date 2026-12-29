@@ -41,7 +41,7 @@ const RailButton: React.FC<RailButtonProps> = ({
         onClick={onClick}
         onFocus={() => setShowTooltip(true)}
         onBlur={() => setShowTooltip(false)}
-        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+        className={`size-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
           active
             ? 'bg-primary/10 text-primary border border-primary/30 font-bold'
             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
@@ -53,7 +53,7 @@ const RailButton: React.FC<RailButtonProps> = ({
       {showTooltip && (
         <div
           role="tooltip"
-          className="absolute left-full ml-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-surface-container-highest text-on-surface border border-outline-variant text-[11px] font-medium whitespace-nowrap shadow-xl pointer-events-none z-50 animate-fade-in"
+          className="absolute left-full ml-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-surface-container-highest text-on-surface border border-outline-variant text-label font-medium whitespace-nowrap shadow-xl pointer-events-none z-50 animate-fade-in"
         >
           {label}
         </div>
@@ -76,7 +76,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
       {/* Top Icons */}
       <div className="flex flex-col items-center gap-2 w-full">
         <RailButton label="Home (Projects Overview)" onClick={onBackHome}>
-          <span className="material-symbols-outlined text-[18px]">home</span>
+          <span className="material-symbols-outlined text-lg">home</span>
         </RailButton>
 
         <div className="w-6 border-t border-outline-variant/50 my-1" />
@@ -86,7 +86,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
           active={activeTab === 'request'}
           onClick={() => onSelectTab('request')}
         >
-          <span className="material-symbols-outlined text-[18px]">folder_copy</span>
+          <span className="material-symbols-outlined text-lg">folder_copy</span>
         </RailButton>
 
       </div>
@@ -100,7 +100,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
             active={isSidebarCollapsed}
             onClick={onToggleSidebar}
           >
-            <span className="material-symbols-outlined text-[18px]">
+            <span className="material-symbols-outlined text-lg">
               {isSidebarCollapsed ? 'dock_to_left' : 'view_sidebar'}
             </span>
           </RailButton>
@@ -112,7 +112,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
             testId="toggle-layout-btn"
             onClick={onToggleLayout}
           >
-            <span className="material-symbols-outlined text-[18px]">
+            <span className="material-symbols-outlined text-lg">
               {layout === 'horizontal' ? 'splitscreen_top' : 'splitscreen_left'}
             </span>
           </RailButton>

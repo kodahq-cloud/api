@@ -183,7 +183,7 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
   return (
     <div className="flex flex-col h-full bg-surface-container-lowest p-4 space-y-3 overflow-hidden">
       <div className="flex items-center gap-2">
-        <span className="px-2.5 py-1.5 rounded-lg bg-teal-500/15 text-teal-400 font-mono text-xs font-bold">
+        <span className="px-2.5 py-1.5 rounded-lg bg-proto-sse/15 text-proto-sse font-mono text-xs font-bold">
           MQTT
         </span>
         <input
@@ -249,7 +249,7 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
       <div className="grid grid-cols-2 gap-3">
         {/* Subscribe */}
         <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/60 space-y-2">
-          <div className="text-[11px] font-bold text-on-surface uppercase">Subscribe Topic</div>
+          <div className="text-label font-bold text-on-surface uppercase">Subscribe Topic</div>
           <div className="flex items-center gap-2">
             <input
               type="text"
@@ -274,7 +274,7 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
             {subscribedTopics.map((t) => (
               <span
                 key={t}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-mono"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-label font-mono"
               >
                 {t}
                 <button type="button" onClick={() => handleUnsubscribe(t)} className="hover:text-error cursor-pointer">
@@ -310,7 +310,7 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
               <option value={0}>QoS 0</option>
               <option value={1}>QoS 1</option>
             </select>
-            <label className="flex items-center gap-1 text-[11px] text-on-surface-variant">
+            <label className="flex items-center gap-1 text-label text-on-surface-variant">
               <input
                 type="checkbox"
                 checked={pubRetain}
@@ -350,8 +350,8 @@ export const MqttPane: React.FC<MqttPaneProps> = ({
         ) : (
           messages.map((m) => (
             <div key={m.id} className="p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-xs font-mono">
-              <div className="flex items-center justify-between text-[10px] text-on-surface-variant mb-0.5">
-                <span className={m.direction === 'out' ? 'text-primary font-bold' : 'text-emerald-400 font-bold'}>
+              <div className="flex items-center justify-between text-2xs text-on-surface-variant mb-0.5">
+                <span className={m.direction === 'out' ? 'text-primary font-bold' : 'text-success font-bold'}>
                   {m.direction.toUpperCase()} · {m.topic} (QoS {m.qos})
                 </span>
                 <span>{m.timestamp}</span>

@@ -52,10 +52,10 @@ export interface InvoicesViewProps {
 export type InvoiceStatus = 'paid' | 'pending' | 'cancelled' | 'failed';
 
 const ALL_STATUSES: { value: InvoiceStatus; labelKey: string; defaultLabel: string; dotClass: string }[] = [
-  { value: 'paid', labelKey: 'invoices.statusPaid', defaultLabel: 'Paid', dotClass: 'bg-emerald-500' },
-  { value: 'pending', labelKey: 'invoices.statusPending', defaultLabel: 'Pending', dotClass: 'bg-amber-500 animate-pulse' },
-  { value: 'cancelled', labelKey: 'invoices.statusCancelled', defaultLabel: 'Cancelled', dotClass: 'bg-rose-500' },
-  { value: 'failed', labelKey: 'invoices.statusFailed', defaultLabel: 'Failed', dotClass: 'bg-rose-500' },
+  { value: 'paid', labelKey: 'invoices.statusPaid', defaultLabel: 'Paid', dotClass: 'bg-success' },
+  { value: 'pending', labelKey: 'invoices.statusPending', defaultLabel: 'Pending', dotClass: 'bg-warning animate-pulse' },
+  { value: 'cancelled', labelKey: 'invoices.statusCancelled', defaultLabel: 'Cancelled', dotClass: 'bg-destructive' },
+  { value: 'failed', labelKey: 'invoices.statusFailed', defaultLabel: 'Failed', dotClass: 'bg-destructive' },
 ];
 
 export const InvoicesView: React.FC<InvoicesViewProps> = ({
@@ -326,35 +326,35 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     switch (lower) {
       case 'paid':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border border-emerald-500/20 font-mono text-[11px] font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success/10 text-success dark:text-success border border-success/20 font-mono text-label font-bold">
+            <span className="size-1.5 rounded-full bg-success"></span>
             {t('invoices.statusPaid', 'Paid')}
           </span>
         );
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-500 dark:text-amber-400 border border-amber-500/20 font-mono text-[11px] font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-warning/10 text-warning dark:text-warning border border-warning/20 font-mono text-label font-bold">
+            <span className="size-1.5 rounded-full bg-warning animate-pulse"></span>
             {t('invoices.statusPending', 'Pending')}
           </span>
         );
       case 'cancelled':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20 font-mono text-[11px] font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20 font-mono text-label font-bold">
+            <span className="size-1.5 rounded-full bg-destructive"></span>
             {t('invoices.statusCancelled', 'Cancelled')}
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20 font-mono text-[11px] font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-destructive border border-destructive/20 font-mono text-label font-bold">
+            <span className="size-1.5 rounded-full bg-destructive"></span>
             {t('invoices.statusFailed', 'Failed')}
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant font-mono text-[11px] font-medium uppercase">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant font-mono text-label font-medium uppercase">
             {status || 'Unknown'}
           </span>
         );
@@ -402,7 +402,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           className="shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium disabled:opacity-50 cursor-pointer"
           title="Refresh invoices"
         >
-          <span className={`material-symbols-outlined text-[16px] text-on-surface-variant ${isLoading ? 'animate-spin text-primary' : ''}`}>
+          <span className={`material-symbols-outlined text-base text-on-surface-variant ${isLoading ? 'animate-spin text-primary' : ''}`}>
             refresh
           </span>
           {t('common.refresh', 'Refresh')}
@@ -475,12 +475,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         {error && (
           <div className="p-3 bg-error/10 border border-error/20 rounded-lg flex items-center justify-between text-error text-xs">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">error</span>
+              <span className="material-symbols-outlined text-lg">error</span>
               <p className="font-medium">{error}</p>
             </div>
             <button
               onClick={fetchInvoices}
-              className="text-[11px] font-semibold px-2.5 py-1 bg-error/20 hover:bg-error/30 rounded transition-colors cursor-pointer"
+              className="text-label font-semibold px-2.5 py-1 bg-error/20 hover:bg-error/30 rounded transition-colors cursor-pointer"
             >
               Retry
             </button>
@@ -491,7 +491,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[220px]">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-base">
               search
             </span>
             <input
@@ -499,14 +499,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               placeholder={t('invoices.searchPlaceholder', 'Search by invoice ID...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 bg-surface-container border border-outline-variant rounded-md text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary transition-colors"
+              className="w-full pl-8 pr-7 py-1.5 bg-surface-container border border-outline-variant rounded-md text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-hidden focus:border-primary transition-colors"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[14px]">close</span>
+                <span className="material-symbols-outlined text-sm">close</span>
               </button>
             )}
           </div>
@@ -525,14 +525,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               aria-expanded={isDropdownOpen}
               aria-haspopup="true"
             >
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+              <span className="material-symbols-outlined text-base text-on-surface-variant">
                 tune
               </span>
               <span>{getDropdownButtonLabel()}</span>
               {isPartiallyChecked && (
-                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                <span className="size-1.5 rounded-full bg-primary shrink-0"></span>
               )}
-              <span className={`material-symbols-outlined text-[16px] text-on-surface-variant transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`}>
+              <span className={`material-symbols-outlined text-base text-on-surface-variant transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`}>
                 expand_more
               </span>
             </button>
@@ -542,13 +542,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               <div className="absolute right-0 mt-1.5 w-56 bg-surface-container-high border border-outline-variant rounded-xl shadow-xl z-30 py-2 animate-fade-in divide-y divide-outline-variant/60">
                 {/* Select All / Deselect All Action Header */}
                 <div className="px-3 pb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                  <span className="text-label font-semibold text-on-surface-variant uppercase tracking-wider">
                     Status Filter
                   </span>
                   <button
                     type="button"
                     onClick={handleToggleSelectAll}
-                    className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                    className="text-label font-medium text-primary hover:underline cursor-pointer"
                   >
                     {isAllChecked ? 'Deselect All' : 'Select All'}
                   </button>
@@ -567,9 +567,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                           type="checkbox"
                           checked={checked}
                           onChange={() => handleToggleStatus(status.value)}
-                          className="w-3.5 h-3.5 rounded border-outline-variant text-primary focus:ring-primary focus:ring-offset-0 bg-surface cursor-pointer accent-primary"
+                          className="size-3.5 rounded border-outline-variant text-primary focus:ring-primary focus:ring-offset-0 bg-surface cursor-pointer accent-primary"
                         />
-                        <span className={`w-2 h-2 rounded-full ${status.dotClass} shrink-0`}></span>
+                        <span className={`size-2 rounded-full ${status.dotClass} shrink-0`}></span>
                         <span className="flex-1 text-on-surface font-medium capitalize">
                           {t(status.labelKey, status.defaultLabel)}
                         </span>
@@ -580,7 +580,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
                 {/* Dropdown Footer Active Selection Hint */}
                 {isPartiallyChecked && (
-                  <div className="pt-2 px-3 flex items-center justify-between text-[11px]">
+                  <div className="pt-2 px-3 flex items-center justify-between text-label">
                     <span className="text-on-surface-variant">
                       {selectedStatuses.length} selected
                     </span>
@@ -607,28 +607,28 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-outline-variant bg-surface-container-high/40">
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Invoice ID
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Date
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Type
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Plan
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Amount
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Payment Method
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-4 py-2.5 font-label-xs text-[11px] text-on-surface-variant font-medium uppercase tracking-wider text-right">
+                  <th className="px-4 py-2.5 font-label-xs text-label text-on-surface-variant font-medium uppercase tracking-wider text-right">
                     Action
                   </th>
                 </tr>
@@ -638,7 +638,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <tr>
                     <td colSpan={8} className="px-4 py-12 text-center text-on-surface-variant">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <span className="material-symbols-outlined text-[24px] text-primary animate-spin">
+                        <span className="material-symbols-outlined text-2xl text-primary animate-spin">
                           progress_activity
                         </span>
                         <p className="text-xs font-medium">{t('common.loading', 'Fetching invoices online...')}</p>
@@ -649,11 +649,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <tr>
                     <td colSpan={8} className="px-4 py-12 text-center text-on-surface-variant">
                       <div className="flex flex-col items-center justify-center gap-1.5">
-                        <span className="material-symbols-outlined text-[28px] text-on-surface-variant/40">
+                        <span className="material-symbols-outlined text-icon-xl text-on-surface-variant/40">
                           receipt_long
                         </span>
                         <p className="text-xs font-semibold text-on-surface">{t('invoices.noInvoices', 'No invoices found')}</p>
-                        <p className="text-[11px] text-on-surface-variant">
+                        <p className="text-label text-on-surface-variant">
                           {isPartiallyChecked || searchQuery
                             ? t('invoices.noInvoicesDesc', 'No invoices match the current filter or search criteria.')
                             : t('invoices.noInvoicesDesc', 'There are no billing invoices recorded for this workspace yet.')}
@@ -661,7 +661,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                         {(isPartiallyChecked || searchQuery) && (
                           <button
                             onClick={handleClearAllFilters}
-                            className="mt-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                            className="mt-1 text-label font-semibold text-primary hover:underline cursor-pointer"
                           >
                             Clear all filters
                           </button>
@@ -718,7 +718,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                                 e.stopPropagation();
                                 handleCancelInvoice(inv.id);
                               }}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-error hover:bg-error/15 border border-error/30 px-2.5 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 text-label font-semibold text-error hover:bg-error/15 border border-error/30 px-2.5 py-1 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                             >
                               {cancellingInvoiceId === inv.id
                                 ? '...'
@@ -731,10 +731,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                               e.stopPropagation();
                               handleOpenInvoice(inv);
                             }}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors"
+                            className="inline-flex items-center gap-1 text-label font-semibold text-primary hover:underline cursor-pointer bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors"
                           >
                             {inv.status === 'pending' ? t('invoices.payNow', 'Bayar') : t('invoices.viewReceipt', 'Rincian')}
-                            <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+                            <span className="material-symbols-outlined text-sm">chevron_right</span>
                           </button>
                         </div>
                       </td>
@@ -762,14 +762,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <select
                     value={limit}
                     onChange={(e) => handleLimitChange(Number(e.target.value))}
-                    className="bg-surface-container-lowest border border-outline-variant rounded pl-2 pr-6 py-0.5 text-xs text-on-surface focus:outline-none focus:border-primary appearance-none cursor-pointer"
+                    className="bg-surface-container-lowest border border-outline-variant rounded pl-2 pr-6 py-0.5 text-xs text-on-surface focus:outline-hidden focus:border-primary appearance-none cursor-pointer"
                   >
                     <option value={5} className="bg-surface-container-lowest text-on-surface">5</option>
                     <option value={10} className="bg-surface-container-lowest text-on-surface">10</option>
                     <option value={20} className="bg-surface-container-lowest text-on-surface">20</option>
                     <option value={50} className="bg-surface-container-lowest text-on-surface">50</option>
                   </select>
-                  <span className="material-symbols-outlined text-[14px] text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
+                  <span className="material-symbols-outlined text-sm text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
                     expand_more
                   </span>
                 </div>
@@ -784,7 +784,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title="First Page"
               >
-                <span className="material-symbols-outlined text-[15px]">first_page</span>
+                <span className="material-symbols-outlined text-icon-sm">first_page</span>
               </button>
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -792,7 +792,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title={t('invoices.prev', 'Previous Page')}
               >
-                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+                <span className="material-symbols-outlined text-icon-sm">chevron_left</span>
               </button>
 
               <span className="px-2.5 py-0.5 text-xs font-mono text-on-surface font-medium bg-surface-container-high rounded border border-outline-variant">
@@ -805,7 +805,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title={t('invoices.next', 'Next Page')}
               >
-                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+                <span className="material-symbols-outlined text-icon-sm">chevron_right</span>
               </button>
               <button
                 onClick={() => setPage(totalPages)}
@@ -813,7 +813,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title="Last Page"
               >
-                <span className="material-symbols-outlined text-[15px]">last_page</span>
+                <span className="material-symbols-outlined text-icon-sm">last_page</span>
               </button>
             </div>
           </div>
@@ -822,13 +822,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
       {/* Invoice Detail & Payment Modal */}
       {selectedInvoice && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-130 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-2xl bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             {/* Header */}
             <div className="p-5 border-b border-outline-variant flex items-center justify-between bg-surface-container-high shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <span className="material-symbols-outlined text-[22px]">receipt_long</span>
+                <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <span className="material-symbols-outlined text-icon-lg">receipt_long</span>
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -846,7 +846,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 onClick={() => setSelectedInvoice(null)}
                 className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[22px]">close</span>
+                <span className="material-symbols-outlined text-icon-lg">close</span>
               </button>
             </div>
 
@@ -857,11 +857,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 <div
                   className={`p-3.5 rounded-xl border flex items-start gap-2.5 text-xs animate-fade-in ${
                     modalMessage.type === 'success'
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                      ? 'bg-success/15 border-success/30 text-success'
                       : 'bg-error/10 border-error/20 text-error'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">
+                  <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">
                     {modalMessage.type === 'success' ? 'verified' : 'error'}
                   </span>
                   <span>{modalMessage.text}</span>
@@ -872,30 +872,30 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/60 space-y-3">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Tipe / Paket</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Tipe / Paket</span>
                     <span className="font-bold text-on-surface capitalize">{selectedInvoice.type || 'Subscription'}</span>
                     {selectedInvoice.plan_id?.toLowerCase().includes('enterprise') && (
-                      <span className="text-[11px] text-on-surface-variant font-mono block">({selectedInvoice.seats} seats)</span>
+                      <span className="text-label text-on-surface-variant font-mono block">({selectedInvoice.seats} seats)</span>
                     )}
                   </div>
                   <div>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Total Tagihan</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Total Tagihan</span>
                     <span className="font-bold text-primary text-sm font-mono block">
                       {formatAmount(selectedInvoice.total_amount)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Metode Pembayaran</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Metode Pembayaran</span>
                     <span className="font-bold text-on-surface text-xs block">
                       {formatPaymentMethod(selectedInvoice.payment_method)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Tanggal Terbit</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Tanggal Terbit</span>
                     <span className="text-on-surface font-medium block">{formatDate(selectedInvoice.created_at)}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">Status</span>
+                    <span className="text-2xs text-on-surface-variant uppercase tracking-wider block">Status</span>
                     <div className="mt-0.5">{renderStatusBadge(selectedInvoice.status)}</div>
                   </div>
                 </div>
@@ -903,18 +903,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
               {/* Active Paid State */}
               {selectedInvoice.status === 'paid' ? (
-                <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-[28px]">verified</span>
+                <div className="p-5 rounded-2xl bg-success/10 border border-success/30 text-center space-y-3">
+                  <div className="size-12 rounded-full bg-success/20 text-success flex items-center justify-center mx-auto">
+                    <span className="material-symbols-outlined text-icon-xl">verified</span>
                   </div>
-                  <h4 className="text-base font-bold text-emerald-300">Tagihan Sudah Lunas</h4>
-                  <p className="text-xs text-emerald-400/80">
+                  <h4 className="text-base font-bold text-success">Tagihan Sudah Lunas</h4>
+                  <p className="text-xs text-success/80">
                     {selectedInvoice.plan_id?.toLowerCase().includes('enterprise')
                       ? `Pembayaran telah diverifikasi. Kapasitas ${selectedInvoice.seats} seat aktif untuk workspace Anda.`
                       : 'Pembayaran telah diverifikasi. Langganan Pro Anda telah aktif.'}
                   </p>
                   {selectedInvoice.paid_at && (
-                    <p className="text-[11px] text-on-surface-variant font-mono">
+                    <p className="text-label text-on-surface-variant font-mono">
                       Waktu Bayar: {formatDate(selectedInvoice.paid_at)}
                     </p>
                   )}
@@ -926,7 +926,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <div className="p-5 rounded-2xl bg-surface-container-high border border-outline-variant space-y-4">
                     {isLoadingPayment ? (
                       <div className="py-8 text-center space-y-2">
-                        <span className="material-symbols-outlined text-[28px] text-primary animate-spin">
+                        <span className="material-symbols-outlined text-icon-xl text-primary animate-spin">
                           progress_activity
                         </span>
                         <p className="text-xs font-medium text-on-surface-variant">Memuat rincian pembayaran...</p>
@@ -948,7 +948,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                                 onClick={() => handleCopyVA(paymentTransaction.va_number)}
                                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-on-primary hover:bg-primary-hover transition-colors shadow-sm cursor-pointer"
                               >
-                                <span className="material-symbols-outlined text-[16px]">
+                                <span className="material-symbols-outlined text-base">
                                   {isCopiedVA ? 'check' : 'content_copy'}
                                 </span>
                                 {isCopiedVA ? t('workspace.copiedVA', 'Tersalin!') : t('workspace.copyVA', 'Salin')}
@@ -978,14 +978,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             onClick={handleOpenPaymentGateway}
                             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-hover transition-colors cursor-pointer shadow-sm"
                           >
-                            <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+                            <span className="material-symbols-outlined text-lg">open_in_new</span>
                             {t('workspace.openPaymentPage', 'Buka Halaman Pembayaran')}
                           </button>
                         )}
 
                         {/* Status Check Bar */}
                         <div className="pt-3 border-t border-outline-variant/60 flex items-center justify-between text-xs">
-                          <span className="text-on-surface-variant text-[11px]">
+                          <span className="text-on-surface-variant text-label">
                             Menunggu konfirmasi pembayaran...
                           </span>
                           <button
@@ -994,7 +994,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             disabled={isCheckingPayment}
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            <span className={`material-symbols-outlined text-[16px] ${isCheckingPayment ? 'animate-spin' : ''}`}>
+                            <span className={`material-symbols-outlined text-base ${isCheckingPayment ? 'animate-spin' : ''}`}>
                               refresh
                             </span>
                             {t('workspace.checkStatus', 'Cek Status Pembayaran')}
@@ -1006,8 +1006,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 </div>
               ) : selectedInvoice.status === 'cancelled' ? (
                 <div className="p-5 rounded-2xl bg-error/10 border border-error/30 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-full bg-error/20 text-error flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-[28px]">cancel</span>
+                  <div className="size-12 rounded-full bg-error/20 text-error flex items-center justify-center mx-auto">
+                    <span className="material-symbols-outlined text-icon-xl">cancel</span>
                   </div>
                   <h4 className="text-base font-bold text-error">
                     {t('invoices.cancelledTitle', 'Tagihan Dibatalkan')}

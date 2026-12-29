@@ -1,4 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../../../../core/ui';
 import { ApiRequestItem } from '../../types/request';
 import { useI18n } from '../../utils/i18n';
 import { mockPathFromUrl, statusColorClass } from '../../utils/mockResponses';
@@ -107,46 +116,48 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-      <div
-        className="w-full max-w-2xl bg-surface border border-outline-variant rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low">
-          <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[22px]">dns</span>
-            <div>
-              <h2 className="text-sm font-bold text-on-surface">Local Mock Server</h2>
-              <p className="text-[11px] text-on-surface-variant font-mono">
-                {projectName} • Instant offline testing with local HTTP server
-              </p>
-            </div>
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      overlayClassName="z-50 animate-fade-in"
+      className="w-full max-w-2xl bg-surface border-outline-variant rounded-2xl shadow-2xl max-h-[85vh]"
+    >
+      {/* Header */}
+      <DialogHeader className="px-6 py-4 border-outline-variant/60 bg-surface-container-low">
+        <div className="flex items-center gap-2.5">
+          <span className="material-symbols-outlined text-primary text-icon-lg">dns</span>
+          <div>
+            <DialogTitle className="text-sm font-bold text-on-surface">Local Mock Server</DialogTitle>
+            <DialogDescription className="text-label text-on-surface-variant font-mono">
+              {projectName} • Instant offline testing with local HTTP server
+            </DialogDescription>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+        >
+          <span className="material-symbols-outlined text-xl">close</span>
+        </Button>
+      </DialogHeader>
 
-        {/* Body */}
-        <div className="p-6 space-y-4 overflow-y-auto">
+      {/* Body */}
+      <DialogBody className="p-6 space-y-4">
           {/* Status Card */}
           <div className="p-4 rounded-xl border border-outline-variant bg-surface-container-low flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div
-                className={`w-3.5 h-3.5 rounded-full ${
-                  isRunning ? 'bg-emerald-500 animate-pulse' : 'bg-outline'
+                className={`size-3.5 rounded-full ${
+                  isRunning ? 'bg-success animate-pulse' : 'bg-outline'
                 }`}
               />
               <div>
                 <span className="text-xs font-bold text-on-surface">
                   Status: {isRunning ? 'Running' : 'Stopped'}
                 </span>
-                <p className="text-[11px] text-on-surface-variant">
+                <p className="text-label text-on-surface-variant">
                   {isRunning
                     ? `Listening for incoming requests on ${mockBaseUrl}`
                     : 'Server is idle. Set port and start to listen.'}
@@ -155,30 +166,29 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
             </div>
 
             {isRunning ? (
-              <button
-                type="button"
+              <Button
+                variant="destructive"
                 onClick={handleStop}
                 disabled={isLoading}
-                className="px-4 py-1.5 bg-error hover:bg-error/90 text-on-error rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                className="bg-error hover:bg-error/90 text-on-error rounded-xl font-bold shadow-xs"
               >
                 Stop Server
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
                 onClick={handleStart}
                 disabled={isLoading}
-                className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                className="bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-bold shadow-xs"
               >
                 Start Server
-              </button>
+              </Button>
             )}
           </div>
 
           {/* Port and Base URL Settings */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">
+              <label className="text-label font-bold text-on-surface-variant uppercase tracking-wider block mb-1">
                 Port
               </label>
               <input
@@ -186,12 +196,12 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                 value={port}
                 disabled={isRunning || isLoading}
                 onChange={(e) => setPort(Number(e.target.value) || 9999)}
-                className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-xs font-mono text-on-surface outline-none focus:border-primary disabled:opacity-50"
+                className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-xs font-mono text-on-surface outline-hidden focus:border-primary disabled:opacity-50"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">
+              <label className="text-label font-bold text-on-surface-variant uppercase tracking-wider block mb-1">
                 Mock Base URL
               </label>
               <div className="flex items-center gap-2">
@@ -199,7 +209,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                   type="text"
                   readOnly
                   value={mockBaseUrl}
-                  className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-xs font-mono text-on-surface outline-none"
+                  className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-xs font-mono text-on-surface outline-hidden"
                 />
                 <button
                   type="button"
@@ -207,7 +217,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                   className="p-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-xl text-on-surface transition-colors cursor-pointer shrink-0"
                   title="Copy Base URL"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span className="material-symbols-outlined text-base">
                     {copied ? 'check' : 'content_copy'}
                   </span>
                 </button>
@@ -217,14 +227,14 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
 
           {statusMessage && (
             <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-xs text-primary flex items-center gap-2">
-              <span className="material-symbols-outlined text-[16px]">info</span>
+              <span className="material-symbols-outlined text-base">info</span>
               <span>{statusMessage}</span>
             </div>
           )}
 
           {/* Configured Mock Endpoints */}
           <div>
-            <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-2">
+            <label className="text-label font-bold text-on-surface-variant uppercase tracking-wider block mb-2">
               {t('mock.configuredEndpoints', 'Mocked Endpoints')} ({mockedRequests.length})
             </label>
             <div className="border border-outline-variant rounded-xl bg-surface-container-lowest divide-y divide-outline-variant/60 max-h-72 overflow-y-auto">
@@ -251,26 +261,26 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                         }
                       }}
                       title={t('mock.editShortcut', 'Edit mock responses')}
-                      className="w-full p-2.5 flex items-center justify-between gap-3 text-xs text-left hover:bg-surface-container cursor-pointer group outline-none focus-visible:bg-surface-container"
+                      className="w-full p-2.5 flex items-center justify-between gap-3 text-xs text-left hover:bg-surface-container cursor-pointer group outline-hidden focus-visible:bg-surface-container"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-bold text-primary text-[11px] shrink-0">{r.method}</span>
+                        <span className="font-mono font-bold text-primary text-label shrink-0">{r.method}</span>
                         <span className="font-mono text-on-surface truncate">{mockPathFromUrl(r.url)}</span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[11px] text-on-surface-variant truncate max-w-[140px]">{r.name}</span>
+                        <span className="text-label text-on-surface-variant truncate max-w-[140px]">{r.name}</span>
                         {mocks.map((m) => (
                           <span
                             key={m.id}
                             title={m.name}
-                            className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold ${statusColorClass(m.status)} ${
+                            className={`px-1.5 py-0.5 rounded border font-mono text-2xs font-bold ${statusColorClass(m.status)} ${
                               m.enabled ? '' : 'opacity-40 line-through'
                             } ${active?.id === m.id ? 'ring-1 ring-current' : ''}`}
                           >
                             {m.status}
                           </span>
                         ))}
-                        <span className="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary">edit</span>
+                        <span className="material-symbols-outlined text-base text-on-surface-variant group-hover:text-primary">edit</span>
                         {onDeleteMock && (
                           <button
                             type="button"
@@ -284,7 +294,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                             }}
                             className="p-1 rounded-md text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
-                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                            <span className="material-symbols-outlined text-base">delete</span>
                           </button>
                         )}
                       </div>
@@ -294,21 +304,20 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
               )}
             </div>
           </div>
-        </div>
+      </DialogBody>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-outline-variant/60 bg-surface-container-low text-xs text-on-surface-variant">
-          <span>{t('mock.footerHint', 'Only endpoints with mock responses are served. Changes apply immediately, no restart needed.')}</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 bg-surface-container-high hover:bg-surface-container-highest border border-outline-variant rounded-xl text-on-surface font-semibold transition-colors cursor-pointer"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+      {/* Footer */}
+      <DialogFooter className="justify-between px-6 py-3 border-outline-variant/60 bg-surface-container-low text-xs text-on-surface-variant">
+        <span>{t('mock.footerHint', 'Only endpoints with mock responses are served. Changes apply immediately, no restart needed.')}</span>
+        <Button
+          variant="outline"
+          onClick={onClose}
+          className="bg-surface-container-high hover:bg-surface-container-highest border-outline-variant rounded-xl text-on-surface font-semibold"
+        >
+          Close
+        </Button>
+      </DialogFooter>
+    </Dialog>
   );
 };
 
