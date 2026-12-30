@@ -103,7 +103,7 @@ jobs:
 
       - name: Cache Wails v3 CLI
         id: wails-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/go/bin/wails3
           key: wails3-v3.2.0-${{ runner.os }}-${{ runner.arch }}
@@ -190,7 +190,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Cache Bun & frontend dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ env.HOME }}/.bun/install/cache
@@ -242,7 +242,7 @@ jobs:
 
       - name: Cache Wails v3 CLI
         id: wails-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/go/bin/wails3
           key: wails3-v3.2.0-${{ runner.os }}-${{ runner.arch }}
@@ -271,7 +271,7 @@ jobs:
           echo "buncache=${HOME}/.bun/install/cache" >> "$GITHUB_OUTPUT"
 
       - name: Cache Go modules & build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.cache-paths.outputs.gomodcache }}
@@ -281,7 +281,7 @@ jobs:
             go-linux-
 
       - name: Cache Bun & frontend dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.cache-paths.outputs.buncache }}
@@ -368,7 +368,7 @@ jobs:
 
       - name: Cache Wails v3 CLI
         id: wails-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/go/bin/wails3
           key: wails3-v3.2.0-${{ runner.os }}-${{ runner.arch }}
@@ -397,7 +397,7 @@ jobs:
           echo "buncache=${HOME}/.bun/install/cache" >> "$GITHUB_OUTPUT"
 
       - name: Cache Go modules & build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.cache-paths.outputs.gomodcache }}
@@ -407,7 +407,7 @@ jobs:
             go-windows-
 
       - name: Cache Bun & frontend dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.cache-paths.outputs.buncache }}
@@ -498,7 +498,7 @@ jobs:
           echo "buncache=${HOME}/.bun/install/cache" >> "$GITHUB_OUTPUT"
 
       - name: Cache Go modules & build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.cache-paths.outputs.gomodcache }}
@@ -508,7 +508,7 @@ jobs:
             go-macos-${{ runner.arch }}-
 
       - name: Cache Bun & frontend dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.cache-paths.outputs.buncache }}
