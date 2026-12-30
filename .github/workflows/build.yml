@@ -819,7 +819,7 @@ jobs:
               })
 
           payload = {
-              "product_id": "01a2af0c-3793-7e7b-aee3-e5075da3f014",
+              "product": "koda-api",
               "version": version,
               "title": f"Koda API Desktop v{version}",
               "changelog": os.environ.get("RELEASE_CHANGELOG", "").strip() or f"Release v{version}",
