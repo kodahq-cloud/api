@@ -58,9 +58,6 @@ func newGRPCManager(cfg *config.Config) (*grpcendpoint.Manager, error) {
 	if cfg != nil {
 		epCfg.PrimaryAddr = cfg.GRPCServerAddr
 		epCfg.PrimaryUseTLS = cfg.GRPCUseTLS
-		epCfg.FallbackAddr = cfg.GRPCServerAddrFallback
-		epCfg.FallbackUseTLS = cfg.GRPCUseTLSFallback
-		epCfg.FallbackServerName = cfg.GRPCTLSServerNameFallback
 	}
 	return grpcendpoint.NewManager(epCfg)
 }

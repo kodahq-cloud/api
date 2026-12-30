@@ -9,8 +9,5 @@ export interface Config {
     "AppVersion": string;
     "GRPCServerAddr": string;
     "GRPCUseTLS": boolean;
-    "GRPCServerAddrFallback": string;
-    "GRPCUseTLSFallback": boolean;
-    "GRPCTLSServerNameFallback": string;
     "SentryDSN": string;
 }
