@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   KeyValuePair,
   Environment,
@@ -415,7 +416,7 @@ export const RequestHeadersTab: React.FC<RequestHeadersTabProps> = ({
             onClick={handleAddHeader}
             className="px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label font-semibold text-primary rounded-md transition-colors cursor-pointer flex items-center gap-0.5"
           >
-            <span className="material-symbols-outlined text-ui">add</span>
+            <MaterialIcon name="add" className="text-ui" />
             <span>Add Header</span>
           </button>
           <button
@@ -453,7 +454,7 @@ export const RequestHeadersTab: React.FC<RequestHeadersTabProps> = ({
           {/* Auto-Generated Headers Banner / Toggle */}
           <div className="flex items-center justify-between px-2.5 py-1.5 bg-surface-container-high/60 border-b border-outline-variant/70 text-label">
             <div className="flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-ui text-on-surface-variant">lock</span>
+              <MaterialIcon name="lock" className="text-ui text-on-surface-variant" />
               <span className="font-semibold text-on-surface-variant text-label">
                 Auto-generated headers
               </span>
@@ -466,9 +467,7 @@ export const RequestHeadersTab: React.FC<RequestHeadersTabProps> = ({
               onClick={() => setShowAutoHeaders(!showAutoHeaders)}
               className="flex items-center gap-1 text-2xs font-medium text-primary hover:underline cursor-pointer transition-colors"
             >
-              <span className="material-symbols-outlined text-ui">
-                {showAutoHeaders ? 'visibility_off' : 'visibility'}
-              </span>
+              <MaterialIcon name={showAutoHeaders ? 'visibility_off' : 'visibility'} className="text-ui" />
               <span>{showAutoHeaders ? 'Hide auto-generated' : 'Show auto-generated'}</span>
             </button>
           </div>
@@ -494,12 +493,7 @@ export const RequestHeadersTab: React.FC<RequestHeadersTabProps> = ({
                     }`}
                   >
                     <td className="px-1.5 py-1 text-center text-on-surface-variant/60">
-                      <span
-                        className="material-symbols-outlined text-ui align-middle select-none"
-                        title="Auto-generated header (read-only)"
-                      >
-                        lock
-                      </span>
+                      <MaterialIcon name="lock" className="text-ui align-middle select-none" title="Auto-generated header (read-only)" />
                     </td>
                     <td className="px-1.5 py-1">
                       <div className="flex items-center gap-1.5">
@@ -603,7 +597,7 @@ export const RequestHeadersTab: React.FC<RequestHeadersTabProps> = ({
                           className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                           title={t('common.delete', 'Delete')}
                         >
-                          <span className="material-symbols-outlined text-ui">close</span>
+                          <MaterialIcon name="close" className="text-ui" />
                         </button>
                       )}
                     </td>

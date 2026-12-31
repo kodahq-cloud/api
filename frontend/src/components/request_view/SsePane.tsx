@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { ApiRequestItem, Environment, KeyValuePair, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { EventsOn } from '../../lib/wails';
@@ -217,7 +218,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
             onClick={handleDisconnect}
             className="px-4 py-1.5 rounded-xl font-bold bg-error/15 text-error border border-error/30 hover:bg-error/25 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">stop_circle</span>
+            <MaterialIcon name="stop_circle" className="text-base" />
             <span>Disconnect</span>
           </button>
         ) : (
@@ -227,7 +228,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
             onClick={handleConnect}
             className="px-4 py-1.5 rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">podcasts</span>
+            <MaterialIcon name="podcasts" className="text-base" />
             <span>Listen</span>
           </button>
         )}
@@ -236,11 +237,11 @@ export const SsePane: React.FC<SsePaneProps> = ({
       {errorMessage && (
         <div className="px-4 py-2 bg-error/10 border-b border-error/20 text-error flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-base">error</span>
+            <MaterialIcon name="error" className="text-base" />
             <span>{errorMessage}</span>
           </div>
           <button type="button" onClick={() => setErrorMessage(null)} className="text-error hover:opacity-80">
-            <span className="material-symbols-outlined text-base">close</span>
+            <MaterialIcon name="close" className="text-base" />
           </button>
         </div>
       )}
@@ -283,7 +284,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
                   onClick={handleAddHeader}
                   className="px-2 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-lg text-label font-medium text-on-surface flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-sm">add</span>
+                  <MaterialIcon name="add" className="text-sm" />
                   <span>Add Header</span>
                 </button>
               </div>
@@ -319,7 +320,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
                       onClick={() => handleDeleteHeader(h.id)}
                       className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-icon-sm">delete</span>
+                      <MaterialIcon name="delete" className="text-icon-sm" />
                     </button>
                   </div>
                 ))
@@ -344,7 +345,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
         <div className="flex flex-col h-full bg-surface overflow-hidden">
           <div className="p-3 border-b border-outline-variant/60 bg-surface-container-lowest flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-1 max-w-xs bg-surface-container px-2 py-1 rounded-lg border border-outline-variant/40">
-              <span className="material-symbols-outlined text-sm text-on-surface-variant">search</span>
+              <MaterialIcon name="search" className="text-sm text-on-surface-variant" />
               <input
                 type="text"
                 placeholder="Filter event or data..."
@@ -370,7 +371,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
                 title="Clear Events"
               >
-                <span className="material-symbols-outlined text-base">delete_sweep</span>
+                <MaterialIcon name="delete_sweep" className="text-base" />
               </button>
             </div>
           </div>
@@ -378,7 +379,7 @@ export const SsePane: React.FC<SsePaneProps> = ({
           <div className="flex-1 p-3 space-y-2 overflow-y-auto font-mono text-xs">
             {filteredEvents.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/50 p-6">
-                <span className="material-symbols-outlined text-icon-xl mb-1">podcasts</span>
+                <MaterialIcon name="podcasts" className="text-icon-xl mb-1" />
                 <p className="text-xs">No SSE events yet</p>
                 <p className="text-2xs mt-0.5">Click &quot;Listen&quot; to subscribe to a Server-Sent Events stream.</p>
               </div>

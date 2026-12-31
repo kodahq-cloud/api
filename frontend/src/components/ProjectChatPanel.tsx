@@ -1,4 +1,5 @@
 import { compact } from '../lib/compact';
+import { MaterialIcon } from './icons/MaterialIcon';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useChatStore } from '../stores/chatStore';
 import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
@@ -401,7 +402,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded text-label font-semibold bg-success/10 text-success border border-success/20 hover:bg-success/20 transition-colors select-none cursor-pointer align-baseline"
                 title={`Open API Request: ${matchedMention.target_name}`}
               >
-                <span className="material-symbols-outlined text-xs">send</span>
+                <MaterialIcon name="send" className="text-xs" />
                 {part}
               </button>
             );
@@ -416,7 +417,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded text-label font-semibold bg-warning/10 text-warning border border-warning/20 hover:bg-warning/20 transition-colors select-none cursor-pointer align-baseline"
                 title={`Open Folder: ${matchedMention.target_name}`}
               >
-                <span className="material-symbols-outlined text-xs">folder</span>
+                <MaterialIcon name="folder" className="text-xs" />
                 {part}
               </button>
             );
@@ -451,7 +452,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
       <div className="h-12 px-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="size-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-            <span className="material-symbols-outlined text-lg">forum</span>
+            <MaterialIcon name="forum" className="text-lg" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs font-bold text-on-surface truncate">
@@ -479,7 +480,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
           aria-label="Close Chat"
           className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </button>
       </div>
 
@@ -494,9 +495,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
         {/* Loading spinner for older messages */}
         {isLoadingOlder && (
           <div className="py-2 flex items-center justify-center gap-2 text-on-surface-variant text-xs">
-            <span className="material-symbols-outlined animate-spin text-base text-primary">
-              progress_activity
-            </span>
+            <MaterialIcon name="progress_activity" className="animate-spin text-base text-primary" />
             <span>Loading older messages...</span>
           </div>
         )}
@@ -514,7 +513,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
         {!isLoading && messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 text-on-surface-variant">
             <div className="size-12 rounded-2xl bg-surface-container flex items-center justify-center mb-3 text-primary/40 border border-outline-variant/60">
-              <span className="material-symbols-outlined text-icon-xl">chat_bubble_outline</span>
+              <MaterialIcon name="chat_bubble_outline" className="text-icon-xl" />
             </div>
             <p className="text-xs font-semibold text-on-surface">No messages yet</p>
             <p className="text-label text-on-surface-variant/80 mt-1 max-w-xs">
@@ -526,9 +525,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
         {/* Initial loading state */}
         {isLoading && messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-on-surface-variant gap-2">
-            <span className="material-symbols-outlined animate-spin text-primary text-icon-xl">
-              progress_activity
-            </span>
+            <MaterialIcon name="progress_activity" className="animate-spin text-primary text-icon-xl" />
             <span className="text-xs">Loading encrypted conversation...</span>
           </div>
         )}
@@ -582,7 +579,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
       {/* Offline State Banner in Panel */}
       {!isOnline && (
         <div className="p-4 m-3 bg-error/10 border border-error/30 rounded-2xl flex items-center gap-3 text-on-surface select-none animate-fade-in">
-          <span className="material-symbols-outlined text-error text-2xl shrink-0">cloud_off</span>
+          <MaterialIcon name="cloud_off" className="text-error text-2xl shrink-0" />
           <div>
             <p className="text-xs font-bold text-error">You are currently offline</p>
             <p className="text-label text-on-surface-variant mt-0.5">
@@ -614,9 +611,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-sm shrink-0">
-                  {item.type === 'user' ? 'person' : item.type === 'request' ? 'send' : 'folder'}
-                </span>
+                <MaterialIcon name={item.type === 'user' ? 'person' : item.type === 'request' ? 'send' : 'folder'} className="text-sm shrink-0" />
                 <span className="truncate">{item.name}</span>
               </div>
               {item.subtext && (
@@ -645,7 +640,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
               onClick={() => setShowEmojiPicker(false)}
               className="text-on-surface-variant hover:text-on-surface p-0.5 rounded cursor-pointer"
             >
-              <span className="material-symbols-outlined text-sm">close</span>
+              <MaterialIcon name="close" className="text-sm" />
             </button>
           </div>
           <div className="grid grid-cols-10 gap-1 max-h-36 overflow-y-auto pr-0.5">
@@ -678,7 +673,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
               }`}
               title="Insert Emoji"
             >
-              <span className="material-symbols-outlined text-lg">sentiment_satisfied</span>
+              <MaterialIcon name="sentiment_satisfied" className="text-lg" />
             </button>
 
             {/* Textarea */}
@@ -706,11 +701,9 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({
               title="Send Message (Enter)"
             >
               {isSending ? (
-                <span className="material-symbols-outlined text-lg animate-spin">
-                  progress_activity
-                </span>
+                <MaterialIcon name="progress_activity" className="text-lg animate-spin" />
               ) : (
-                <span className="material-symbols-outlined text-lg">send</span>
+                <MaterialIcon name="send" className="text-lg" />
               )}
             </button>
           </div>

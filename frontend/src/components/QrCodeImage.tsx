@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 
 export interface QrCodeImageProps {
   qrString: string;
@@ -35,15 +36,13 @@ export const QrCodeImage: React.FC<QrCodeImageProps> = ({
           aria-live="polite"
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white text-muted-foreground p-3"
         >
-          <span className="material-symbols-outlined text-icon-xl text-primary animate-spin">
-            progress_activity
-          </span>
+          <MaterialIcon name="progress_activity" className="text-icon-xl text-primary animate-spin" />
           <span className="text-label font-medium text-center">{loadingText}</span>
         </div>
       )}
       {hasError ? (
         <div className="flex flex-col items-center justify-center gap-1.5 text-destructive p-3 text-center">
-          <span className="material-symbols-outlined text-2xl">broken_image</span>
+          <MaterialIcon name="broken_image" className="text-2xl" />
           <span className="text-label font-medium">{errorText}</span>
         </div>
       ) : (

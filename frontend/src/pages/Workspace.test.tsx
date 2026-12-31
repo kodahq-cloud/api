@@ -109,7 +109,6 @@ describe('Workspace Component', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
 

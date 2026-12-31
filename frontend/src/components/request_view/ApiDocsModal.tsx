@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -72,7 +73,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
       {/* Header */}
       <DialogHeader className="px-6 py-4 border-outline-variant/60 bg-surface-container-low">
         <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary text-icon-lg">menu_book</span>
+          <MaterialIcon name="menu_book" className="text-primary text-icon-lg" />
           <div>
             <DialogTitle className="text-sm font-bold text-on-surface">API Documentation Generator</DialogTitle>
             <DialogDescription className="text-label text-on-surface-variant font-mono">
@@ -86,7 +87,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
           onClick={onClose}
           className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
         >
-          <span className="material-symbols-outlined text-xl">close</span>
+          <MaterialIcon name="close" className="text-xl" />
         </Button>
       </DialogHeader>
 
@@ -127,9 +128,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
                   : 'bg-surface hover:bg-surface-container-high border-outline-variant text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-icon-sm">
-                {copied ? 'check' : 'content_copy'}
-              </span>
+              <MaterialIcon name={copied ? 'check' : 'content_copy'} className="text-icon-sm" />
               <span>{copied ? 'Copied!' : 'Copy Markdown'}</span>
             </button>
 
@@ -138,7 +137,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               onClick={() => handleDownload('md')}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-surface-container-high border border-outline-variant text-on-surface flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <span className="material-symbols-outlined text-icon-sm">download</span>
+              <MaterialIcon name="download" className="text-icon-sm" />
               <span>.md</span>
             </button>
 
@@ -147,7 +146,7 @@ export const ApiDocsModal: React.FC<ApiDocsModalProps> = ({
               onClick={() => handleDownload('html')}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-surface-container-high border border-outline-variant text-on-surface flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <span className="material-symbols-outlined text-icon-sm">download</span>
+              <MaterialIcon name="download" className="text-icon-sm" />
               <span>.html</span>
             </button>
           </div>

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Dialog } from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem, Environment, EnvironmentVariable, HttpMethod } from '../../types/request';
 import { ExecuteHttpRequest, GetTestSuites, SaveTestSuite, DeleteTestSuite } from '../../../bindings/github.com/kodahq-cloud/api/app';
@@ -1140,7 +1141,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         title="Add to Run Order"
         className="opacity-70 group-hover:opacity-100 p-0.5 rounded text-primary hover:bg-primary/15 cursor-pointer disabled:opacity-30"
       >
-        <span className="material-symbols-outlined text-icon-sm">add</span>
+        <MaterialIcon name="add" className="text-icon-sm" />
       </button>
     </div>
   );
@@ -1188,13 +1189,9 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               onClick={() => toggleFolderCollapse(folder.id)}
               className="p-0.5 text-on-surface-variant hover:text-on-surface cursor-pointer"
             >
-              <span className="material-symbols-outlined text-sm">
-                {isCollapsed ? 'chevron_right' : 'expand_more'}
-              </span>
+              <MaterialIcon name={isCollapsed ? 'chevron_right' : 'expand_more'} className="text-sm" />
             </button>
-            <span className="material-symbols-outlined text-sm text-warning shrink-0">
-              folder
-            </span>
+            <MaterialIcon name="folder" className="text-sm text-warning shrink-0" />
             <span className="truncate font-semibold text-on-surface text-label flex-1">
               {folder.name}
             </span>
@@ -1206,7 +1203,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               title="Add folder requests to Run Order"
               className="opacity-70 group-hover:opacity-100 p-0.5 rounded text-primary hover:bg-primary/15 cursor-pointer disabled:opacity-30"
             >
-              <span className="material-symbols-outlined text-icon-sm">playlist_add</span>
+              <MaterialIcon name="playlist_add" className="text-icon-sm" />
             </button>
           </div>
           {!isCollapsed && (
@@ -1248,7 +1245,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-outline-variant/60 bg-surface-container shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-lg">play_circle</span>
+            <MaterialIcon name="play_circle" className="text-lg" />
           </div>
           <div>
             <h2 className="text-sm font-bold text-on-surface">
@@ -1289,13 +1286,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     }`}
                   >
                     <span className="truncate">{currentEnv?.name || 'No Environment'}</span>
-                    <span
-                      className={`material-symbols-outlined text-base shrink-0 transition-transform ${
-                        currentEnv ? '' : 'text-on-surface-variant'
-                      } ${showEnvDropdown ? 'rotate-180' : ''}`}
-                    >
-                      expand_more
-                    </span>
+                    <MaterialIcon name="expand_more" className={`text-base shrink-0 transition-transform ${ currentEnv ? '' : 'text-on-surface-variant' } ${showEnvDropdown ? 'rotate-180' : ''}`} />
                   </button>
                 );
               })()}
@@ -1322,7 +1313,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   >
                     <span className="truncate">No Environment</span>
                     {!selectedEnvId && (
-                      <span className="material-symbols-outlined text-sm text-primary shrink-0">check</span>
+                      <MaterialIcon name="check" className="text-sm text-primary shrink-0" />
                     )}
                   </button>
 
@@ -1351,7 +1342,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       >
                         <span className="truncate">{env.name}</span>
                         {isSelected && (
-                          <span className="material-symbols-outlined text-sm shrink-0">check</span>
+                          <MaterialIcon name="check" className="text-sm shrink-0" />
                         )}
                       </button>
                     );
@@ -1367,9 +1358,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             onClick={saveFlowToStorage}
             className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-label font-semibold text-on-surface flex items-center gap-1 cursor-pointer disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-sm text-success">
-              {flowSavedNotice ? 'check' : 'save'}
-            </span>
+            <MaterialIcon name={flowSavedNotice ? 'check' : 'save'} className="text-sm text-success" />
             <span>{flowSavedNotice ? 'Saved!' : 'Save Flow'}</span>
           </button>
 
@@ -1380,7 +1369,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             onClick={() => setIsShareOpen(true)}
             className="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary text-label font-semibold text-on-surface flex items-center gap-1 cursor-pointer disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-sm text-primary">share</span>
+            <MaterialIcon name="share" className="text-sm text-primary" />
             <span>Share</span>
           </button>
 
@@ -1493,7 +1482,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               }}
               className="px-4 py-1.5 rounded-xl text-xs font-bold bg-error text-on-error flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-icon-sm">stop</span>
+              <MaterialIcon name="stop" className="text-icon-sm" />
               <span>Stop</span>
             </button>
           ) : (
@@ -1504,7 +1493,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               onClick={handleRun}
               className="px-4 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-on-primary flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-icon-sm">play_arrow</span>
+              <MaterialIcon name="play_arrow" className="text-icon-sm" />
               <span>Run {resolvedQueue.length} Request(s)</span>
             </button>
           )}
@@ -1515,7 +1504,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high cursor-pointer"
             title="Close"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </button>
         </div>
       </div>
@@ -1593,7 +1582,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     className="p-1 rounded text-success hover:bg-success/10 cursor-pointer"
                     title="Save name"
                   >
-                    <span className="material-symbols-outlined text-sm">check</span>
+                    <MaterialIcon name="check" className="text-sm" />
                   </button>
                 </div>
               ) : (
@@ -1620,7 +1609,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 title="Create new test suite"
                 className="px-2 py-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 font-semibold text-label flex items-center gap-0.5 cursor-pointer disabled:opacity-40 shrink-0"
               >
-                <span className="material-symbols-outlined text-ui">add</span>
+                <MaterialIcon name="add" className="text-ui" />
                 <span>New Test</span>
               </button>
 
@@ -1636,7 +1625,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   title="Rename test suite"
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-40 shrink-0"
                 >
-                  <span className="material-symbols-outlined text-sm">edit</span>
+                  <MaterialIcon name="edit" className="text-sm" />
                 </button>
               )}
 
@@ -1648,7 +1637,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 title="Delete test suite"
                 className="p-1 rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer disabled:opacity-30 shrink-0"
               >
-                <span className="material-symbols-outlined text-sm">delete</span>
+                <MaterialIcon name="delete" className="text-sm" />
               </button>
             </div>
           </div>
@@ -1674,7 +1663,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
             {resolvedQueue.length === 0 ? (
               <div className="h-full border-2 border-dashed border-outline-variant/60 rounded-xl flex flex-col items-center justify-center text-center p-6 text-on-surface-variant/70">
-                <span className="material-symbols-outlined text-icon-xl mb-1.5">drag_pan</span>
+                <MaterialIcon name="drag_pan" className="text-icon-xl mb-1.5" />
                 <p className="font-medium text-on-surface-variant">Run Order is empty</p>
                 <p className="text-label mt-1">
                   Drag requests or folders from the left sidebar, or click + to add steps.
@@ -1707,12 +1696,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         : 'border-outline-variant/50 bg-surface-container-lowest hover:border-outline'
                     }`}
                   >
-                    <span
-                      title="Drag to reorder"
-                      className="material-symbols-outlined text-sm text-on-surface-variant/60 cursor-grab active:cursor-grabbing shrink-0"
-                    >
-                      drag_indicator
-                    </span>
+                    <MaterialIcon name="drag_indicator" className="text-sm text-on-surface-variant/60 cursor-grab active:cursor-grabbing shrink-0" title="Drag to reorder" />
                     <span className="text-2xs font-mono text-on-surface-variant w-6 text-center shrink-0">
                       #{idx + 1}
                     </span>
@@ -1731,7 +1715,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Edit request"
                         className="p-0.5 rounded text-on-surface-variant hover:text-primary hover:bg-primary/10 disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">edit</span>
+                        <MaterialIcon name="edit" className="text-sm" />
                       </button>
                       <button
                         type="button"
@@ -1741,9 +1725,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Move up"
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">
-                          keyboard_arrow_up
-                        </span>
+                        <MaterialIcon name="keyboard_arrow_up" className="text-sm" />
                       </button>
                       <button
                         type="button"
@@ -1753,9 +1735,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Move down"
                         className="p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">
-                          keyboard_arrow_down
-                        </span>
+                        <MaterialIcon name="keyboard_arrow_down" className="text-sm" />
                       </button>
                       <button
                         type="button"
@@ -1765,7 +1745,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         title="Remove"
                         className="p-0.5 rounded text-on-surface-variant hover:text-error hover:bg-error/10 disabled:opacity-25 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">close</span>
+                        <MaterialIcon name="close" className="text-sm" />
                       </button>
                     </div>
                   </div>
@@ -1820,7 +1800,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             {runnerMode === 'load' ? (
               !loadSummary ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/60 p-4">
-                  <span className="material-symbols-outlined text-icon-xl mb-1">speed</span>
+                  <MaterialIcon name="speed" className="text-icon-xl mb-1" />
                   <p>Configure VUs &amp; Duration above, then click Run to start Load Test.</p>
                 </div>
               ) : (
@@ -1869,7 +1849,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               )
             ) : graphNodes.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/60">
-                <span className="material-symbols-outlined text-icon-xl mb-1">account_tree</span>
+                <MaterialIcon name="account_tree" className="text-icon-xl mb-1" />
                 <p>Add requests to Run Order to visualize the test flow graph.</p>
               </div>
             ) : (
@@ -1956,13 +1936,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                             {res.error && <div className="text-error font-medium">{res.error}</div>}
                             {res.tests.map((t, ti) => (
                               <div key={ti} className="flex items-start gap-1.5">
-                                <span
-                                  className={`material-symbols-outlined text-sm ${
-                                    t.passed ? 'text-success' : 'text-error'
-                                  }`}
-                                >
-                                  {t.passed ? 'check_circle' : 'cancel'}
-                                </span>
+                                <MaterialIcon name={t.passed ? 'check_circle' : 'cancel'} className={`text-sm ${ t.passed ? 'text-success' : 'text-error' }`} />
                                 <div>
                                   <span className="text-on-surface">{t.name}</span>
                                   {t.error && (
@@ -1977,17 +1951,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
 
                       {idx < graphNodes.length - 1 && (
                         <div className="flex justify-center py-0.5">
-                          <span
-                            className={`material-symbols-outlined text-base ${
-                              nodeStatus === 'success'
-                                ? 'text-success'
-                                : nodeStatus === 'error'
-                                  ? 'text-error'
-                                  : 'text-warning/60'
-                            }`}
-                          >
-                            arrow_downward
-                          </span>
+                          <MaterialIcon name="arrow_downward" className={`text-base ${ nodeStatus === 'success' ? 'text-success' : nodeStatus === 'error' ? 'text-error' : 'text-warning/60' }`} />
                         </div>
                       )}
                     </React.Fragment>
@@ -2010,7 +1974,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           <div data-testid="runner-edit-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg text-primary">edit</span>
+                <MaterialIcon name="edit" className="text-lg text-primary" />
                 <h3 className="text-sm font-bold text-on-surface">
                   Edit Request — {editingDraft.name}
                 </h3>
@@ -2020,7 +1984,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 onClick={() => setEditingDraft(null)}
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <MaterialIcon name="close" className="text-lg" />
               </button>
             </div>
 
@@ -2135,7 +2099,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         }}
                         className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-icon-sm">delete</span>
+                        <MaterialIcon name="delete" className="text-icon-sm" />
                       </button>
                     </div>
                   ))}
@@ -2245,7 +2209,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           <div data-testid="runner-env-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg text-warning">tune</span>
+                <MaterialIcon name="tune" className="text-lg text-warning" />
                 <h3 className="text-sm font-bold text-on-surface">
                   Environment — {envDraft.name}
                 </h3>
@@ -2255,7 +2219,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 onClick={() => setEnvDraft(null)}
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <MaterialIcon name="close" className="text-lg" />
               </button>
             </div>
 
@@ -2303,7 +2267,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     }}
                     className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-icon-sm">delete</span>
+                    <MaterialIcon name="delete" className="text-icon-sm" />
                   </button>
                 </div>
               ))}
@@ -2356,7 +2320,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         <div data-testid="runner-share-modal" className="flex flex-col flex-1 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-outline-variant/60">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg text-primary">share</span>
+                <MaterialIcon name="share" className="text-lg text-primary" />
                 <h3 className="text-sm font-bold text-on-surface">
                   Share &amp; Import Test Flow
                 </h3>
@@ -2366,7 +2330,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 onClick={() => setIsShareOpen(false)}
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <MaterialIcon name="close" className="text-lg" />
               </button>
             </div>
 

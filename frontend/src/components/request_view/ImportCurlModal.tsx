@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -110,7 +111,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
           <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
             <div className="flex items-center gap-2">
               <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-lg">terminal</span>
+                <MaterialIcon name="terminal" className="text-lg" />
               </div>
               <div>
                 <DialogTitle className="text-sm font-bold text-on-surface">Import cURL</DialogTitle>
@@ -125,7 +126,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
               onClick={onClose}
               className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
             >
-              <span className="material-symbols-outlined text-lg">close</span>
+              <MaterialIcon name="close" className="text-lg" />
             </Button>
           </DialogHeader>
 
@@ -155,7 +156,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-icon-md mb-1">home</span>
+                <MaterialIcon name="home" className="text-icon-md mb-1" />
                 <span className="text-xs">Root Level</span>
               </button>
 
@@ -168,7 +169,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-icon-md mb-1">folder</span>
+                <MaterialIcon name="folder" className="text-icon-md mb-1" />
                 <span className="text-xs">Select Folder</span>
               </button>
 
@@ -181,7 +182,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-icon-md mb-1">create_new_folder</span>
+                <MaterialIcon name="create_new_folder" className="text-icon-md mb-1" />
                 <span className="text-xs">New Folder</span>
               </button>
             </div>
@@ -204,7 +205,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className="size-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
-                          <span className="material-symbols-outlined text-icon-md">folder_open</span>
+                          <MaterialIcon name="folder_open" className="text-icon-md" />
                         </div>
                         <div className="min-w-0 flex-1 text-xs">
                           {selectedFolderId ? (
@@ -226,7 +227,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
                         }}
                         className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">account_tree</span>
+                        <MaterialIcon name="account_tree" className="text-sm" />
                         <span>Browse...</span>
                       </button>
                     </div>
@@ -254,7 +255,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
 
           {error && (
             <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-error text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">error</span>
+              <MaterialIcon name="error" className="text-base" />
               <span>{error}</span>
             </div>
           )}
@@ -312,7 +313,7 @@ export const ImportCurlModal: React.FC<ImportCurlModalProps> = ({
             onClick={handleImportAsNewClick}
             className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs"
           >
-            <span className="material-symbols-outlined text-sm">add_circle</span>
+            <MaterialIcon name="add_circle" className="text-sm" />
             <span>Import as New Request</span>
           </Button>
         </DialogFooter>

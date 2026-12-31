@@ -1,4 +1,5 @@
 import React from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { HistoryItem } from '../../types/request';
 import { getMethodColor } from '../../constants/headers';
 
@@ -44,7 +45,7 @@ export const HistoryRailPanel: React.FC<HistoryRailPanelProps> = ({
       <div className="flex-1 overflow-y-auto space-y-1.5 custom-scrollbar">
         {historyList.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center text-on-surface-variant/60">
-            <span className="material-symbols-outlined text-icon-2xl opacity-40 mb-1">history</span>
+            <MaterialIcon name="history" className="text-icon-2xl opacity-40 mb-1" />
             <p className="text-xs">No request history yet</p>
             <p className="text-2xs text-on-surface-variant/40 mt-0.5">Executed requests will appear here</p>
           </div>
@@ -75,7 +76,7 @@ export const HistoryRailPanel: React.FC<HistoryRailPanelProps> = ({
                     className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-on-surface-variant hover:text-error hover:bg-surface-container transition-all cursor-pointer"
                     title="Delete from history"
                   >
-                    <span className="material-symbols-outlined text-ui">delete</span>
+                    <MaterialIcon name="delete" className="text-ui" />
                   </button>
                 </div>
               </div>

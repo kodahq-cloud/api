@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { ApiResponseState, HistoryItem } from '../../types/request';
 import { useI18n } from '../../utils/i18n';
 import { CodeEditor } from '../CodeEditor';
@@ -47,7 +48,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
         }`}
         title={t('request.requestHistory', 'Request History')}
       >
-        <span className="material-symbols-outlined text-icon-sm">history</span>
+        <MaterialIcon name="history" className="text-icon-sm" />
         <span className="text-label font-semibold">{t('request.history', 'History')}</span>
         {requestHistory && requestHistory.length > 0 && (
           <span className="px-1.5 py-0.2 rounded-full text-2xs font-mono font-bold bg-primary/20 text-primary">
@@ -63,7 +64,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
         >
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-surface-container-low border-b border-outline-variant">
             <div className="flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-base text-primary">history</span>
+              <MaterialIcon name="history" className="text-base text-primary" />
               <span className="text-xs font-bold text-on-surface">Request History</span>
               <span className="text-2xs font-mono px-1.5 py-0.2 rounded-full bg-surface-container text-on-surface-variant font-semibold">
                 {requestHistory?.length || 0}
@@ -84,7 +85,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                 onClick={() => setShowHistoryDropdown(false)}
                 className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-sm">close</span>
+                <MaterialIcon name="close" className="text-sm" />
               </button>
             </div>
           </div>
@@ -92,7 +93,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar max-h-80">
             {!requestHistory || requestHistory.length === 0 ? (
               <div className="py-8 text-center text-on-surface-variant/60">
-                <span className="material-symbols-outlined text-icon-xl opacity-40 mb-1">history</span>
+                <MaterialIcon name="history" className="text-icon-xl opacity-40 mb-1" />
                 <p className="text-xs font-medium">No history for this request</p>
                 <p className="text-2xs text-on-surface-variant/40 mt-0.5">Executions will be recorded here</p>
               </div>
@@ -138,7 +139,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
                             className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-on-surface-variant hover:text-error hover:bg-surface-container transition-all cursor-pointer"
                             title="Delete from history"
                           >
-                            <span className="material-symbols-outlined text-ui">delete</span>
+                            <MaterialIcon name="delete" className="text-ui" />
                           </button>
                         )}
                       </div>
@@ -162,15 +163,13 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
       <div className="flex-1 flex flex-col h-full bg-surface overflow-hidden relative">
         <div className="flex items-center justify-between px-4 py-2 bg-surface-container-low border-b border-outline-variant/60">
           <div className="flex items-center gap-2 text-xs text-on-surface-variant">
-            <span className="material-symbols-outlined text-base text-primary animate-spin">progress_activity</span>
+            <MaterialIcon name="progress_activity" className="text-base text-primary animate-spin" />
             <span className="font-medium">{t('request.sending', 'Sending Request...')}</span>
           </div>
           {historyButton}
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
-          <span className="material-symbols-outlined text-icon-2xl text-primary animate-spin mb-2">
-            progress_activity
-          </span>
+          <MaterialIcon name="progress_activity" className="text-icon-2xl text-primary animate-spin mb-2" />
           <p className="text-xs font-semibold text-on-surface">{t('request.sending', 'Sending Request...')}</p>
           <p className="text-label text-on-surface-variant mt-0.5">{t('request.waiting', 'Waiting for response from server')}</p>
         </div>
@@ -187,7 +186,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-on-surface-variant">
           <div className="size-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant/40 mb-2 border border-outline-variant/60 shadow-2xs">
-            <span className="material-symbols-outlined text-2xl">send</span>
+            <MaterialIcon name="send" className="text-2xl" />
           </div>
           <p className="text-xs font-semibold text-on-surface">{t('request.noResponseYet', 'No Response Yet')}</p>
           <p className="text-label text-on-surface-variant mt-0.5 max-w-xs">
@@ -274,11 +273,11 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             })()}
           </span>
           <span className="text-on-surface-variant font-mono flex items-center gap-1">
-            <span className="material-symbols-outlined text-sm">timer</span>
+            <MaterialIcon name="timer" className="text-sm" />
             Time: {response.timeMs} ms
           </span>
           <span className="text-on-surface-variant font-mono flex items-center gap-1">
-            <span className="material-symbols-outlined text-sm">data_usage</span>
+            <MaterialIcon name="data_usage" className="text-sm" />
             Size: {formatSize(response.sizeBytes)}
           </span>
         </div>
@@ -291,9 +290,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title={t('common.copy', 'Copy response')}
           >
-            <span className="material-symbols-outlined text-base">
-              {isCopied ? 'check' : 'content_copy'}
-            </span>
+            <MaterialIcon name={isCopied ? 'check' : 'content_copy'} className="text-base" />
           </button>
           <button
             type="button"
@@ -301,7 +298,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             title={t('request.downloadResponse', 'Download response')}
           >
-            <span className="material-symbols-outlined text-base">download</span>
+            <MaterialIcon name="download" className="text-base" />
           </button>
           {historyButton}
         </div>
@@ -501,13 +498,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
             {/* Header Summary */}
             <div className="p-3 bg-surface-container-low border border-outline-variant/60 rounded-xl flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span
-                  className={`material-symbols-outlined text-xl ${
-                    testExecution.passedCount === testExecution.totalCount ? 'text-success' : 'text-error'
-                  }`}
-                >
-                  {testExecution.passedCount === testExecution.totalCount ? 'check_circle' : 'cancel'}
-                </span>
+                <MaterialIcon name={testExecution.passedCount === testExecution.totalCount ? 'check_circle' : 'cancel'} className={`text-xl ${ testExecution.passedCount === testExecution.totalCount ? 'text-success' : 'text-error' }`} />
                 <span className="font-semibold text-xs text-on-surface">
                   {testExecution.passedCount} of {testExecution.totalCount} tests passed
                 </span>
@@ -568,7 +559,7 @@ export const ResponsePane: React.FC<ResponsePaneProps> = ({
           <div className="h-full overflow-y-auto p-3 space-y-2">
             {!pinnedBaseline ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-xs text-on-surface-variant/70 p-6">
-                <span className="material-symbols-outlined text-icon-xl mb-1">compare</span>
+                <MaterialIcon name="compare" className="text-icon-xl mb-1" />
                 <p>Click "Pin Baseline" above to save a response snapshot, then send another request to compare diffs.</p>
               </div>
             ) : (

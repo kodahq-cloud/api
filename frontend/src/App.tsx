@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from './components/icons/MaterialIcon';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { ForgotPassword } from './pages/ForgotPassword';
@@ -260,9 +261,7 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <FramelessTitleBar />
-        <span className="material-symbols-outlined animate-spin text-primary text-icon-2xl">
-          progress_activity
-        </span>
+        <MaterialIcon name="progress_activity" className="animate-spin text-primary text-icon-2xl" />
       </div>
     );
   }
@@ -391,7 +390,7 @@ export const App: React.FC = () => {
       {pendingApproval && currentView === 'workspace' && keyStatus === 'unlocked' && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full bg-surface-container-low border border-primary/40 rounded-xl p-4 shadow-2xl flex flex-col gap-3">
           <div className="flex items-start gap-2.5">
-            <span className="material-symbols-outlined text-primary text-icon-lg">devices</span>
+            <MaterialIcon name="devices" className="text-primary text-icon-lg" />
             <div className="flex-1 min-w-0">
               <h4 className="text-sm font-semibold text-on-surface">New Device Login Request</h4>
               <p className="text-xs text-on-surface-variant mt-0.5">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { ApiRequestItem } from '../../types/request';
 import {
   FindMatch,
@@ -246,7 +247,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-outline-variant/60 bg-surface-container-high/30 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg text-primary">find_replace</span>
+            <MaterialIcon name="find_replace" className="text-lg text-primary" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface">
               Find and Replace
             </h2>
@@ -261,7 +262,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             title="Close (Esc)"
             aria-label="Close Find and Replace"
           >
-            <span className="material-symbols-outlined text-base block">close</span>
+            <MaterialIcon name="close" className="text-base block" />
           </button>
         </div>
 
@@ -443,7 +444,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     title="Previous Match (Shift+Enter)"
                     aria-label="Previous Match"
                   >
-                    <span className="material-symbols-outlined text-icon-sm block">arrow_upward</span>
+                    <MaterialIcon name="arrow_upward" className="text-icon-sm block" />
                   </button>
                   <button
                     type="button"
@@ -452,7 +453,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                     title="Next Match (Enter)"
                     aria-label="Next Match"
                   >
-                    <span className="material-symbols-outlined text-icon-sm block">arrow_downward</span>
+                    <MaterialIcon name="arrow_downward" className="text-icon-sm block" />
                   </button>
                 </div>
               )}
@@ -462,12 +463,12 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
               {!query ? (
                 <div className="h-full flex flex-col items-center justify-center text-on-surface-variant/50 text-xs gap-1.5">
-                  <span className="material-symbols-outlined text-icon-xl">search</span>
+                  <MaterialIcon name="search" className="text-icon-xl" />
                   <span>Enter a keyword or pattern to search</span>
                 </div>
               ) : groupedMatches.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-on-surface-variant/60 text-xs gap-1.5">
-                  <span className="material-symbols-outlined text-icon-xl">search_off</span>
+                  <MaterialIcon name="search_off" className="text-icon-xl" />
                   <span>No matches for &ldquo;{query}&rdquo;</span>
                 </div>
               ) : (

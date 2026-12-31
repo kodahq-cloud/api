@@ -1,4 +1,5 @@
 import React from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Environment } from '../../types/request';
 import { CodeEditor } from '../CodeEditor';
 
@@ -39,7 +40,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
               className="px-2 py-0.5 rounded text-2xs font-medium text-on-surface-variant hover:text-on-surface bg-surface-container hover:bg-surface-container-high border border-outline-variant transition-colors cursor-pointer flex items-center gap-1"
               title="Open scripting help (Pre-test & Tests)"
             >
-              <span className="material-symbols-outlined text-sm">help</span>
+              <MaterialIcon name="help" className="text-sm" />
               <span>Help</span>
             </button>
           )}
@@ -110,7 +111,7 @@ export const RequestPreRequestTab: React.FC<RequestPreRequestTabProps> = ({
       {activeEnvironment && activeEnvironment.variables && activeEnvironment.variables.filter((v) => v.enabled && v.key).length > 0 && (
         <div className="p-2 bg-surface-container-low border border-outline-variant/60 rounded-lg flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1 text-2xs font-semibold text-on-surface">
-            <span className="material-symbols-outlined text-ui text-success">deployed_code</span>
+            <MaterialIcon name="deployed_code" className="text-ui text-success" />
             <span>{activeEnvironment.name || 'Environment'}:</span>
           </div>
           <div className="flex items-center gap-1 flex-wrap">

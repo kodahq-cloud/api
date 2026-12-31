@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import type { User } from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 
 interface BottomNavProps {
@@ -45,7 +46,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             activeTab === 'projects' && !menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
           }`}
         >
-          <span className="material-symbols-outlined text-xl">folder_open</span>
+          <MaterialIcon name="folder_open" className="text-xl" />
           <span>Projects</span>
         </button>
 
@@ -61,7 +62,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 activeTab === 'workspace' && !menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
               }`}
             >
-              <span className="material-symbols-outlined text-xl">corporate_fare</span>
+              <MaterialIcon name="corporate_fare" className="text-xl" />
               <span>Workspace</span>
             </button>
 
@@ -75,7 +76,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 activeTab === 'invoices' && !menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
               }`}
             >
-              <span className="material-symbols-outlined text-xl">receipt_long</span>
+              <MaterialIcon name="receipt_long" className="text-xl" />
               <span>Invoices</span>
             </button>
           </>
@@ -89,7 +90,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           }}
           className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-medium text-on-surface-variant"
         >
-          <span className="material-symbols-outlined text-xl">help</span>
+          <MaterialIcon name="help" className="text-xl" />
           <span>Help</span>
         </button>
 
@@ -100,7 +101,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             menuOpen ? 'text-primary bg-primary/10' : 'text-on-surface-variant'
           }`}
         >
-          <span className="material-symbols-outlined text-xl">menu</span>
+          <MaterialIcon name="menu" className="text-xl" />
           <span>Menu</span>
         </button>
       </nav>
@@ -134,7 +135,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high"
                   aria-label="Search"
                 >
-                  <span className="material-symbols-outlined text-xl">search</span>
+                  <MaterialIcon name="search" className="text-xl" />
                 </button>
               </div>
             )}
@@ -149,7 +150,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-outline-variant text-xs font-medium text-on-surface"
                 >
-                  <span className="material-symbols-outlined text-lg">swap_horiz</span>
+                  <MaterialIcon name="swap_horiz" className="text-lg" />
                   <span>Switch Workspace</span>
                 </button>
               )}
@@ -161,7 +162,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 }}
                 className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-outline-variant text-xs font-medium text-on-surface"
               >
-                <span className="material-symbols-outlined text-lg">settings</span>
+                <MaterialIcon name="settings" className="text-lg" />
                 <span>Settings</span>
               </button>
               {onOpenTrash && (
@@ -173,7 +174,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   }}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-outline-variant text-xs font-medium text-on-surface"
                 >
-                  <span className="material-symbols-outlined text-lg">delete</span>
+                  <MaterialIcon name="delete" className="text-lg" />
                   <span>Trash</span>
                 </button>
               )}
@@ -185,7 +186,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 }}
                 className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-container border border-destructive/30 text-xs font-medium text-destructive"
               >
-                <span className="material-symbols-outlined text-lg">logout</span>
+                <MaterialIcon name="logout" className="text-lg" />
                 <span>Log out</span>
               </button>
             </div>

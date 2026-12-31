@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../core/ui';
 import { CreateWorkspace } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
@@ -64,13 +65,13 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
     >
       <DialogHeader className="px-6 py-4 bg-surface-container-low border-outline-variant/60">
         <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary text-icon-lg">domain_add</span>
+          <MaterialIcon name="domain_add" className="text-primary text-icon-lg" />
           <DialogTitle className="font-headline-sm text-base font-bold text-on-surface">
             {t('workspace.createTitle', 'Create New Workspace')}
           </DialogTitle>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </Button>
       </DialogHeader>
 
@@ -78,7 +79,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
         <DialogBody className="p-6 space-y-4">
           {errorMessage && (
             <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-medium flex items-start gap-2">
-              <span className="material-symbols-outlined text-base shrink-0 mt-0.5">error</span>
+              <MaterialIcon name="error" className="text-base shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -113,12 +114,12 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           <Button type="submit" disabled={isSubmitting || !name.trim()}>
             {isSubmitting ? (
               <>
-                <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                <MaterialIcon name="progress_activity" className="text-base animate-spin" />
                 <span>{t('common.creating', 'Creating...')}</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-base">add_circle</span>
+                <MaterialIcon name="add_circle" className="text-base" />
                 <span>{t('workspace.createButton', 'Create Workspace')}</span>
               </>
             )}

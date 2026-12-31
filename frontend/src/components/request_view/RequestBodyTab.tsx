@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { BodyConfig, BodyType, KeyValuePair, Environment, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { CodeEditor } from '../CodeEditor';
@@ -285,7 +286,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
       {/* None */}
       {currentType === 'none' && (
         <div className="p-4 text-center text-on-surface-variant/70 border border-dashed border-outline-variant rounded-lg bg-surface-container-low">
-          <span className="material-symbols-outlined text-xl mb-0.5">block</span>
+          <MaterialIcon name="block" className="text-xl mb-0.5" />
           <p className="text-label font-medium text-on-surface">{t('request.noBody', 'This request does not have a body')}</p>
         </div>
       )}
@@ -357,13 +358,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                               className="flex items-center gap-1 px-1.5 py-0.5 rounded text-label font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
                             >
                               <span>{isFileType ? 'File' : 'Text'}</span>
-                              <span
-                                className={`material-symbols-outlined text-sm transition-transform ${
-                                  isTypeDropdownOpen ? 'rotate-180' : ''
-                                }`}
-                              >
-                                expand_more
-                              </span>
+                              <MaterialIcon name="expand_more" className={`text-sm transition-transform ${ isTypeDropdownOpen ? 'rotate-180' : '' }`} />
                             </button>
 
                             {isTypeDropdownOpen && (
@@ -413,7 +408,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                           <div className="flex items-center gap-1.5 py-0.5">
                             {item.fileName || item.value ? (
                               <div className="flex items-center gap-1 px-2 py-0.5 bg-primary/10 border border-primary/30 rounded-md text-2xs text-primary font-mono max-w-[180px]">
-                                <span className="material-symbols-outlined text-ui">attach_file</span>
+                                <MaterialIcon name="attach_file" className="text-ui" />
                                 <span className="truncate" title={item.fileName || item.value}>{item.fileName || item.value}</span>
                                 <button
                                   type="button"
@@ -430,12 +425,12 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                                   className="text-primary hover:text-error ml-1 cursor-pointer"
                                   title="Clear file"
                                 >
-                                  <span className="material-symbols-outlined text-xs">close</span>
+                                  <MaterialIcon name="close" className="text-xs" />
                                 </button>
                               </div>
                             ) : null}
                             <label className="px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant/60 rounded-md text-2xs font-medium text-on-surface-variant hover:text-on-surface cursor-pointer flex items-center gap-1 transition-colors">
-                              <span className="material-symbols-outlined text-xs">upload_file</span>
+                              <MaterialIcon name="upload_file" className="text-xs" />
                               <span>{item.fileName || item.value ? 'Change' : 'Select Files'}</span>
                               <input
                                 type="file"
@@ -500,7 +495,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                             onClick={() => handleDeleteFormData(index)}
                             className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                           >
-                            <span className="material-symbols-outlined text-ui">close</span>
+                            <MaterialIcon name="close" className="text-ui" />
                           </button>
                         )}
                       </td>
@@ -574,7 +569,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                           onClick={() => handleDeleteUrlencoded(index)}
                           className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                         >
-                          <span className="material-symbols-outlined text-ui">close</span>
+                          <MaterialIcon name="close" className="text-ui" />
                         </button>
                       )}
                     </td>
@@ -627,7 +622,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                   onClick={handleJsonBeautify}
                   className="text-2xs px-2 py-0.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-md text-primary hover:underline transition-colors cursor-pointer flex items-center gap-1 font-medium"
                 >
-                  <span className="material-symbols-outlined text-xs">auto_fix_high</span>
+                  <MaterialIcon name="auto_fix_high" className="text-xs" />
                   <span>{t('request.beautify', 'Beautify')}</span>
                 </button>
               )}
@@ -668,12 +663,12 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
       {currentType === 'binary' && (
         <div className="p-4 border border-dashed border-outline-variant/80 rounded-xl bg-surface-container-low flex flex-col items-center justify-center text-center space-y-2.5">
           <div className="size-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-xl">upload_file</span>
+            <MaterialIcon name="upload_file" className="text-xl" />
           </div>
           {body.binary?.fileName ? (
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 px-3 py-1 bg-surface-container border border-outline-variant rounded-lg text-xs font-mono text-on-surface">
-                <span className="material-symbols-outlined text-primary text-icon-sm">description</span>
+                <MaterialIcon name="description" className="text-primary text-icon-sm" />
                 <span className="font-bold">{body.binary.fileName}</span>
               </div>
               <div className="flex items-center justify-center gap-2">
@@ -720,7 +715,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 <p className="text-2xs text-on-surface-variant mt-0.5">Supported any image, pdf, archive, or binary stream</p>
               </div>
               <label className="px-3 py-1 bg-primary text-on-primary rounded-lg text-xs font-bold hover:bg-primary/90 transition-colors cursor-pointer inline-flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-icon-sm">attach_file</span>
+                <MaterialIcon name="attach_file" className="text-icon-sm" />
                 <span>Select File</span>
                 <input
                   type="file"
@@ -763,9 +758,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 disabled={isFetchingSchema}
                 className="px-2.5 py-1 bg-primary text-on-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/90 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
               >
-                <span className={`material-symbols-outlined text-icon-sm ${isFetchingSchema ? 'animate-spin' : ''}`}>
-                  {isFetchingSchema ? 'sync' : 'schema'}
-                </span>
+                <MaterialIcon name={isFetchingSchema ? 'sync' : 'schema'} className={`text-icon-sm ${isFetchingSchema ? 'animate-spin' : ''}`} />
                 <span>{isFetchingSchema ? 'Fetching...' : 'Fetch Schema'}</span>
               </button>
 
@@ -779,7 +772,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                       : 'bg-surface border-outline-variant text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-icon-sm">account_tree</span>
+                  <MaterialIcon name="account_tree" className="text-icon-sm" />
                   <span>Schema Explorer</span>
                 </button>
               )}
@@ -789,7 +782,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                 onClick={handleBeautifyGraphQL}
                 className="px-2.5 py-1 bg-surface border border-outline-variant rounded-lg text-xs font-medium text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer flex items-center gap-1"
               >
-                <span className="material-symbols-outlined text-icon-sm">auto_fix_high</span>
+                <MaterialIcon name="auto_fix_high" className="text-icon-sm" />
                 <span>Beautify</span>
               </button>
             </div>
@@ -819,7 +812,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
 
           {schemaError && (
             <div className="p-2 bg-error/10 border border-error/20 rounded-lg text-xs text-error flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-icon-sm">error</span>
+              <MaterialIcon name="error" className="text-icon-sm" />
               <span>{schemaError}</span>
             </div>
           )}
@@ -831,7 +824,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
               <div className="w-64 border border-outline-variant rounded-xl bg-surface-container-lowest p-3 flex flex-col max-h-[360px] overflow-y-auto shrink-0 animate-fade-in text-xs">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/60">
                   <span className="font-bold text-on-surface flex items-center gap-1">
-                    <span className="material-symbols-outlined text-base text-primary">account_tree</span>
+                    <MaterialIcon name="account_tree" className="text-base text-primary" />
                     <span>Schema Docs</span>
                   </span>
                   <button
@@ -839,7 +832,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                     onClick={() => setSchemaExplorerOpen(false)}
                     className="text-on-surface-variant hover:text-on-surface cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-base">close</span>
+                    <MaterialIcon name="close" className="text-base" />
                   </button>
                 </div>
 
@@ -857,7 +850,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                         <span className="font-mono font-semibold text-on-surface group-hover:text-primary">{q.name}</span>
                         <div className="text-2xs text-on-surface-variant/70 font-mono truncate">{q.returnType}</div>
                       </div>
-                      <span className="material-symbols-outlined text-ui text-primary opacity-0 group-hover:opacity-100 transition-opacity">add</span>
+                      <MaterialIcon name="add" className="text-ui text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                   ))}
                 </div>
@@ -877,7 +870,7 @@ export const RequestBodyTab: React.FC<RequestBodyTabProps> = ({
                           <span className="font-mono font-semibold text-on-surface group-hover:text-warning">{m.name}</span>
                           <div className="text-2xs text-on-surface-variant/70 font-mono truncate">{m.returnType}</div>
                         </div>
-                        <span className="material-symbols-outlined text-ui text-warning opacity-0 group-hover:opacity-100 transition-opacity">add</span>
+                        <MaterialIcon name="add" className="text-ui text-warning opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     ))}
                   </div>

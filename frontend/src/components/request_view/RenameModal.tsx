@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../../core/ui';
 
 export interface RenameTarget {
@@ -65,7 +66,7 @@ export const RenameModal: React.FC<RenameModalProps> = ({
     >
       <DialogHeader className="p-0 pb-3 mb-3 bg-transparent border-outline-variant">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">edit</span>
+          <MaterialIcon name="edit" className="text-primary" />
           <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
             Rename {isFolder ? 'Folder' : 'Request'}
           </DialogTitle>
@@ -76,7 +77,7 @@ export const RenameModal: React.FC<RenameModalProps> = ({
           onClick={onClose}
           className="size-7 text-on-surface-variant hover:text-on-surface"
         >
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </Button>
       </DialogHeader>
 

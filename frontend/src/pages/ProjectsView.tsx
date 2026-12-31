@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import { LocalProject, LocalWorkspace } from '../types/workspace';
 import { useToast } from '../components/Toast';
 import { ProjectMembersModal } from '../components/ProjectMembersModal';
@@ -234,9 +235,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-xl text-on-surface-variant hover:text-on-surface transition-all flex items-center justify-center cursor-pointer disabled:opacity-50 shadow-2xs"
               title={t('projects.refresh', 'Refresh Projects')}
             >
-              <span className={`material-symbols-outlined text-base ${isLoading ? 'animate-spin text-primary' : ''}`}>
-                sync
-              </span>
+              <MaterialIcon name="sync" className={`text-base ${isLoading ? 'animate-spin text-primary' : ''}`} />
             </button>
           )}
 
@@ -257,7 +256,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   : 'bg-primary hover:bg-primary/90 text-on-primary shadow-2xs hover:shadow-xs active:scale-98 cursor-pointer'
               }`}
             >
-              <span className="material-symbols-outlined text-base">add</span>
+              <MaterialIcon name="add" className="text-base" />
               {t('projects.createNew', 'Create New Project')}
             </button>
           )}
@@ -267,7 +266,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       {/* Workspace Disabled Banner */}
       {isWorkspaceDisabled && (
         <div className="mx-6 mt-4 p-3.5 rounded-xl bg-warning/10 border border-warning/30 flex items-center gap-2.5 text-xs text-warning select-none animate-fade-in shrink-0">
-          <span className="material-symbols-outlined text-xl text-warning shrink-0">lock</span>
+          <MaterialIcon name="lock" className="text-xl text-warning shrink-0" />
           <span className="flex-1 font-medium">
             {t('projects.workspaceDisabledBanner', 'Ruang kerja ini tidak aktif atau kedaluwarsa. Silakan selesaikan pembayaran tagihan untuk mengaktifkan project.')}
           </span>
@@ -278,9 +277,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       <div className="px-6 py-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border-b border-outline-variant/40 bg-surface-container-low/40 shrink-0">
         {/* Search Input with Clear Button */}
         <div className="relative w-full md:w-72">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-base">
-            search
-          </span>
+          <MaterialIcon name="search" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-base" />
           <input
             type="text"
             value={searchQuery}
@@ -295,7 +292,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-0.5 rounded cursor-pointer transition-colors"
               title="Clear search"
             >
-              <span className="material-symbols-outlined text-sm">close</span>
+              <MaterialIcon name="close" className="text-sm" />
             </button>
           )}
         </div>
@@ -344,7 +341,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         {filteredProjects.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-56 text-center border border-dashed border-outline-variant/60 rounded-2xl p-6 bg-surface-container-low animate-fade-in">
             <div className="size-12 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant/50 mb-2 border border-outline-variant/50 shadow-2xs">
-              <span className="material-symbols-outlined text-2xl">folder_off</span>
+              <MaterialIcon name="folder_off" className="text-2xl" />
             </div>
             <h3 className="font-headline-sm text-xs font-semibold text-on-surface">{t('projects.noProjects', 'No Projects Found')}</h3>
             <p className="font-body-sm text-label text-on-surface-variant mt-0.5 max-w-sm">
@@ -413,9 +410,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                           }`}
                           title={writeBlocked ? writeBlockedMessage : 'Project actions'}
                         >
-                          <span className="material-symbols-outlined text-icon-sm">
-                            {writeBlocked ? 'lock' : 'more_vert'}
-                          </span>
+                          <MaterialIcon name={writeBlocked ? 'lock' : 'more_vert'} className="text-icon-sm" />
                         </button>
 
                         {!writeBlocked && activeMenuProjectId === project.id && (
@@ -432,7 +427,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                                 }}
                                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                               >
-                                <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">edit</span>
+                                <MaterialIcon name="edit" className="text-icon-sm text-on-surface-variant" />
                                 <span>{t('projects.editProject', 'Edit Project')}</span>
                               </button>
                             )}
@@ -448,7 +443,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                                 }}
                                 className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                               >
-                                <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">group</span>
+                                <MaterialIcon name="group" className="text-icon-sm text-on-surface-variant" />
                                 <span>{t('projects.manageMembers', 'Manage Members')}</span>
                               </button>
                             )}
@@ -458,7 +453,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                               onClick={(e) => handleDuplicateProject(project, e)}
                               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                             >
-                              <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
+                              <MaterialIcon name="content_copy" className="text-icon-sm text-on-surface-variant" />
                               <span>{t('projects.duplicate', 'Duplicate')}</span>
                             </button>
 
@@ -470,7 +465,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                                   onClick={(e) => handleOpenDelete(project, e)}
                                   className="w-full px-3 py-1.5 text-left text-xs text-error hover:bg-error/10 flex items-center gap-2 cursor-pointer transition-colors"
                                 >
-                                  <span className="material-symbols-outlined text-icon-sm text-error">delete</span>
+                                  <MaterialIcon name="delete" className="text-icon-sm text-error" />
                                   <span>{t('projects.delete', 'Delete Project')}</span>
                                 </button>
                               </>
@@ -535,7 +530,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   }}
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">open_in_new</span>
+                  <MaterialIcon name="open_in_new" className="text-icon-sm text-on-surface-variant" />
                   <span>{t('projects.openProject', 'Open Project')}</span>
                 </button>
               )}
@@ -550,7 +545,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   }}
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">edit</span>
+                  <MaterialIcon name="edit" className="text-icon-sm text-on-surface-variant" />
                   <span>{t('projects.editProject', 'Edit Project')}</span>
                 </button>
               )}
@@ -566,7 +561,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   }}
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">group</span>
+                  <MaterialIcon name="group" className="text-icon-sm text-on-surface-variant" />
                   <span>{t('projects.manageMembers', 'Manage Members')}</span>
                 </button>
               )}
@@ -581,7 +576,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   }}
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
+                  <MaterialIcon name="content_copy" className="text-icon-sm text-on-surface-variant" />
                   <span>{t('projects.duplicate', 'Duplicate')}</span>
                 </button>
               )}
@@ -598,7 +593,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     }}
                     className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center gap-2 cursor-pointer transition-colors"
                   >
-                    <span className="material-symbols-outlined text-icon-sm text-error">delete</span>
+                    <MaterialIcon name="delete" className="text-icon-sm text-error" />
                     <span>{t('projects.delete', 'Delete Project')}</span>
                   </button>
                 </>
@@ -624,7 +619,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                       : 'text-on-surface hover:bg-surface-container-high cursor-pointer'
                   }`}
                 >
-                  <span className={`material-symbols-outlined text-icon-sm ${writeBlocked ? 'text-on-surface-variant/40' : 'text-primary'}`}>add</span>
+                  <MaterialIcon name="add" className={`text-icon-sm ${writeBlocked ? 'text-on-surface-variant/40' : 'text-primary'}`} />
                   <span>{t('projects.createNew', 'Create New Project')}</span>
                 </button>
               )}
@@ -639,7 +634,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   disabled={isLoading}
                   className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
                 >
-                  <span className={`material-symbols-outlined text-icon-sm text-on-surface-variant ${isLoading ? 'animate-spin' : ''}`}>sync</span>
+                  <MaterialIcon name="sync" className={`text-icon-sm text-on-surface-variant ${isLoading ? 'animate-spin' : ''}`} />
                   <span>{t('projects.refresh', 'Refresh Projects')}</span>
                 </button>
               )}
@@ -654,14 +649,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-outline-variant">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">create_new_folder</span>
+                <MaterialIcon name="create_new_folder" className="text-primary" />
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">{t('projects.createNew', 'Create New Project')}</h3>
               </div>
               <button
                 onClick={() => setShowCreateModal(false)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-xl">close</span>
+                <MaterialIcon name="close" className="text-xl" />
               </button>
             </div>
 
@@ -707,7 +702,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   className="px-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>{isSubmittingCreate ? t('projects.creating', 'Creating...') : t('projects.create', 'Create Project')}</span>
-                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  <MaterialIcon name="arrow_forward" className="text-base" />
                 </button>
               </div>
             </form>
@@ -721,14 +716,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-xl shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-outline-variant">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">edit_note</span>
+                <MaterialIcon name="edit_note" className="text-primary" />
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">{t('projects.editProject', 'Edit Project')}</h3>
               </div>
               <button
                 onClick={() => setEditingProject(null)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-xl">close</span>
+                <MaterialIcon name="close" className="text-xl" />
               </button>
             </div>
 
@@ -774,7 +769,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   className="px-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>{isSubmittingEdit ? t('projects.saving', 'Saving...') : t('projects.saveChanges', 'Save Changes')}</span>
-                  <span className="material-symbols-outlined text-base">check</span>
+                  <MaterialIcon name="check" className="text-base" />
                 </button>
               </div>
             </form>
@@ -788,7 +783,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           <div className="w-full max-w-md bg-surface-container border border-error/30 rounded-xl shadow-2xl p-6 relative">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-outline-variant">
               <div className="flex items-center gap-2 text-error">
-                <span className="material-symbols-outlined text-error">delete_forever</span>
+                <MaterialIcon name="delete_forever" className="text-error" />
                 <h3 className="font-headline-sm text-headline-sm text-on-surface">
                   {t('projects.deleteTitle', 'Delete Project')}
                 </h3>
@@ -798,13 +793,13 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 onClick={() => setProjectToDelete(null)}
                 className="text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-xl">close</span>
+                <MaterialIcon name="close" className="text-xl" />
               </button>
             </div>
 
             <form onSubmit={handleDeleteSubmit} className="space-y-4">
               <div className="bg-error/10 border border-error/20 rounded-lg p-3 text-xs text-on-surface flex items-start gap-2.5">
-                <span className="material-symbols-outlined text-error text-lg shrink-0 mt-0.5">warning</span>
+                <MaterialIcon name="warning" className="text-error text-lg shrink-0 mt-0.5" />
                 <p>
                   {t('projects.deleteWarning', 'Are you sure you want to delete ')}
                   <strong className="font-semibold text-error font-mono">{projectToDelete.name}</strong>?
@@ -827,11 +822,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   className="px-4 py-2 bg-error hover:bg-error/90 text-on-error rounded-lg font-label-xs text-label-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingDelete && (
-                    <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                    <MaterialIcon name="progress_activity" className="text-base animate-spin" />
                   )}
                   <span>{isSubmittingDelete ? t('projects.deleting', 'Deleting...') : t('projects.confirmDelete', 'Delete Project')}</span>
                   {!isSubmittingDelete && (
-                    <span className="material-symbols-outlined text-base">delete</span>
+                    <MaterialIcon name="delete" className="text-base" />
                   )}
                 </button>
               </div>

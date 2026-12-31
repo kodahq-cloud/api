@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../../core/ui';
 import { ApiFolder, ApiRequestItem } from '../../types/request';
 
@@ -63,7 +64,7 @@ export const SaveTargetModal: React.FC<SaveTargetModalProps> = ({
     >
       <DialogHeader className="p-0 pb-3 mb-3 bg-transparent border-outline-variant">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">save</span>
+          <MaterialIcon name="save" className="text-primary" />
           <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
             Save to Location
           </DialogTitle>
@@ -74,7 +75,7 @@ export const SaveTargetModal: React.FC<SaveTargetModalProps> = ({
           onClick={onClose}
           className="size-7 text-on-surface-variant hover:text-on-surface"
         >
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </Button>
       </DialogHeader>
 
@@ -110,9 +111,7 @@ export const SaveTargetModal: React.FC<SaveTargetModalProps> = ({
                 </option>
               ))}
             </select>
-            <span className="material-symbols-outlined text-lg text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
-              expand_more
-            </span>
+            <MaterialIcon name="expand_more" className="text-lg text-on-surface-variant pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
           </div>
         </div>
       </div>

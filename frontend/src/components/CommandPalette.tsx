@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Dialog } from '../../../../core/ui';
 import { LocalWorkspace, LocalProject } from '../types/workspace';
 import { TabType } from './Sidebar';
@@ -277,9 +278,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     >
         {/* Search Input Bar */}
         <div className="flex items-center px-4 py-3 border-b border-outline-variant bg-surface-container-low gap-3">
-          <span className="material-symbols-outlined text-xl text-primary shrink-0">
-            search
-          </span>
+          <MaterialIcon name="search" className="text-xl text-primary shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -320,13 +319,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`material-symbols-outlined text-lg shrink-0 ${
-                        isSelected ? 'text-primary' : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {item.icon}
-                    </span>
+                    <MaterialIcon name={item.icon} className={`text-lg shrink-0 ${ isSelected ? 'text-primary' : 'text-on-surface-variant' }`} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="truncate">{item.title}</span>

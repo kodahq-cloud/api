@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -53,6 +54,8 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const [importMode, setImportMode] = useState<'file' | 'paste' | 'bruno'>('file');
+  const [pasteContent, setPasteContent] = useState<string>('');
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -87,6 +90,8 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
         setSelectedFolderId(folders[0].id);
       }
     } else {
+      setImportMode('file');
+      setPasteContent('');
       setFileName(null);
       setError(null);
       setPreview(null);
@@ -98,6 +103,27 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleModeChange = (mode: 'file' | 'paste' | 'bruno') => {
+    if (mode === importMode) return;
+    setImportMode(mode);
+    setError(null);
+    setPreview(null);
+    setConflictState(null);
+    setApplyToAll(false);
+    setFileName(null);
+    if (mode !== 'paste') {
+      setPasteContent('');
+    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (folderInputRef.current) folderInputRef.current.value = '';
+  };
+
+  const handlePasteChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setPasteContent(value);
+    validateAndPreview(value);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -291,12 +317,12 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
           <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
             <div className="flex items-center gap-2">
               <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-lg">upload_file</span>
+                <MaterialIcon name="upload_file" className="text-lg" />
               </div>
               <div>
                 <DialogTitle className="text-sm font-bold text-on-surface">Import Collection</DialogTitle>
                 <DialogDescription className="text-label text-on-surface-variant">
-                  Supports Postman Collection & Koda API JSON formats
+                  Upload a file, paste Postman/spec JSON, or import a Bruno folder
                 </DialogDescription>
               </div>
             </div>
@@ -306,44 +332,139 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               onClick={onClose}
               className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
             >
-              <span className="material-symbols-outlined text-lg">close</span>
+              <MaterialIcon name="close" className="text-lg" />
             </Button>
           </DialogHeader>
 
           {/* Content */}
           <DialogBody className="p-4 space-y-4 text-xs">
-          {/* Dropzone */}
+          {/* Import Source Tabs */}
           <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
-              isDragging
-                ? 'border-primary bg-primary/5 scale-[1.01]'
-                : 'border-outline-variant/80 hover:border-primary/60 bg-surface-container-lowest/50'
-            }`}
+            role="tablist"
+            aria-label="Import source"
+            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-container-lowest border border-outline-variant/80"
           >
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept=".json,.koda.json,.yaml,.yml,.har,.bru,application/json,application/x-yaml,text/yaml"
-              className="hidden"
-            />
-            <span className="material-symbols-outlined text-4xl text-primary/80 mb-1.5">
-              cloud_upload
-            </span>
-            <p className="font-semibold text-on-surface text-sm">
-              {fileName ? fileName : 'Click to upload or drag & drop collection/spec file'}
-            </p>
-            <p className="text-label text-on-surface-variant mt-1">
-              Supports Postman, OpenAPI/Swagger, HAR, Insomnia, Bruno (.bru / folder), Git YAML, and Koda API (.koda.json)
-            </p>
-            <div className="mt-3 flex justify-center" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={importMode === 'file'}
+              data-testid="import-tab-file"
+              onClick={() => handleModeChange('file')}
+              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                importMode === 'file'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              <MaterialIcon name="upload_file" className="text-icon-sm" />
+              <span>Upload File</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={importMode === 'paste'}
+              data-testid="import-tab-paste"
+              onClick={() => handleModeChange('paste')}
+              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                importMode === 'paste'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              <MaterialIcon name="content_paste" className="text-icon-sm" />
+              <span>Paste Raw</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={importMode === 'bruno'}
+              data-testid="import-tab-bruno"
+              onClick={() => handleModeChange('bruno')}
+              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                importMode === 'bruno'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              <MaterialIcon name="folder_open" className="text-icon-sm" />
+              <span>Bruno Folder</span>
+            </button>
+          </div>
+
+          {/* Tab Panel: Upload File */}
+          {importMode === 'file' && (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
+                isDragging
+                  ? 'border-primary bg-primary/5 scale-[1.01]'
+                  : 'border-outline-variant/80 hover:border-primary/60 bg-surface-container-lowest/50'
+              }`}
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".json,.koda.json,.yaml,.yml,.har,.bru,application/json,application/x-yaml,text/yaml"
+                className="hidden"
+              />
+              <MaterialIcon name="cloud_upload" className="text-4xl text-primary/80 mb-1.5" />
+              <p className="font-semibold text-on-surface text-sm">
+                {fileName ? fileName : 'Click to upload or drag & drop collection/spec file'}
+              </p>
+              <p className="text-label text-on-surface-variant mt-1">
+                Supports Postman, OpenAPI/Swagger, HAR, Insomnia, Bruno (.bru), Git YAML, and Koda API (.koda.json)
+              </p>
+            </div>
+          )}
+
+          {/* Tab Panel: Paste Raw JSON/YAML */}
+          {importMode === 'paste' && (
+            <div className="space-y-1.5 animate-fade-in">
+              <div className="flex items-center justify-between">
+                <label className="text-label font-medium text-on-surface-variant">
+                  Paste Postman JSON, Koda API JSON, OpenAPI/Swagger, HAR, or Insomnia content:
+                </label>
+                {pasteContent && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasteContent('');
+                      setPreview(null);
+                      setError(null);
+                    }}
+                    className="text-label font-semibold text-on-surface-variant hover:text-error cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <textarea
+                data-testid="import-paste-textarea"
+                value={pasteContent}
+                onChange={handlePasteChange}
+                rows={8}
+                spellCheck={false}
+                placeholder={'{\n  "info": {\n    "name": "My Postman Collection",\n    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"\n  },\n  "item": []\n}'}
+                className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant focus:border-primary focus:outline-none p-3 font-mono text-xs text-on-surface placeholder:text-on-surface-variant/50 resize-y"
+              />
+            </div>
+          )}
+
+          {/* Tab Panel: Bruno Folder */}
+          {importMode === 'bruno' && (
+            <div
+              onClick={() => folderInputRef.current?.click()}
+              className="border-2 border-dashed border-outline-variant/80 hover:border-primary/60 bg-surface-container-lowest/50 rounded-xl p-8 text-center cursor-pointer transition-all animate-fade-in"
+            >
               <input
                 type="file"
                 ref={folderInputRef}
@@ -351,15 +472,20 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                 {...({ webkitdirectory: '', directory: '' } as any)}
                 className="hidden"
               />
-              <button
-                type="button"
-                onClick={() => folderInputRef.current?.click()}
-                className="px-3 py-1 rounded-lg text-label font-semibold bg-surface-container-high hover:bg-surface-container-highest text-on-surface border border-outline-variant cursor-pointer"
-              >
-                Import Bruno Folder (.bru)
-              </button>
+              <MaterialIcon name="folder_open" className="text-4xl text-primary/80 mb-1.5" />
+              <p className="font-semibold text-on-surface text-sm">
+                {fileName ? fileName : 'Select a Bruno Collection Folder'}
+              </p>
+              <p className="text-label text-on-surface-variant mt-1">
+                Scans the folder recursively for <code className="font-mono">.bru</code> requests and <code className="font-mono">bruno.json</code>
+              </p>
+              <div className="mt-3 flex justify-center">
+                <span className="px-3.5 py-1.5 rounded-lg text-label font-semibold bg-surface-container-high text-on-surface border border-outline-variant">
+                  {fileName ? 'Change Folder' : 'Browse Bruno Folder'}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Import Destination Selection */}
           <div className="space-y-2 pt-2 border-t border-outline-variant/60">
@@ -377,7 +503,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-lg mb-1">home</span>
+                <MaterialIcon name="home" className="text-lg mb-1" />
                 <span className="text-xs">Root Level</span>
               </button>
 
@@ -390,7 +516,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-lg mb-1">folder</span>
+                <MaterialIcon name="folder" className="text-lg mb-1" />
                 <span className="text-xs">Select Folder</span>
               </button>
 
@@ -403,7 +529,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     : 'border-outline-variant hover:border-outline-variant/80 bg-surface-container-lowest/60 text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-lg mb-1">create_new_folder</span>
+                <MaterialIcon name="create_new_folder" className="text-lg mb-1" />
                 <span className="text-xs">New Folder</span>
               </button>
             </div>
@@ -426,7 +552,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className="size-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
-                          <span className="material-symbols-outlined text-icon-md">folder_open</span>
+                          <MaterialIcon name="folder_open" className="text-icon-md" />
                         </div>
                         <div className="min-w-0 flex-1 text-xs">
                           {selectedFolderId ? (
@@ -448,7 +574,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                         }}
                         className="px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label font-semibold text-on-surface flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm">account_tree</span>
+                        <MaterialIcon name="account_tree" className="text-sm" />
                         <span>Browse...</span>
                       </button>
                     </div>
@@ -477,7 +603,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
           {/* Error Message */}
           {error && (
             <div className="p-3 bg-error/10 border border-error/20 rounded-xl text-error text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">error</span>
+              <MaterialIcon name="error" className="text-base" />
               <span>{error}</span>
             </div>
           )}
@@ -501,21 +627,29 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     ? 'Koda API Backup'
                     : preview.format === 'openapi'
                       ? 'OpenAPI / Swagger'
-                      : 'Postman v2.1'}
+                      : preview.format === 'bruno'
+                        ? 'Bruno'
+                        : preview.format === 'har'
+                          ? 'HAR'
+                          : preview.format === 'insomnia'
+                            ? 'Insomnia'
+                            : preview.format === 'yaml'
+                              ? 'YAML'
+                              : 'Postman v2.1'}
                 </span>
               </div>
               <div className="flex items-center gap-4 text-on-surface">
                 <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-icon-sm text-warning">folder</span>
+                  <MaterialIcon name="folder" className="text-icon-sm text-warning" />
                   <span><strong>{preview.folders.length}</strong> Folders</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-icon-sm text-success">http</span>
+                  <MaterialIcon name="http" className="text-icon-sm text-success" />
                   <span><strong>{preview.requests.length}</strong> Requests</span>
                 </div>
                 {preview.environments.length > 0 && (
                   <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-icon-sm text-primary">tune</span>
+                    <MaterialIcon name="tune" className="text-icon-sm text-primary" />
                     <span><strong>{preview.environments.length}</strong> Environments</span>
                   </div>
                 )}
@@ -534,7 +668,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 text-warning font-bold text-xs">
-                    <span className="material-symbols-outlined text-lg">warning</span>
+                    <MaterialIcon name="warning" className="text-lg" />
                     <span>Duplicate Request Found</span>
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-warning/20 text-warning text-2xs font-bold">
@@ -552,7 +686,7 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
                     </span>
                   </div>
                   <div className="text-label text-on-surface-variant flex items-center gap-1">
-                    <span className="material-symbols-outlined text-ui">folder</span>
+                    <MaterialIcon name="folder" className="text-ui" />
                     <span className="truncate">{currentConflict.folderPath}</span>
                   </div>
                 </div>
@@ -634,12 +768,12 @@ export const ImportPostmanModal: React.FC<ImportPostmanModalProps> = ({
             >
               {isLoading ? (
                 <>
-                  <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                  <MaterialIcon name="progress_activity" className="text-sm animate-spin" />
                   <span>Importing...</span>
                 </>
               ) : (
                 <>
-                  <span className="material-symbols-outlined text-sm">download</span>
+                  <MaterialIcon name="download" className="text-sm" />
                   <span>Import Collection</span>
                 </>
               )}

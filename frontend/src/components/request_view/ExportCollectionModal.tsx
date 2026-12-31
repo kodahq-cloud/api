@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -440,7 +441,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               onChange={() => toggleFolder(folder.id)}
               className="size-3.5 rounded border-outline-variant accent-primary"
             />
-            <span className="material-symbols-outlined text-sm text-warning">folder</span>
+            <MaterialIcon name="folder" className="text-sm text-warning" />
             <span className="truncate">{folder.name}</span>
           </label>
           {directReqs.map((req) => (
@@ -542,7 +543,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
         <DialogHeader className="p-4 bg-transparent border-outline-variant/60">
           <div className="flex items-center gap-2">
             <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-lg">download</span>
+              <MaterialIcon name="download" className="text-lg" />
             </div>
             <div>
               <DialogTitle className="text-sm font-bold text-on-surface">
@@ -559,7 +560,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
             onClick={onClose}
             className="size-7 text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </Button>
         </DialogHeader>
 
@@ -585,9 +586,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-xs">{card.label}</span>
                     {format === card.id && (
-                      <span className="material-symbols-outlined text-base text-primary">
-                        check_circle
-                      </span>
+                      <MaterialIcon name="check_circle" className="text-base text-primary" />
                     )}
                   </div>
                   <span className="text-2xs text-on-surface-variant font-normal">
@@ -805,7 +804,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
           {/* OpenAPI Protocol Warning */}
           {skippedProtocolCount > 0 && (
             <div className="bg-warning/10 border border-warning/30 rounded-xl p-2.5 flex items-start gap-2 text-label text-warning">
-              <span className="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
+              <MaterialIcon name="warning" className="text-base shrink-0 mt-0.5" />
               <span>
                 {t(
                   'export.openApiSkippedWarning',
@@ -905,9 +904,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
             onClick={() => setShowPreview((prev) => !prev)}
             className="rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
           >
-            <span className="material-symbols-outlined text-icon-sm">
-              {showPreview ? 'visibility_off' : 'visibility'}
-            </span>
+            <MaterialIcon name={showPreview ? 'visibility_off' : 'visibility'} className="text-icon-sm" />
             <span>
               {showPreview
                 ? t('export.hidePreview', 'Hide Preview')
@@ -931,9 +928,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               onClick={handleCopy}
               className="rounded-xl font-semibold border-outline-variant bg-surface-container-high hover:bg-surface-container-highest text-on-surface"
             >
-              <span className="material-symbols-outlined text-sm">
-                {copied ? 'check' : 'content_copy'}
-              </span>
+              <MaterialIcon name={copied ? 'check' : 'content_copy'} className="text-sm" />
               <span>
                 {copied ? t('export.copied', 'Copied!') : t('export.copy', 'Copy')}
               </span>
@@ -945,7 +940,7 @@ export const ExportCollectionModal: React.FC<ExportCollectionModalProps> = ({
               onClick={handleExport}
               className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs"
             >
-              <span className="material-symbols-outlined text-sm">file_download</span>
+              <MaterialIcon name="file_download" className="text-sm" />
               <span>
                 {format === 'openapi-yaml'
                   ? t('export.downloadYaml', 'Download .yaml')

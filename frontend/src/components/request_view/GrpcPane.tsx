@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { ApiRequestItem, Environment, KeyValuePair, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { CodeEditor } from '../CodeEditor';
@@ -324,9 +325,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
             className="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
             title="Discover services via gRPC Server Reflection"
           >
-            <span className={`material-symbols-outlined text-icon-sm ${isReflecting ? 'animate-spin' : ''}`}>
-              {isReflecting ? 'progress_activity' : 'sync'}
-            </span>
+            <MaterialIcon name={isReflecting ? 'progress_activity' : 'sync'} className={`text-icon-sm ${isReflecting ? 'animate-spin' : ''}`} />
             <span>Reflect</span>
           </button>
 
@@ -343,12 +342,12 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
           >
             {isLoading ? (
               <>
-                <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                <MaterialIcon name="progress_activity" className="text-base animate-spin" />
                 <span>Invoking...</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-base">play_arrow</span>
+                <MaterialIcon name="play_arrow" className="text-base" />
                 <span>Invoke RPC</span>
               </>
             )}
@@ -461,7 +460,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                     onClick={handleAddHeader}
                     className="px-2.5 py-1 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 transition-colors flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-sm">add</span>
+                    <MaterialIcon name="add" className="text-sm" />
                     <span>Add Key</span>
                   </button>
                 </div>
@@ -494,7 +493,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
                         onClick={() => handleDeleteHeader(h.id)}
                         className="p-1 text-on-surface-variant hover:text-error transition-colors"
                       >
-                        <span className="material-symbols-outlined text-base">close</span>
+                        <MaterialIcon name="close" className="text-base" />
                       </button>
                     </div>
                   ))}
@@ -637,7 +636,7 @@ export const GrpcPane: React.FC<GrpcPaneProps> = ({
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant p-6">
               <div className="size-12 rounded-xl bg-surface-container-high flex items-center justify-center text-proto-grpc mb-2 border border-outline-variant/60">
-                <span className="material-symbols-outlined text-2xl">terminal</span>
+                <MaterialIcon name="terminal" className="text-2xl" />
               </div>
               <p className="text-xs font-semibold text-on-surface">gRPC Response</p>
               <p className="text-label text-on-surface-variant mt-0.5 max-w-xs">

@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { ApiRequestItem, HttpMethod, RequestProtocol } from '../../types/request';
 import { METHOD_COLORS, getMethodColor } from '../../constants/headers';
 import { useI18n } from '../../utils/i18n';
@@ -159,7 +160,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               className="p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest cursor-pointer shrink-0 ml-0.5 flex items-center justify-center"
               title={t('common.close', 'Close tab')}
             >
-              <span className="material-symbols-outlined text-ui">close</span>
+              <MaterialIcon name="close" className="text-ui" />
             </button>
           </div>
         );
@@ -182,7 +183,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
           className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors cursor-pointer shrink-0 mb-1"
           title={t('request.newTab', 'New Tab (Click for HTTP, Right-Click for more protocols)')}
         >
-          <span className="material-symbols-outlined text-lg">add</span>
+          <MaterialIcon name="add" className="text-lg" />
         </button>
 
         {showProtocolDropdown && (
@@ -201,7 +202,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-primary">http</span>
+              <MaterialIcon name="http" className="text-base text-primary" />
               <span>HTTP / REST</span>
             </button>
             <button
@@ -212,7 +213,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-graphql">graphql</span>
+              <MaterialIcon name="graphql" className="text-base text-graphql" />
               <span>GraphQL</span>
             </button>
             <button
@@ -223,7 +224,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-primary">hub</span>
+              <MaterialIcon name="hub" className="text-base text-primary" />
               <span>gRPC</span>
             </button>
             <button
@@ -234,7 +235,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-success">sync_alt</span>
+              <MaterialIcon name="sync_alt" className="text-base text-success" />
               <span>WebSocket</span>
             </button>
             <button
@@ -245,7 +246,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-proto-sse">podcasts</span>
+              <MaterialIcon name="podcasts" className="text-base text-proto-sse" />
               <span>SSE (Event Stream)</span>
             </button>
             <button
@@ -256,7 +257,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-proto-ws">hub</span>
+              <MaterialIcon name="hub" className="text-base text-proto-ws" />
               <span>Socket.IO</span>
             </button>
             <button
@@ -267,7 +268,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
               }}
               className="w-full px-3 py-1.5 text-left text-xs text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base text-proto-sse">sensors</span>
+              <MaterialIcon name="sensors" className="text-base text-proto-sse" />
               <span>MQTT</span>
             </button>
           </div>
@@ -294,7 +295,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
             }}
             className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">content_copy</span>
+            <MaterialIcon name="content_copy" className="text-icon-sm text-on-surface-variant" />
             <span>{t('request.duplicate', 'Duplicate Tab')}</span>
           </button>
           <button
@@ -305,7 +306,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
             }}
             className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">close</span>
+            <MaterialIcon name="close" className="text-icon-sm text-on-surface-variant" />
             <span>{t('common.close', 'Close')}</span>
           </button>
           <button
@@ -316,7 +317,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
             }}
             className="w-full px-3 py-1.5 text-left text-on-surface hover:bg-surface-container-high flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-icon-sm text-on-surface-variant">tab_close</span>
+            <MaterialIcon name="tab_close" className="text-icon-sm text-on-surface-variant" />
             <span>{t('request.closeOthers', 'Close Others')}</span>
           </button>
           <button
@@ -327,7 +328,7 @@ export const RequestTabBar: React.FC<RequestTabBarProps> = ({
             }}
             className="w-full px-3 py-1.5 text-left text-error hover:bg-error/10 flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-icon-sm text-error">close_fullscreen</span>
+            <MaterialIcon name="close_fullscreen" className="text-icon-sm text-error" />
             <span>{t('request.closeAll', 'Close All')}</span>
           </button>
         </div>

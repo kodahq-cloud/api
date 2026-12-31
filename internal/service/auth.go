@@ -247,6 +247,11 @@ func (s *auth) Login(ctx context.Context, req domain.LoginRequest) (*domain.Auth
 		}
 	}
 
+	// Ensure a default workspace named after the user exists on first login for non-Pro users
+	if !s.isUserProActive() {
+		s.ensureLocalDefaultWorkspace(ctx)
+	}
+
 	return resp, nil
 }
 
@@ -1153,15 +1158,18 @@ func (s *auth) ensureLocalDefaultWorkspace(ctx context.Context) {
 		return
 	}
 	rawDEK := base64.StdEncoding.EncodeToString(dekBytes)
-	encryptedName, err := security.EncryptAES(plainName, rawDEK)
-	if err != nil {
-		encryptedName = plainName
-	}
 
 	var encryptedDEK string
 	if s.keyManager != nil {
 		if pubKeyPEM, _, kErr := s.keyManager.GetKeyPair(user.Email); kErr == nil && strings.TrimSpace(pubKeyPEM) != "" {
 			encryptedDEK, _ = security.EncryptWithPublicKey([]byte(rawDEK), pubKeyPEM)
+		}
+	}
+
+	wsName := plainName
+	if encryptedDEK != "" {
+		if encryptedName, encErr := security.EncryptAES(plainName, rawDEK); encErr == nil {
+			wsName = encryptedName
 		}
 	}
 
@@ -1172,7 +1180,7 @@ func (s *auth) ensureLocalDefaultWorkspace(ctx context.Context) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	defaultWS := &domain.Workspace{
 		ID:           id.String(),
-		Name:         encryptedName,
+		Name:         wsName,
 		Type:         "free",
 		Seats:        1,
 		Status:       "active",
@@ -1202,6 +1210,13 @@ func (s *auth) PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error) 
 	if s.syncLatestRepo != nil {
 		lastSync, _ = s.syncLatestRepo.GetLastSync(ctx, "pull_workspaces")
 	}
+	// If local DB has no workspaces yet, force a full pull so we confirm
+	// with the server whether this Pro user truly has no workspaces.
+	if s.workspaceRepo != nil {
+		if localList, lErr := s.workspaceRepo.GetLocalWorkspaces(ctx); lErr == nil && len(localList) == 0 {
+			lastSync = ""
+		}
+	}
 
 	workspaces, err := withAuthRetryVal(s, ctx, func(token string) ([]*domain.Workspace, error) {
 		return s.client.PullWorkspaces(ctx, token, lastSync)
@@ -1224,6 +1239,11 @@ func (s *auth) PullWorkspaces(ctx context.Context) ([]*domain.Workspace, error) 
 	// A downgrade shortens the activity retention window: apply it right away.
 	s.purgeExpiredActivities(ctx)
 
+	// Only create a local default workspace if a full pull confirmed the server has none.
+	if lastSync == "" && len(workspaces) == 0 {
+		s.ensureLocalDefaultWorkspace(ctx)
+	}
+
 	// Return complete decrypted list of local active workspaces
 	return s.GetLocalWorkspaces(ctx)
 }
@@ -1232,7 +1252,7 @@ func (s *auth) GetLocalWorkspaces(ctx context.Context) ([]*domain.Workspace, err
 	if s.workspaceRepo == nil {
 		return []*domain.Workspace{}, nil
 	}
-	if s.isUserFree() {
+	if !s.isUserProActive() {
 		s.ensureLocalDefaultWorkspace(ctx)
 	}
 	workspaces, err := s.workspaceRepo.GetLocalWorkspaces(ctx)
@@ -1493,6 +1513,7 @@ func (s *auth) CreateWorkspace(ctx context.Context, name string, seats ...int) (
 		}
 		pushed = true
 		localWS.ID = serverWS.ID
+		s.setCachedDEK(localWS.ID, rawDEK)
 		localWS.Status = serverWS.Status
 		localWS.Type = serverWS.Type
 		localWS.Seats = serverWS.Seats
@@ -1577,6 +1598,10 @@ func (s *auth) DeleteWorkspace(ctx context.Context, workspaceID, password string
 			return s.client.DeleteWorkspace(ctx, tok, workspaceID, password)
 		}); err == nil {
 			pushed = true
+		} else if strings.Contains(strings.ToLower(err.Error()), "workspace not found") {
+			// Local-only or already-deleted workspace on server: keep the local soft-delete.
+			log.Warn().Err(err).Str("workspace_id", workspaceID).Msg("Workspace not found on server during delete; keeping local soft-delete")
+			return nil
 		} else {
 			if s.workspaceRepo != nil {
 				_ = s.workspaceRepo.RestoreWorkspace(ctx, workspaceID)

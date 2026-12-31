@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { HttpMethod, Environment, VariableHoverState, KeyValuePair } from '../../types/request';
 import { METHOD_COLORS, getMethodColor } from '../../constants/headers';
 import { VariableHighlightInput } from './VariableHighlightInput';
@@ -79,7 +80,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
             title="Request History"
           >
-            <span className="material-symbols-outlined text-base">history</span>
+            <MaterialIcon name="history" className="text-base" />
           </button>
         )}
         {/* Save Button */}
@@ -90,7 +91,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
           className="p-1.5 border border-outline-variant hover:border-outline hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
           title={t('request.save', 'Save Request (Ctrl+S)')}
         >
-          <span className="material-symbols-outlined text-base">save</span>
+          <MaterialIcon name="save" className="text-base" />
         </button>
 
         {/* Code Snippet Button */}
@@ -102,7 +103,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className="p-1.5 border border-outline-variant hover:border-primary/50 hover:bg-primary/10 rounded-lg text-on-surface-variant hover:text-primary transition-all cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
             title="Generate Code Snippet"
           >
-            <span className="material-symbols-outlined text-base">code</span>
+            <MaterialIcon name="code" className="text-base" />
           </button>
         )}
         </div>
@@ -117,9 +118,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className={`flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-xl text-xs font-mono font-bold transition-all cursor-pointer shadow-2xs ${currentMethodColor}`}
           >
             <span>{method}</span>
-            <span className="material-symbols-outlined text-base text-on-surface-variant">
-              {isMethodOpen ? 'expand_less' : 'expand_more'}
-            </span>
+            <MaterialIcon name={isMethodOpen ? 'expand_less' : 'expand_more'} className="text-base text-on-surface-variant" />
           </button>
 
           {isMethodOpen && (
@@ -143,7 +142,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
                   >
                     <span>{m}</span>
                     {method === m && (
-                      <span className="material-symbols-outlined text-sm">check</span>
+                      <MaterialIcon name="check" className="text-sm" />
                     )}
                   </button>
                 );
@@ -174,7 +173,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             onClick={onCancel}
             className="flex items-center gap-1.5 px-4 py-2 bg-error hover:bg-error/90 text-on-error rounded-xl font-label-xs text-xs font-semibold shadow-sm transition-all cursor-pointer shrink-0"
           >
-            <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+            <MaterialIcon name="progress_activity" className="text-base animate-spin" />
             <span>{t('request.cancel', 'Cancel')}</span>
           </button>
         ) : (
@@ -185,7 +184,7 @@ export const RequestUrlBar: React.FC<RequestUrlBarProps> = ({
             className="flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-xs text-xs font-bold shadow-sm hover:shadow-xs active:scale-98 transition-all cursor-pointer shrink-0"
           >
             <span>{t('request.send', 'Send')}</span>
-            <span className="material-symbols-outlined text-base">send</span>
+            <MaterialIcon name="send" className="text-base" />
           </button>
         )}
 

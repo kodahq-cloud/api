@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../core/ui';
 import { SavePrivateKeyFile } from '../../bindings/github.com/kodahq-cloud/api/app';
 import { useI18n } from '../utils/i18n';
@@ -89,7 +90,7 @@ export const PrivateKeyModal: React.FC<PrivateKeyModalProps> = ({
     >
       <DialogHeader className="justify-start">
         <div className="size-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-          <span className="material-symbols-outlined text-2xl">vpn_key</span>
+          <MaterialIcon name="vpn_key" className="text-2xl" />
         </div>
         <div>
           <DialogTitle className="font-headline-sm text-headline-sm text-on-surface font-bold">
@@ -104,7 +105,7 @@ export const PrivateKeyModal: React.FC<PrivateKeyModalProps> = ({
       <DialogBody className="flex flex-col gap-5 p-6">
         {/* Warning Callout */}
         <div className="p-3.5 bg-warning/10 border border-warning/30 rounded-lg text-warning text-body-sm flex gap-3">
-          <span className="material-symbols-outlined text-xl shrink-0 text-warning">warning</span>
+          <MaterialIcon name="warning" className="text-xl shrink-0 text-warning" />
           <div className="flex flex-col gap-1">
             <span className="font-semibold text-warning">Confidential Encryption Key</span>
             <p className="text-body-xs text-warning/90 leading-relaxed">
@@ -122,9 +123,7 @@ export const PrivateKeyModal: React.FC<PrivateKeyModalProps> = ({
             </label>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={handleCopy} className="text-primary hover:text-primary-fixed hover:bg-primary/10">
-                <span className="material-symbols-outlined text-icon-sm">
-                  {copied ? 'check' : 'content_copy'}
-                </span>
+                <MaterialIcon name={copied ? 'check' : 'content_copy'} className="text-icon-sm" />
                 <span>{copied ? t('auth.copiedKey', 'Copied') : 'Copy Key'}</span>
               </Button>
             </div>
@@ -152,9 +151,7 @@ export const PrivateKeyModal: React.FC<PrivateKeyModalProps> = ({
                 : 'bg-surface-container-high border-outline-variant hover:bg-surface-container-highest text-on-surface'
             }`}
           >
-            <span className={`material-symbols-outlined text-lg ${saving ? 'animate-spin' : ''}`}>
-              {saving ? 'progress_activity' : downloaded ? 'check_circle' : 'download'}
-            </span>
+            <MaterialIcon name={saving ? 'progress_activity' : downloaded ? 'check_circle' : 'download'} className={`text-lg ${saving ? 'animate-spin' : ''}`} />
             <span>
               {saving
                 ? 'Saving koda_api_key.txt...'
@@ -194,7 +191,7 @@ export const PrivateKeyModal: React.FC<PrivateKeyModalProps> = ({
       <DialogFooter>
         <Button onClick={onContinue} disabled={!acknowledged} className="w-full h-11 text-body-sm font-semibold">
           <span>Continue to Email Verification</span>
-          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+          <MaterialIcon name="arrow_forward" className="text-lg" />
         </Button>
       </DialogFooter>
     </Dialog>

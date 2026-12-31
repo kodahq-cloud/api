@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -77,9 +78,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border ${borderClass} ${bgClass} ${textClass} shadow-xl backdrop-blur-md animate-slide-up`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className={`material-symbols-outlined text-lg ${iconColor} shrink-0`}>
-                  {icon}
-                </span>
+                <MaterialIcon name={icon} className={`text-lg ${iconColor} shrink-0`} />
                 <p className="text-xs font-medium leading-tight truncate">{toast.message}</p>
               </div>
 
@@ -89,7 +88,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 className="text-on-surface-variant hover:text-on-surface transition-colors p-0.5 rounded hover:bg-surface-container-highest cursor-pointer shrink-0"
                 title="Dismiss"
               >
-                <span className="material-symbols-outlined text-sm">close</span>
+                <MaterialIcon name="close" className="text-sm" />
               </button>
             </div>
           );

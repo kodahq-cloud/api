@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import { toKaScript } from '../utils/scriptPrefix';
 import { normalizeMockResponses, isMockable } from '../utils/mockResponses';
 import { MockResponsesModal } from '../components/request_view/MockResponsesModal';
@@ -1453,7 +1454,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
                     : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
                 }`}
               >
-                <span className="material-symbols-outlined text-xl">{icon}</span>
+                <MaterialIcon name={icon} className="text-xl" />
               </button>
             ))}
             <button
@@ -1464,7 +1465,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
               onClick={() => setRunnerState({ isOpen: true, folderId: null })}
               className="size-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-xl">play_circle</span>
+              <MaterialIcon name="play_circle" className="text-xl" />
             </button>
             <button
               type="button"
@@ -1474,7 +1475,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
               onClick={() => setIsMonitorsOpen(true)}
               className="size-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-xl">schedule</span>
+              <MaterialIcon name="schedule" className="text-xl" />
             </button>
             <button
               type="button"
@@ -1484,7 +1485,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
               onClick={() => { if (!blockIfReadOnly()) setIsMockServerOpen(true); }}
               className="size-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-xl">dns</span>
+              <MaterialIcon name="dns" className="text-xl" />
             </button>
             <button
               type="button"
@@ -1494,7 +1495,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
               onClick={() => setShowCookieJarModal(true)}
               className="size-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-xl">cookie</span>
+              <MaterialIcon name="cookie" className="text-xl" />
             </button>
           </>,
           topbarSlot,
@@ -1836,9 +1837,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-surface text-on-surface-variant">
             <div className="size-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-primary mb-3 border border-outline-variant shadow-sm">
-              <span className="material-symbols-outlined text-icon-2xl">
-                {requests.length === 0 ? 'folder_open' : 'post_add'}
-              </span>
+              <MaterialIcon name={requests.length === 0 ? 'folder_open' : 'post_add'} className="text-icon-2xl" />
             </div>
             <h3 className="font-headline-sm text-sm font-bold text-on-surface">
               {requests.length === 0 ? 'Project is Empty' : 'No Request Selected'}
@@ -1854,7 +1853,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
                 onClick={() => handleNewTab('rest')}
                 className="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-xs text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-base">add</span>
+                <MaterialIcon name="add" className="text-base" />
                 <span>{requests.length === 0 ? 'Create Request' : 'New Request'}</span>
               </button>
               {requests.length === 0 && (
@@ -1863,7 +1862,7 @@ export const RequestView: React.FC<RequestViewProps> = ({
                   onClick={() => { if (!blockIfReadOnly()) setIsImportPostmanOpen(true); }}
                   className="px-4 py-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-xl font-label-xs text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-base">upload_file</span>
+                  <MaterialIcon name="upload_file" className="text-base" />
                   <span>Import Collection</span>
                 </button>
               )}

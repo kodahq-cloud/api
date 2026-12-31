@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -160,7 +161,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
         {/* Header */}
         <DialogHeader className="px-5 py-3.5 border-outline-variant/60 bg-surface-container-low">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="material-symbols-outlined text-primary text-icon-lg">dns</span>
+            <MaterialIcon name="dns" className="text-primary text-icon-lg" />
             <div className="min-w-0">
               <DialogTitle className="text-sm font-bold text-on-surface truncate">
                 {t('mock.editorTitle', 'Mock Responses')} · {request.name}
@@ -171,7 +172,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
             </div>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('common.close', 'Close')}>
-            <span className="material-symbols-outlined text-xl">close</span>
+            <MaterialIcon name="close" className="text-xl" />
           </Button>
         </DialogHeader>
 
@@ -190,7 +191,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                   onClick={() => setShowAddMenu((v) => !v)}
                   className="px-2 py-0.5 rounded-md text-label font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 flex items-center gap-1 cursor-pointer disabled:opacity-40"
                 >
-                  <span className="material-symbols-outlined text-sm">add</span>
+                  <MaterialIcon name="add" className="text-sm" />
                   {t('mock.add', 'Add')}
                 </button>
                 {showAddMenu && (
@@ -216,7 +217,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {mocks.length === 0 ? (
                 <div className="p-4 text-center text-label text-on-surface-variant space-y-2">
-                  <span className="material-symbols-outlined text-icon-xl text-on-surface-variant/50">dns</span>
+                  <MaterialIcon name="dns" className="text-icon-xl text-on-surface-variant/50" />
                   <p>{t('mock.empty', 'No mock responses yet. Add one to serve this endpoint from the mock server.')}</p>
                 </div>
               ) : (
@@ -253,7 +254,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                         aria-label={t('mock.moveUp', 'Higher priority')}
                         onClick={(e) => { e.stopPropagation(); move(idx, -1); }}
                       >
-                        <span className="material-symbols-outlined text-icon-sm">arrow_upward</span>
+                        <MaterialIcon name="arrow_upward" className="text-icon-sm" />
                       </button>
                       <button
                         type="button"
@@ -263,7 +264,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                         aria-label={t('mock.moveDown', 'Lower priority')}
                         onClick={(e) => { e.stopPropagation(); move(idx, 1); }}
                       >
-                        <span className="material-symbols-outlined text-icon-sm">arrow_downward</span>
+                        <MaterialIcon name="arrow_downward" className="text-icon-sm" />
                       </button>
                     </div>
                   </div>
@@ -370,7 +371,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       }
                       className="text-label font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
                     >
-                      <span className="material-symbols-outlined text-sm">add</span>
+                      <MaterialIcon name="add" className="text-sm" />
                       {t('mock.addCondition', 'Add condition')}
                     </button>
                   </div>
@@ -459,7 +460,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                                 })
                               }
                             >
-                              <span className="material-symbols-outlined text-icon-sm">close</span>
+                              <MaterialIcon name="close" className="text-icon-sm" />
                             </button>
                           </div>
                         );
@@ -481,7 +482,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                       }
                       className="text-label font-semibold text-primary hover:underline cursor-pointer flex items-center gap-0.5"
                     >
-                      <span className="material-symbols-outlined text-sm">add</span>
+                      <MaterialIcon name="add" className="text-sm" />
                       {t('mock.addHeader', 'Add header')}
                     </button>
                   </div>
@@ -526,7 +527,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                                 update(selected.id, { headers: selected.headers.filter((_, j) => j !== i) })
                               }
                             >
-                              <span className="material-symbols-outlined text-icon-sm">close</span>
+                              <MaterialIcon name="close" className="text-icon-sm" />
                             </button>
                           </div>
                         );
@@ -558,7 +559,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                     onClick={() => duplicate(selected)}
                     className="px-3 py-1.5 rounded-lg text-xs text-on-surface border border-outline-variant hover:bg-surface-container-high flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-icon-sm">content_copy</span>
+                    <MaterialIcon name="content_copy" className="text-icon-sm" />
                     {t('mock.duplicate', 'Duplicate')}
                   </button>
                   <button
@@ -567,7 +568,7 @@ export const MockResponsesModal: React.FC<MockResponsesModalProps> = ({
                     onClick={() => remove(selected.id)}
                     className="px-3 py-1.5 rounded-lg text-xs text-error border border-error/30 hover:bg-error/10 flex items-center gap-1 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-icon-sm">delete</span>
+                    <MaterialIcon name="delete" className="text-icon-sm" />
                     {t('mock.delete', 'Delete response')}
                   </button>
                   <span className="ml-auto text-2xs text-on-surface-variant">

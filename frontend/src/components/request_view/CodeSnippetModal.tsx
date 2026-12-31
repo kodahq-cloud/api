@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -71,7 +72,7 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
       {/* Header */}
       <DialogHeader className="px-6 py-4 border-outline-variant/60 bg-surface-container-low">
         <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary text-icon-lg">code</span>
+          <MaterialIcon name="code" className="text-primary text-icon-lg" />
           <div>
             <DialogTitle className="text-sm font-bold text-on-surface">Generate Code Snippet</DialogTitle>
             <DialogDescription className="text-label text-on-surface-variant font-mono">
@@ -85,7 +86,7 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
           onClick={onClose}
           className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
         >
-          <span className="material-symbols-outlined text-xl">close</span>
+          <MaterialIcon name="close" className="text-xl" />
         </Button>
       </DialogHeader>
 
@@ -112,7 +113,7 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
                   >
                     <span>{lang.name}</span>
                     {isSelected && (
-                      <span className="material-symbols-outlined text-icon-sm">chevron_right</span>
+                      <MaterialIcon name="chevron_right" className="text-icon-sm" />
                     )}
                   </button>
                 );
@@ -136,9 +137,7 @@ export const CodeSnippetModal: React.FC<CodeSnippetModalProps> = ({
                     : 'bg-surface hover:bg-surface-container-high border border-outline-variant text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-base">
-                  {copied ? 'check' : 'content_copy'}
-                </span>
+                <MaterialIcon name={copied ? 'check' : 'content_copy'} className="text-base" />
                 <span>{copied ? 'Copied!' : 'Copy Code'}</span>
               </button>
             </div>

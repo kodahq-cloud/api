@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { ApiRequestItem, Environment, KeyValuePair, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { useI18n } from '../../utils/i18n';
@@ -351,7 +352,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             onClick={handleDisconnect}
             className="px-4 py-1.5 rounded-xl font-bold bg-error/15 text-error border border-error/30 hover:bg-error/25 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <span className="material-symbols-outlined text-base">link_off</span>
+            <MaterialIcon name="link_off" className="text-base" />
             <span>Disconnect</span>
           </button>
         ) : (
@@ -361,7 +362,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             onClick={handleConnect}
             className="px-4 py-1.5 rounded-xl font-bold bg-primary hover:bg-primary/90 text-on-primary shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">power</span>
+            <MaterialIcon name="power" className="text-base" />
             <span>Connect</span>
           </button>
         )}
@@ -370,7 +371,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
       {errorMessage && (
         <div className="px-4 py-2 bg-error/10 border-b border-error/20 text-error flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-base">error</span>
+            <MaterialIcon name="error" className="text-base" />
             <span>{errorMessage}</span>
           </div>
           <button
@@ -378,7 +379,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
             onClick={() => setErrorMessage(null)}
             className="text-error hover:opacity-80"
           >
-            <span className="material-symbols-outlined text-base">close</span>
+            <MaterialIcon name="close" className="text-base" />
           </button>
         </div>
       )}
@@ -469,7 +470,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                       : 'bg-surface-container-highest text-on-surface-variant/40 cursor-not-allowed'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-base">send</span>
+                  <MaterialIcon name="send" className="text-base" />
                   <span>Send Frame</span>
                 </button>
               </div>
@@ -494,7 +495,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                   onClick={handleAddHeader}
                   className="px-2 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-lg text-label font-medium text-on-surface flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-sm">add</span>
+                  <MaterialIcon name="add" className="text-sm" />
                   <span>Add Header</span>
                 </button>
               </div>
@@ -532,7 +533,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                         onClick={() => handleDeleteHeader(h.id)}
                         className="p-1 text-on-surface-variant hover:text-error cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-icon-sm">delete</span>
+                        <MaterialIcon name="delete" className="text-icon-sm" />
                       </button>
                     </div>
                   ))}
@@ -547,7 +548,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
           {/* Log Controls */}
           <div className="p-3 border-b border-outline-variant/60 bg-surface-container-lowest flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-1 max-w-xs bg-surface-container px-2 py-1 rounded-lg border border-outline-variant/40">
-              <span className="material-symbols-outlined text-sm text-on-surface-variant">search</span>
+              <MaterialIcon name="search" className="text-sm text-on-surface-variant" />
               <input
                 type="text"
                 placeholder="Filter messages..."
@@ -582,7 +583,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
                 className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
                 title="Clear Message Log"
               >
-                <span className="material-symbols-outlined text-base">delete_sweep</span>
+                <MaterialIcon name="delete_sweep" className="text-base" />
               </button>
             </div>
           </div>
@@ -591,7 +592,7 @@ export const WebSocketPane: React.FC<WebSocketPaneProps> = ({
           <div className="flex-1 p-3 space-y-2.5 overflow-y-auto font-mono text-xs">
             {filteredMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/50 p-6">
-                <span className="material-symbols-outlined text-icon-xl mb-1">history</span>
+                <MaterialIcon name="history" className="text-icon-xl mb-1" />
                 <p className="text-xs">No WebSocket messages yet</p>
                 <p className="text-2xs mt-0.5">Connect to a WebSocket server and send frames to see real-time communication.</p>
               </div>

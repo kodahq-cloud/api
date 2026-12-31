@@ -1,4 +1,5 @@
 import { compact } from '../lib/compact';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Logout,
@@ -636,7 +637,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-background">
             <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4 animate-scale-up">
               <div className="size-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
-                <span className="material-symbols-outlined text-4xl">domain_add</span>
+                <MaterialIcon name="domain_add" className="text-4xl" />
               </div>
               <div className="space-y-1.5">
                 <h2 className="font-headline-sm text-xl font-bold text-on-surface">
@@ -657,7 +658,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   onClick={() => setShowCreateWorkspaceModal(true)}
                   className="w-full bg-primary hover:bg-primary-hover text-on-primary font-label-xs text-xs py-3 rounded-xl font-bold transition-all shadow-md active:scale-95 duration-100 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-lg">add_circle</span>
+                  <MaterialIcon name="add_circle" className="text-lg" />
                   <span>{t('workspace.createTitle', 'Create New Workspace')}</span>
                 </button>
               </div>
@@ -823,7 +824,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
             className="bg-warning/10 border-b border-warning/30 px-4 py-2 flex items-center justify-between gap-3 text-xs text-warning select-none"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="material-symbols-outlined text-lg text-warning shrink-0">lock</span>
+              <MaterialIcon name="lock" className="text-lg text-warning shrink-0" />
               <span className="truncate">
                 {t('workspace.readOnlyBanner', "Your Pro subscription has ended. All activities are locked until you renew or switch back to the Free offline plan.")}
               </span>
@@ -940,7 +941,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
           <div className="w-full max-w-md bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-high">
               <h3 className="font-headline-sm text-base font-bold text-on-surface flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">swap_horiz</span>
+                <MaterialIcon name="swap_horiz" className="text-primary" />
                 Switch Workspace
               </h3>
               <div className="flex items-center gap-2">
@@ -950,15 +951,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
                   title="Sync with Server"
                 >
-                  <span className={`material-symbols-outlined text-xl ${isPulling ? 'animate-spin text-primary' : ''}`}>
-                    sync
-                  </span>
+                  <MaterialIcon name="sync" className={`text-xl ${isPulling ? 'animate-spin text-primary' : ''}`} />
                 </button>
                 <button
                   onClick={() => setShowWorkspaceModal(false)}
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-xl">close</span>
+                  <MaterialIcon name="close" className="text-xl" />
                 </button>
               </div>
             </div>
@@ -1010,7 +1009,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {currentWorkspace === ws.name && (
-                        <span className="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        <MaterialIcon name="check_circle" className="text-primary text-xl" />
                       )}
 
                       {ws.role === 'owner' ? (
@@ -1024,7 +1023,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                             className="text-on-surface-variant hover:text-error transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
                             title="Delete Workspace"
                           >
-                            <span className="material-symbols-outlined text-lg">delete</span>
+                            <MaterialIcon name="delete" className="text-lg" />
                           </button>
                         ) : (
                           <span
@@ -1044,7 +1043,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                           className="text-on-surface-variant hover:text-warning transition-colors p-1 rounded hover:bg-surface-container-highest cursor-pointer"
                           title="Leave Workspace"
                         >
-                          <span className="material-symbols-outlined text-lg">exit_to_app</span>
+                          <MaterialIcon name="exit_to_app" className="text-lg" />
                         </button>
                       )}
                     </div>
@@ -1063,7 +1062,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     }}
                     className="w-full py-2 px-3 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-xl font-label-xs text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-base">workspace_premium</span>
+                    <MaterialIcon name="workspace_premium" className="text-base" />
                     <span>{t('workspace.upgradeToCreate', 'Upgrade to Pro to Create Workspaces')}</span>
                   </button>
                 ) : (
@@ -1076,7 +1075,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                     }}
                     className="w-full py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-xl font-label-xs text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
-                    <span className="material-symbols-outlined text-base">add_circle</span>
+                    <MaterialIcon name="add_circle" className="text-base" />
                     <span>{t('workspace.createTitle', 'Create New Workspace')}</span>
                   </button>
                 )}

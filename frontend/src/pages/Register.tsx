@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import { isNativeGoogleSignInAvailable, nativeGoogleOAuthLogin } from '../utils/nativeGoogleAuth';
 import {
   Register as apiRegister,
@@ -128,7 +129,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
 
         {error && (
           <div className="p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg">error</span>
+            <MaterialIcon name="error" className="text-lg" />
             <span>{error}</span>
           </div>
         )}
@@ -189,9 +190,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-[8px] top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors focus:outline-hidden flex items-center justify-center p-unit"
               >
-                <span className="material-symbols-outlined text-xl">
-                  {showPassword ? 'visibility_off' : 'visibility'}
-                </span>
+                <MaterialIcon name={showPassword ? 'visibility_off' : 'visibility'} className="text-xl" />
               </button>
             </div>
           </div>
@@ -202,7 +201,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             className="w-full bg-primary text-on-primary font-headline-sm text-body-md py-[10px] rounded hover:bg-primary-fixed transition-colors mt-element-gap flex items-center justify-center gap-2 shadow-sm font-semibold"
           >
             {loading ? (
-              <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+              <MaterialIcon name="progress_activity" className="animate-spin text-lg" />
             ) : (
               <span>Register</span>
             )}
@@ -225,7 +224,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             {oauthLoading === 'google' ? (
-              <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+              <MaterialIcon name="progress_activity" className="animate-spin text-base" />
             ) : (
               <>
                 <GoogleLogo className="size-4" />
@@ -240,7 +239,7 @@ export const Register: React.FC<RegisterProps> = ({ onSuccess, onOAuthSuccess, o
             className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface font-label-xs text-xs py-2 px-3 rounded flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             {oauthLoading === 'github' ? (
-              <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+              <MaterialIcon name="progress_activity" className="animate-spin text-base" />
             ) : (
               <>
                 <GitHubLogo className="size-4" />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { LocalProject } from '../../types/workspace';
 
 interface ImportExportRailPanelProps {
@@ -38,7 +39,7 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
           onClick={onOpenImportPostman}
           className="w-full py-2 px-3 bg-primary hover:bg-primary/90 text-on-primary rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
         >
-          <span className="material-symbols-outlined text-base">upload_file</span>
+          <MaterialIcon name="upload_file" className="text-base" />
           <span>Import (Postman / OpenAPI / Koda API)</span>
         </button>
         <button
@@ -47,7 +48,7 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
           onClick={onOpenImportCurl}
           className="w-full py-2 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-base">terminal</span>
+          <MaterialIcon name="terminal" className="text-base" />
           <span>Import cURL</span>
         </button>
       </div>
@@ -63,7 +64,7 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
           onClick={onOpenExportCollection}
           className="w-full py-2 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-base">download</span>
+          <MaterialIcon name="download" className="text-base" />
           <span>Export Collection</span>
         </button>
         {onOpenApiDocs && (
@@ -72,7 +73,7 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
             onClick={onOpenApiDocs}
             className="w-full py-2 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">menu_book</span>
+            <MaterialIcon name="menu_book" className="text-base" />
             <span>Generate API Docs</span>
           </button>
         )}
@@ -81,7 +82,7 @@ export const ImportExportRailPanel: React.FC<ImportExportRailPanelProps> = ({
       {/* Info Badge */}
       <div className="mt-auto p-3 bg-surface-container-lowest/80 border border-outline-variant rounded-xl text-label text-on-surface-variant space-y-1.5">
         <div className="font-semibold text-on-surface flex items-center gap-1">
-          <span className="material-symbols-outlined text-sm text-primary">info</span>
+          <MaterialIcon name="info" className="text-sm text-primary" />
           <span>Compatibility</span>
         </div>
         <p className="text-2xs text-on-surface-variant/80">

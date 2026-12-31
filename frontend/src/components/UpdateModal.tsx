@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../core/ui';
 import {
   ApplyUpdate,
@@ -165,7 +166,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
       <DialogHeader className="px-6 py-4">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
-            <span className="material-symbols-outlined text-xl">auto_awesome</span>
+            <MaterialIcon name="auto_awesome" className="text-xl" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -181,7 +182,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
         </div>
         {!isDownloading && !isInstalling && (
           <Button variant="ghost" size="icon" onClick={onClose} title="Close update dialog">
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </Button>
         )}
       </DialogHeader>
@@ -203,7 +204,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
               </span>
               <p className="text-sm font-bold text-success font-mono mt-0.5 flex items-center gap-1.5">
                 {latestVersionLabel}
-                <span className="material-symbols-outlined text-base">check_circle</span>
+                <MaterialIcon name="check_circle" className="text-base" />
               </p>
             </div>
           </div>
@@ -213,15 +214,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
             <div className="p-4 rounded-xl bg-primary/12 border border-primary/30 space-y-2.5">
               <div className="flex items-center justify-between text-label">
                 <span className="font-semibold text-primary flex items-center gap-1.5">
-                  <span
-                    className={`material-symbols-outlined text-icon-sm ${
-                      isReadyToInstall && !isInstalling
-                        ? 'text-success'
-                        : 'text-primary animate-spin'
-                    }`}
-                  >
-                    {isReadyToInstall && !isInstalling ? 'check_circle' : 'progress_activity'}
-                  </span>
+                  <MaterialIcon name={isReadyToInstall && !isInstalling ? 'check_circle' : 'progress_activity'} className={`text-icon-sm ${ isReadyToInstall && !isInstalling ? 'text-success' : 'text-primary animate-spin' }`} />
                   {isInstalling
                     ? 'Launching installer & restarting...'
                     : isReadyToInstall
@@ -254,9 +247,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
           {/* Error message */}
           {errorMsg && (
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-destructive/12 border border-destructive/35 text-destructive text-label">
-              <span className="material-symbols-outlined text-base text-destructive shrink-0 mt-0.5">
-                error
-              </span>
+              <MaterialIcon name="error" className="text-base text-destructive shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <span className="font-semibold text-destructive">Update Error</span>
                 <p className="text-muted-foreground text-2xs">{errorMsg}</p>
@@ -266,7 +257,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
                     onClick={handleOpenInBrowser}
                     className="mt-1 text-primary hover:text-primary-hover text-2xs underline underline-offset-2 cursor-pointer flex items-center gap-1"
                   >
-                    <span className="material-symbols-outlined text-xs">open_in_new</span>
+                    <MaterialIcon name="open_in_new" className="text-xs" />
                     Try downloading in browser instead
                   </button>
                 )}
@@ -277,9 +268,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
           {/* Platform note */}
           {!isDownloading && !isReadyToInstall && (
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-background border border-border text-foreground">
-              <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">
-                verified_user
-              </span>
+              <MaterialIcon name="verified_user" className="text-base text-primary shrink-0 mt-0.5" />
               <div className="text-label leading-relaxed">
                 <span className="font-semibold text-foreground">
                   {getPlatformLabel(updateInfo.platform)}
@@ -296,7 +285,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-label text-muted-foreground font-medium">
                 <span className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-sm">description</span>
+                  <MaterialIcon name="description" className="text-sm" />
                   What&apos;s New in {latestVersionLabel}
                 </span>
                 {updateInfo.file_size_bytes > 0 && (
@@ -327,19 +316,17 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ isOpen, updateInfo, on
 
         {isReadyToInstall ? (
           <Button variant="success" onClick={handleApplyUpdate} disabled={isInstalling}>
-            <span className={`material-symbols-outlined text-icon-sm ${isInstalling ? 'animate-spin' : ''}`}>
-              {isInstalling ? 'progress_activity' : 'refresh'}
-            </span>
+            <MaterialIcon name={isInstalling ? 'progress_activity' : 'refresh'} className={`text-icon-sm ${isInstalling ? 'animate-spin' : ''}`} />
             <span>{isInstalling ? 'Applying...' : 'Install & Restart'}</span>
           </Button>
         ) : isDownloading ? (
           <Button disabled>
-            <span className="material-symbols-outlined text-icon-sm animate-spin">progress_activity</span>
+            <MaterialIcon name="progress_activity" className="text-icon-sm animate-spin" />
             <span>Downloading... ({pct}%)</span>
           </Button>
         ) : (
           <Button onClick={handleStartDownload} disabled={!updateInfo.download_url}>
-            <span className="material-symbols-outlined text-icon-sm">download</span>
+            <MaterialIcon name="download" className="text-icon-sm" />
             <span>Update Now (In-App)</span>
           </Button>
         )}

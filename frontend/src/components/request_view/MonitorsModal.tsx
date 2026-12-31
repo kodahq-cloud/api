@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -286,7 +287,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
     >
       <DialogHeader className="px-5 py-3.5 bg-transparent border-outline-variant/60">
         <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-xl text-primary">schedule</span>
+          <MaterialIcon name="schedule" className="text-xl text-primary" />
           <div>
             <DialogTitle className="text-sm font-bold text-on-surface">Scheduled Monitors</DialogTitle>
             <DialogDescription className="text-label text-on-surface-variant">
@@ -308,7 +309,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
             onClick={onClose}
             className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </Button>
         </div>
       </DialogHeader>
@@ -463,7 +464,7 @@ export const MonitorsModal: React.FC<MonitorsModalProps> = ({
             <div className="col-span-5 overflow-y-auto p-3 space-y-2">
               {monitors.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-xs text-on-surface-variant/70 p-4">
-                  <span className="material-symbols-outlined text-icon-xl mb-1">monitor_heart</span>
+                  <MaterialIcon name="monitor_heart" className="text-icon-xl mb-1" />
                   <p>No monitors configured yet. Click "+ New Monitor" to create one.</p>
                 </div>
               ) : (

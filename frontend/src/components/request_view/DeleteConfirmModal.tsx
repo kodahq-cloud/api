@@ -1,4 +1,5 @@
 import React from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle } from '../../../../../core/ui';
 
 export interface DeleteTarget {
@@ -59,7 +60,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       >
         <DialogHeader className="p-0 pb-3 mb-3 bg-transparent border-outline-variant">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-error">delete_sweep</span>
+            <MaterialIcon name="delete_sweep" className="text-error" />
             <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
               Delete {count} Items
             </DialogTitle>
@@ -70,7 +71,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             onClick={handleClose}
             className="size-7 text-on-surface-variant hover:text-on-surface"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </Button>
         </DialogHeader>
 
@@ -119,7 +120,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
     >
       <DialogHeader className="p-0 pb-3 mb-3 bg-transparent border-outline-variant">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-error">delete</span>
+          <MaterialIcon name="delete" className="text-error" />
           <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
             Delete {isFolder ? 'Folder' : 'Request'}
           </DialogTitle>
@@ -130,7 +131,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
           onClick={handleClose}
           className="size-7 text-on-surface-variant hover:text-on-surface"
         >
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </Button>
       </DialogHeader>
 

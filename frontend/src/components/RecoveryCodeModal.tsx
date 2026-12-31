@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../../core/ui';
 import { SavePrivateKeyFile } from '../../bindings/github.com/kodahq-cloud/api/app';
 
@@ -74,7 +75,7 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
     >
       <DialogHeader className="justify-start">
         <div className="size-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-          <span className="material-symbols-outlined text-2xl">shield_lock</span>
+          <MaterialIcon name="shield_lock" className="text-2xl" />
         </div>
         <div>
           <DialogTitle className="font-headline-sm text-headline-sm text-on-surface font-bold">
@@ -88,7 +89,7 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
 
       <DialogBody className="flex flex-col gap-5 p-6">
         <div className="p-3.5 bg-warning/10 border border-warning/30 rounded-lg text-warning text-body-sm flex gap-3">
-          <span className="material-symbols-outlined text-xl shrink-0 text-warning">warning</span>
+          <MaterialIcon name="warning" className="text-xl shrink-0 text-warning" />
           <div className="flex flex-col gap-1">
             <span className="font-semibold text-warning">Zero-Knowledge Encryption Key</span>
             <p className="text-body-xs text-warning/90 leading-relaxed">
@@ -104,9 +105,7 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
               Recovery Code
             </label>
             <Button variant="ghost" size="sm" onClick={handleCopy} className="text-primary hover:text-primary-fixed hover:bg-primary/10">
-              <span className="material-symbols-outlined text-icon-sm">
-                {copied ? 'check' : 'content_copy'}
-              </span>
+              <MaterialIcon name={copied ? 'check' : 'content_copy'} className="text-icon-sm" />
               <span>{copied ? 'Copied' : 'Copy Code'}</span>
             </Button>
           </div>
@@ -127,9 +126,7 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
                 : 'bg-surface-container-high border-outline-variant hover:bg-surface-container-highest text-on-surface'
             }`}
           >
-            <span className={`material-symbols-outlined text-lg ${saving ? 'animate-spin' : ''}`}>
-              {saving ? 'progress_activity' : downloaded ? 'check_circle' : 'download'}
-            </span>
+            <MaterialIcon name={saving ? 'progress_activity' : downloaded ? 'check_circle' : 'download'} className={`text-lg ${saving ? 'animate-spin' : ''}`} />
             <span>
               {saving
                 ? 'Saving koda_recovery_code.txt...'
@@ -163,7 +160,7 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
       <DialogFooter>
         <Button onClick={onContinue} disabled={!acknowledged} className="w-full h-11 text-body-sm font-semibold">
           <span>{continueLabel}</span>
-          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+          <MaterialIcon name="arrow_forward" className="text-lg" />
         </Button>
       </DialogFooter>
     </Dialog>

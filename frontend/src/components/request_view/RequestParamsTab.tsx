@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { KeyValuePair, Environment, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { generateUUID } from '../../utils/uuid';
@@ -211,7 +212,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
                           className="opacity-0 group-hover:opacity-100 p-0.5 text-on-surface-variant hover:text-error rounded transition-opacity cursor-pointer inline-flex items-center justify-center"
                           title={t('common.delete', 'Delete')}
                         >
-                          <span className="material-symbols-outlined text-ui">close</span>
+                          <MaterialIcon name="close" className="text-ui" />
                         </button>
                       )}
                     </td>
@@ -288,7 +289,7 @@ export const RequestParamsTab: React.FC<RequestParamsTabProps> = ({
           </div>
         ) : (
           <div className="px-3 py-2.5 bg-surface-container-lowest border border-dashed border-outline-variant/80 rounded-lg flex items-center gap-2 text-xs text-on-surface-variant/70">
-            <span className="material-symbols-outlined text-base text-warning/70">info</span>
+            <MaterialIcon name="info" className="text-base text-warning/70" />
             <span>
               No path variables detected. Use <code className="text-warning font-mono bg-warning/10 px-1 py-0.5 rounded text-label">:variable_name</code> in the URL path (e.g. <code className="text-on-surface-variant font-mono text-2xs">/users/:userId</code>) to automatically create path variables.
             </span>

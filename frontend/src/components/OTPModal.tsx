@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogBody } from '../../../../core/ui';
 import { VerifyOTP, ResendOTP } from '../../bindings/github.com/kodahq-cloud/api/app';
 import logoImg from '../assets/images/logo.png';
@@ -130,7 +131,7 @@ export const OTPModal: React.FC<OTPModalProps> = ({ email, isOpen, onSuccess, on
           aria-label="Close"
           className="absolute top-3 right-3 text-on-surface-variant hover:text-on-surface"
         >
-          <span className="material-symbols-outlined text-xl">close</span>
+          <MaterialIcon name="close" className="text-xl" />
         </Button>
 
         <div className="flex flex-col items-center text-center mb-6">
@@ -145,14 +146,14 @@ export const OTPModal: React.FC<OTPModalProps> = ({ email, isOpen, onSuccess, on
 
         {error && (
           <div className="mb-4 p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg">error</span>
+            <MaterialIcon name="error" className="text-lg" />
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
           <div className="mb-4 p-3 bg-primary/10 border border-primary/30 rounded text-primary text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg">check_circle</span>
+            <MaterialIcon name="check_circle" className="text-lg" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -181,11 +182,11 @@ export const OTPModal: React.FC<OTPModalProps> = ({ email, isOpen, onSuccess, on
             className="w-full h-10"
           >
             {loading ? (
-              <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+              <MaterialIcon name="progress_activity" className="animate-spin text-base" />
             ) : (
               <>
                 Verify & Continue
-                <span className="material-symbols-outlined text-base">arrow_forward</span>
+                <MaterialIcon name="arrow_forward" className="text-base" />
               </>
             )}
           </Button>

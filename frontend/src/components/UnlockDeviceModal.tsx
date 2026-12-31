@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogDescription, DialogTitle, Input } from '../../../../core/ui';
 import {
   UnlockWithRecoveryCode,
@@ -150,7 +151,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-icon-lg">lock_open</span>
+            <MaterialIcon name="lock_open" className="text-icon-lg" />
           </div>
           <div>
             <DialogTitle className="font-headline-sm text-headline-sm text-on-surface font-bold">
@@ -204,7 +205,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
 
         {error && (
           <div className="p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-xs flex items-center gap-2">
-            <span className="material-symbols-outlined text-base">error</span>
+            <MaterialIcon name="error" className="text-base" />
             <span>{error}</span>
           </div>
         )}
@@ -234,7 +235,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className="text-xs text-primary"
               >
-                <span className="material-symbols-outlined text-icon-sm">upload_file</span>
+                <MaterialIcon name="upload_file" className="text-icon-sm" />
                 Upload koda_recovery_code.txt
               </Button>
             </div>
@@ -298,9 +299,7 @@ export const UnlockDeviceModal: React.FC<UnlockDeviceModalProps> = ({
               </Button>
             ) : (
               <div className="p-4 bg-surface border border-outline-variant rounded-lg flex flex-col items-center gap-3 text-center">
-                <span className="material-symbols-outlined animate-spin text-primary text-icon-xl">
-                  progress_activity
-                </span>
+                <MaterialIcon name="progress_activity" className="animate-spin text-primary text-icon-xl" />
                 <div className="text-xs text-on-surface-variant">
                   Open Koda API on your other device and approve the request matching code:
                 </div>

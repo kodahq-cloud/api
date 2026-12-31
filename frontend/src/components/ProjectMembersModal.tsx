@@ -1,4 +1,5 @@
 import { compact } from '../lib/compact';
+import { MaterialIcon } from './icons/MaterialIcon';
 import React, { useState, useEffect } from 'react';
 import {
   Button,
@@ -186,7 +187,7 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
       <DialogHeader className="p-5 border-outline-variant/60 bg-surface-container/50">
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-xl">group_add</span>
+            <MaterialIcon name="group_add" className="text-xl" />
           </div>
           <div>
             <DialogTitle className="text-base font-bold text-on-surface flex items-center gap-2">
@@ -207,7 +208,7 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
           className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest"
           title="Close"
         >
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </Button>
       </DialogHeader>
 
@@ -215,7 +216,7 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
         <div className="px-5 py-3 border-b border-outline-variant/40 bg-surface-container-low space-y-2.5">
           {!isWorkspaceOwner && isWorkspaceAdmin && (
             <div className="p-2.5 rounded-lg bg-primary-hover/10 border border-primary/20 text-primary flex items-center gap-2 text-xs">
-              <span className="material-symbols-outlined text-base shrink-0">admin_panel_settings</span>
+              <MaterialIcon name="admin_panel_settings" className="text-base shrink-0" />
               <span>
                 As Project Admin, you can grant or change access for workspace <strong>Members</strong> only. Workspace Owner and Admins have fixed permissions.
               </span>
@@ -224,23 +225,21 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
 
           {!canManageOverall && (
             <div className="p-2.5 rounded-lg bg-warning/10 border border-warning/20 text-warning flex items-center gap-2 text-xs">
-              <span className="material-symbols-outlined text-base shrink-0">visibility</span>
+              <MaterialIcon name="visibility" className="text-base shrink-0" />
               <span>You are viewing project members in read-only mode (Project Admin or Owner permissions required to edit).</span>
             </div>
           )}
 
           {errorMsg && (
             <div className="p-2.5 rounded-lg bg-error/10 border border-error/20 text-error flex items-center gap-2 text-xs">
-              <span className="material-symbols-outlined text-base shrink-0">error</span>
+              <MaterialIcon name="error" className="text-base shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <div className="flex items-center justify-between gap-3">
             <div className="relative flex-1">
-              <span className="material-symbols-outlined absolute left-3 top-2 text-on-surface-variant text-base pointer-events-none z-10">
-                search
-              </span>
+              <MaterialIcon name="search" className="absolute left-3 top-2 text-on-surface-variant text-base pointer-events-none z-10" />
               <Input
                 type="text"
                 value={searchQuery}
@@ -277,14 +276,14 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
         <DialogBody className="p-5 divide-y divide-outline-variant/30 space-y-1">
           {isLoading && (
             <div className="py-12 text-center text-on-surface-variant space-y-2">
-              <span className="material-symbols-outlined text-icon-xl text-primary animate-spin">sync</span>
+              <MaterialIcon name="sync" className="text-icon-xl text-primary animate-spin" />
               <p className="text-xs">Loading project members...</p>
             </div>
           )}
 
           {!isLoading && filteredMembers.length === 0 && (
             <div className="py-12 text-center text-on-surface-variant">
-              <span className="material-symbols-outlined text-icon-hero text-outline-variant mb-1">group_off</span>
+              <MaterialIcon name="group_off" className="text-icon-hero text-outline-variant mb-1" />
               <p className="text-sm font-medium text-on-surface">No team members found</p>
               <p className="text-xs text-on-surface-variant mt-0.5">
                 {searchQuery ? 'Try changing your search terms' : 'No workspace members available.'}
@@ -368,9 +367,7 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
                         <option value="member" className="bg-surface-container-lowest text-on-surface">Member (Editor)</option>
                         <option value="read_only" className="bg-surface-container-lowest text-on-surface">Read Only (Viewer)</option>
                       </select>
-                      <span className="material-symbols-outlined text-base text-on-surface-variant pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2">
-                        expand_more
-                      </span>
+                      <MaterialIcon name="expand_more" className="text-base text-on-surface-variant pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
                     </div>
                   )}
                 </div>
@@ -404,12 +401,12 @@ export const ProjectMembersModal: React.FC<ProjectMembersModalProps> = ({
               >
                 {isSaving ? (
                   <>
-                    <span className="material-symbols-outlined text-icon-sm animate-spin">sync</span>
+                    <MaterialIcon name="sync" className="text-icon-sm animate-spin" />
                     {t('projects.saving', 'Saving...')}
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-icon-sm">check</span>
+                    <MaterialIcon name="check" className="text-icon-sm" />
                     {t('projects.saveChanges', 'Save Changes')}
                   </>
                 )}

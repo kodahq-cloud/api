@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { ThemeMode, getStoredTheme, applyTheme } from '../utils/theme';
 import { applyKodaTheme, getStoredKodaTheme, type KodaThemeId } from '../../../../core/ui/theme';
 import { ThemePicker } from '../../../../core/ui/ThemePicker';
-import { Button, Dialog, DialogHeader, DialogTitle } from '../../../../core/ui';
+import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from '../../../../core/ui';
 import { useI18n, SUPPORTED_LANGUAGES, Language } from '../utils/i18n';
 import {
   UpdateProfile,
@@ -189,6 +190,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
   const [isRevokingAll, setIsRevokingAll] = useState(false);
+  const [pendingSessionConfirm, setPendingSessionConfirm] = useState<{
+    type: 'single' | 'all';
+    sessionId?: string;
+  } | null>(null);
 
   const fetchSessions = async () => {
     setIsLoadingSessions(true);
@@ -361,28 +366,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  const handleRevokeSession = async (sessionId: string) => {
-    if (!window.confirm(t('settings.confirmSignOutSession', 'Are you sure you want to sign out this session?'))) {
-      return;
-    }
-    setRevokingSessionId(sessionId);
-    try {
-      if (typeof RevokeSession === 'function') {
-        await RevokeSession(sessionId);
-        await fetchSessions();
-        toast.success('Session signed out.');
-      }
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to sign out session.');
-    } finally {
-      setRevokingSessionId(null);
-    }
+  const handleRevokeSession = (sessionId: string) => {
+    setPendingSessionConfirm({ type: 'single', sessionId });
   };
 
-  const handleRevokeAllOther = async () => {
-    if (!window.confirm(t('settings.confirmSignOutAllOther', 'Are you sure you want to sign out all other devices?'))) {
+  const handleRevokeAllOther = () => {
+    setPendingSessionConfirm({ type: 'all' });
+  };
+
+  const handleConfirmSessionSignOut = async () => {
+    const action = pendingSessionConfirm;
+    if (!action) return;
+
+    if (action.type === 'single' && action.sessionId) {
+      setRevokingSessionId(action.sessionId);
+      try {
+        if (typeof RevokeSession === 'function') {
+          await RevokeSession(action.sessionId);
+          await fetchSessions();
+          toast.success('Session signed out.');
+        }
+        setPendingSessionConfirm(null);
+      } catch (err: any) {
+        toast.error(err?.message || 'Failed to sign out session.');
+      } finally {
+        setRevokingSessionId(null);
+      }
       return;
     }
+
     setIsRevokingAll(true);
     try {
       if (typeof RevokeAllOtherSessions === 'function') {
@@ -390,6 +402,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         await fetchSessions();
         toast.success('Signed out all other devices.');
       }
+      setPendingSessionConfirm(null);
     } catch (err: any) {
       toast.error(err?.message || 'Failed to sign out all other devices.');
     } finally {
@@ -519,7 +532,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="size-7 text-muted-foreground hover:text-white hover:bg-hover"
               title="Close Settings (Esc)"
             >
-              <span className="material-symbols-outlined text-base">close</span>
+              <MaterialIcon name="close" className="text-base" />
             </Button>
           </div>
         </DialogHeader>
@@ -536,7 +549,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">palette</span>
+              <MaterialIcon name="palette" className="text-base" />
               <span>{t('settings.appearance', 'Appearance')}</span>
             </button>
 
@@ -548,7 +561,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">verified_user</span>
+              <MaterialIcon name="verified_user" className="text-base" />
               <span>SSL & Certificates</span>
             </button>
 
@@ -561,7 +574,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-base">devices</span>
+                <MaterialIcon name="devices" className="text-base" />
                 <span>{t('settings.sessions', 'Sessions')}</span>
               </span>
               {sessions.length > 0 && (
@@ -585,7 +598,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   : 'text-muted-foreground hover:text-foreground hover:bg-elevated'
               }`}
             >
-              <span className="material-symbols-outlined text-base">person</span>
+              <MaterialIcon name="person" className="text-base" />
               <span>{t('settings.users', 'Users')}</span>
             </button>
 
@@ -598,7 +611,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-base">info</span>
+                <MaterialIcon name="info" className="text-base" />
                 <span>{t('settings.version', 'Version')}</span>
               </span>
               {updateCheckInfo?.update_available && (
@@ -626,7 +639,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab !== 'about' && updateCheckInfo?.update_available && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-success/10 border border-success/30 px-3.5 py-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="material-symbols-outlined text-base text-success shrink-0">auto_awesome</span>
+                  <MaterialIcon name="auto_awesome" className="text-base text-success shrink-0" />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-success truncate">
                       Update Available: v{updateCheckInfo.latest_version.replace(/^v/i, '')}
@@ -702,21 +715,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-surface-alt hover:bg-elevated border border-border focus:border-primary text-xs text-foreground transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="material-symbols-outlined text-base text-muted-foreground shrink-0">
-                              language
-                            </span>
+                            <MaterialIcon name="language" className="text-base text-muted-foreground shrink-0" />
                             <span className="font-semibold truncate">{activeLang.nativeName}</span>
                             <span className="text-label text-muted-foreground font-mono shrink-0">
                               {activeLang.name} ({activeLang.code.toUpperCase()})
                             </span>
                           </div>
-                          <span
-                            className={`material-symbols-outlined text-lg text-muted-foreground shrink-0 transition-transform ${
-                              showLangDropdown ? 'rotate-180' : ''
-                            }`}
-                          >
-                            expand_more
-                          </span>
+                          <MaterialIcon name="expand_more" className={`text-lg text-muted-foreground shrink-0 transition-transform ${ showLangDropdown ? 'rotate-180' : '' }`} />
                         </button>
                       );
                     })()}
@@ -751,9 +756,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </span>
                               </div>
                               {isSelected && (
-                                <span className="material-symbols-outlined text-icon-sm text-primary shrink-0">
-                                  check
-                                </span>
+                                <MaterialIcon name="check" className="text-icon-sm text-primary shrink-0" />
                               )}
                             </button>
                           );
@@ -778,7 +781,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="px-2.5 py-1 text-label font-mono bg-elevated hover:bg-hover text-primary border border-primary/20 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
                       title="Detect timezone from browser"
                     >
-                      <span className="material-symbols-outlined text-sm">my_location</span>
+                      <MaterialIcon name="my_location" className="text-sm" />
                       Auto Detect
                     </button>
                   </div>
@@ -791,9 +794,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-error/10 text-error border border-error/20'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-base">
-                        {timezoneMessage.type === 'success' ? 'check_circle' : 'error'}
-                      </span>
+                      <MaterialIcon name={timezoneMessage.type === 'success' ? 'check_circle' : 'error'} className="text-base" />
                       <span>{timezoneMessage.text}</span>
                     </div>
                   )}
@@ -816,9 +817,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           </option>
                         )}
                       </select>
-                      <span className="material-symbols-outlined text-lg text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
-                        expand_more
-                      </span>
+                      <MaterialIcon name="expand_more" className="text-lg text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                     </div>
                     <button
                       type="submit"
@@ -851,9 +850,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="px-3 py-1.5 rounded-xl border border-border hover:bg-elevated text-muted-foreground hover:text-foreground text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                       title="Refresh Sessions"
                     >
-                      <span className={`material-symbols-outlined text-base ${isLoadingSessions ? 'animate-spin' : ''}`}>
-                        refresh
-                      </span>
+                      <MaterialIcon name="refresh" className={`text-base ${isLoadingSessions ? 'animate-spin' : ''}`} />
                       <span>Refresh</span>
                     </button>
 
@@ -863,7 +860,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         disabled={isRevokingAll}
                         className="px-3.5 py-1.5 rounded-xl bg-error/10 hover:bg-error/20 text-error border border-error/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                       >
-                        <span className="material-symbols-outlined text-base">logout</span>
+                        <MaterialIcon name="logout" className="text-base" />
                         <span>{isRevokingAll ? 'Signing out...' : t('settings.signOutAllOther', 'Sign Out All Other Devices')}</span>
                       </button>
                     )}
@@ -930,7 +927,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {sessionsError && (
                   <div className="p-3.5 rounded-xl text-xs bg-error/10 text-error border border-error/20 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-lg">error</span>
+                    <MaterialIcon name="error" className="text-lg" />
                     <span>{sessionsError}</span>
                   </div>
                 )}
@@ -948,7 +945,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                   ) : sessions.length === 0 ? (
                     <div className="p-8 rounded-2xl bg-background border border-border text-center space-y-2">
-                      <span className="material-symbols-outlined text-muted-foreground text-icon-2xl">devices</span>
+                      <MaterialIcon name="devices" className="text-muted-foreground text-icon-2xl" />
                       <p className="text-xs text-muted-foreground">{t('settings.noSessions', 'No active sessions found')}</p>
                     </div>
                   ) : (
@@ -983,7 +980,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   : 'bg-elevated text-muted-foreground border border-border'
                               }`}
                             >
-                              <span className="material-symbols-outlined text-icon-lg">{deviceIcon}</span>
+                              <MaterialIcon name={deviceIcon} className="text-icon-lg" />
                             </div>
 
                             <div className="min-w-0 space-y-1">
@@ -993,22 +990,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </span>
                                 {sess.is_current && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-success/10 text-success border border-success/20">
-                                    <span className="material-symbols-outlined text-xs">check_circle</span>
+                                    <MaterialIcon name="check_circle" className="text-xs" />
                                     {t('settings.currentDevice', 'Current Device')}
                                   </span>
                                 )}
                               </div>
 
                               <div className="flex items-center gap-3 text-label text-muted-foreground font-mono flex-wrap">
-                                {sess.ip_address && (
-                                  <span className="flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-ui">location_on</span>
-                                    {sess.ip_address}
-                                  </span>
-                                )}
+                                <span className="flex items-center gap-1">
+                                  <MaterialIcon name="location_on" className="text-ui" />
+                                  IP: {sess.ip_address || '-'}
+                                </span>
                                 {sess.last_active_at && (
                                   <span className="flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-ui">schedule</span>
+                                    <MaterialIcon name="schedule" className="text-ui" />
                                     {t('settings.lastActive', 'Last Active')}:{' '}
                                     {new Date(sess.last_active_at).toLocaleString()}
                                   </span>
@@ -1023,7 +1018,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               disabled={isRevoking}
                               className="px-3.5 py-1.5 rounded-xl border border-error/30 bg-error/5 hover:bg-error/15 text-error text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer self-end sm:self-center shrink-0 disabled:opacity-50"
                             >
-                              <span className="material-symbols-outlined text-icon-sm">logout</span>
+                              <MaterialIcon name="logout" className="text-icon-sm" />
                               <span>{isRevoking ? 'Signing out...' : t('settings.signOutSession', 'Sign Out')}</span>
                             </button>
                           )}
@@ -1103,7 +1098,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-primary hover:bg-primary-hover text-white'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-icon-sm">workspace_premium</span>
+                      <MaterialIcon name="workspace_premium" className="text-icon-sm" />
                       <span>
                         {isProActive ? 'Extend Pro' : isProExpired ? 'Renew Pro' : 'Upgrade to Pro'}
                       </span>
@@ -1130,9 +1125,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-error/10 text-error border border-error/20'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-base">
-                        {nameMessage.type === 'success' ? 'check_circle' : 'error'}
-                      </span>
+                      <MaterialIcon name={nameMessage.type === 'success' ? 'check_circle' : 'error'} className="text-base" />
                       <span>{nameMessage.text}</span>
                     </div>
                   )}
@@ -1166,12 +1159,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                     {user?.email_verified ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-medium bg-success/10 text-success border border-success/20">
-                        <span className="material-symbols-outlined text-xs">verified</span>
+                        <MaterialIcon name="verified" className="text-xs" />
                         Verified
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-medium bg-warning/10 text-warning border border-warning/20">
-                        <span className="material-symbols-outlined text-xs">warning</span>
+                        <MaterialIcon name="warning" className="text-xs" />
                         Unverified
                       </span>
                     )}
@@ -1185,9 +1178,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-error/10 text-error border border-error/20'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-base">
-                        {emailMessage.type === 'success' ? 'check_circle' : 'error'}
-                      </span>
+                      <MaterialIcon name={emailMessage.type === 'success' ? 'check_circle' : 'error'} className="text-base" />
                       <span>{emailMessage.text}</span>
                     </div>
                   )}
@@ -1309,9 +1300,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-error/10 text-error border border-error/20'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-base">
-                        {passwordMessage.type === 'success' ? 'check_circle' : 'error'}
-                      </span>
+                      <MaterialIcon name={passwordMessage.type === 'success' ? 'check_circle' : 'error'} className="text-base" />
                       <span>{passwordMessage.text}</span>
                     </div>
                   )}
@@ -1336,9 +1325,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClick={() => setShowOldPass(!showOldPass)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-base">
-                            {showOldPass ? 'visibility_off' : 'visibility'}
-                          </span>
+                          <MaterialIcon name={showOldPass ? 'visibility_off' : 'visibility'} className="text-base" />
                         </button>
                       </div>
                     </div>
@@ -1363,9 +1350,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => setShowNewPass(!showNewPass)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-base">
-                              {showNewPass ? 'visibility_off' : 'visibility'}
-                            </span>
+                            <MaterialIcon name={showNewPass ? 'visibility_off' : 'visibility'} className="text-base" />
                           </button>
                         </div>
                       </div>
@@ -1389,9 +1374,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => setShowConfirmPass(!showConfirmPass)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-base">
-                              {showConfirmPass ? 'visibility_off' : 'visibility'}
-                            </span>
+                            <MaterialIcon name={showConfirmPass ? 'visibility_off' : 'visibility'} className="text-base" />
                           </button>
                         </div>
                       </div>
@@ -1476,7 +1459,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             : 'bg-primary/15 border-primary/30 text-primary'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-base">auto_awesome</span>
+                        <MaterialIcon name="auto_awesome" className="text-base" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
@@ -1527,9 +1510,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                       className="px-3.5 py-2 rounded-xl bg-elevated hover:bg-hover border border-border text-foreground text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
-                      <span className={`material-symbols-outlined text-base ${isCheckingUpdate ? 'animate-spin' : ''}`}>
-                        {isCheckingUpdate ? 'progress_activity' : 'refresh'}
-                      </span>
+                      <MaterialIcon name={isCheckingUpdate ? 'progress_activity' : 'refresh'} className={`text-base ${isCheckingUpdate ? 'animate-spin' : ''}`} />
                       <span>{isCheckingUpdate ? 'Checking...' : 'Check for Updates'}</span>
                     </button>
                   </div>
@@ -1751,7 +1732,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Cryptography & Security Card */}
                 <div className="p-5 rounded-2xl bg-background border border-border space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-lg">enhanced_encryption</span>
+                    <MaterialIcon name="enhanced_encryption" className="text-primary text-lg" />
                     <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
                       Security & Privacy
                     </h3>
@@ -1776,6 +1757,66 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         updateInfo={updateCheckInfo}
         onClose={() => setIsUpdateModalOpen(false)}
       />
+      <Dialog
+        open={Boolean(pendingSessionConfirm)}
+        onClose={() => {
+          if (!revokingSessionId && !isRevokingAll) setPendingSessionConfirm(null);
+        }}
+        closeOnBackdrop={!revokingSessionId && !isRevokingAll}
+        closeOnEscape={!revokingSessionId && !isRevokingAll}
+        overlayClassName="z-[120] bg-black/70 backdrop-blur-xs"
+        className="w-full max-w-sm bg-surface border-border-strong rounded-xl shadow-2xl"
+      >
+        <DialogHeader className="px-5 py-3.5 bg-background border-border">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive flex items-center justify-center shrink-0">
+              <MaterialIcon name="logout" className="text-lg" />
+            </div>
+            <DialogTitle className="text-sm font-semibold text-foreground">
+              {pendingSessionConfirm?.type === 'all'
+                ? t('settings.signOutAllOther', 'Sign Out All Other Devices')
+                : t('settings.signOutSession', 'Sign Out Session')}
+            </DialogTitle>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setPendingSessionConfirm(null)}
+            disabled={Boolean(revokingSessionId) || isRevokingAll}
+            className="size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Close"
+          >
+            <MaterialIcon name="close" className="text-lg" />
+          </Button>
+        </DialogHeader>
+        <DialogBody className="p-5">
+          <p className="text-xs text-muted-foreground leading-relaxed m-0">
+            {pendingSessionConfirm?.type === 'all'
+              ? t('settings.confirmSignOutAllOther', 'Are you sure you want to sign out all other devices?')
+              : t('settings.confirmSignOutSession', 'Are you sure you want to sign out this session?')}
+          </p>
+        </DialogBody>
+        <DialogFooter className="px-5 py-3 bg-background border-border gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPendingSessionConfirm(null)}
+            disabled={Boolean(revokingSessionId) || isRevokingAll}
+          >
+            {t('common.cancel', 'Cancel')}
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => void handleConfirmSessionSignOut()}
+            disabled={Boolean(revokingSessionId) || isRevokingAll}
+          >
+            {revokingSessionId || isRevokingAll
+              ? t('common.loading', 'Signing out...')
+              : t('settings.signOut', 'Sign Out')}
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </>
   );
 };

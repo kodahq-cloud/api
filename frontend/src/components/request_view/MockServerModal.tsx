@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -125,7 +126,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
       {/* Header */}
       <DialogHeader className="px-6 py-4 border-outline-variant/60 bg-surface-container-low">
         <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary text-icon-lg">dns</span>
+          <MaterialIcon name="dns" className="text-primary text-icon-lg" />
           <div>
             <DialogTitle className="text-sm font-bold text-on-surface">Local Mock Server</DialogTitle>
             <DialogDescription className="text-label text-on-surface-variant font-mono">
@@ -139,7 +140,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
           onClick={onClose}
           className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
         >
-          <span className="material-symbols-outlined text-xl">close</span>
+          <MaterialIcon name="close" className="text-xl" />
         </Button>
       </DialogHeader>
 
@@ -217,9 +218,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                   className="p-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant rounded-xl text-on-surface transition-colors cursor-pointer shrink-0"
                   title="Copy Base URL"
                 >
-                  <span className="material-symbols-outlined text-base">
-                    {copied ? 'check' : 'content_copy'}
-                  </span>
+                  <MaterialIcon name={copied ? 'check' : 'content_copy'} className="text-base" />
                 </button>
               </div>
             </div>
@@ -227,7 +226,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
 
           {statusMessage && (
             <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-xs text-primary flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">info</span>
+              <MaterialIcon name="info" className="text-base" />
               <span>{statusMessage}</span>
             </div>
           )}
@@ -280,7 +279,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                             {m.status}
                           </span>
                         ))}
-                        <span className="material-symbols-outlined text-base text-on-surface-variant group-hover:text-primary">edit</span>
+                        <MaterialIcon name="edit" className="text-base text-on-surface-variant group-hover:text-primary" />
                         {onDeleteMock && (
                           <button
                             type="button"
@@ -294,7 +293,7 @@ export const MockServerModal: React.FC<MockServerModalProps> = ({
                             }}
                             className="p-1 rounded-md text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
-                            <span className="material-symbols-outlined text-base">delete</span>
+                            <MaterialIcon name="delete" className="text-base" />
                           </button>
                         )}
                       </div>

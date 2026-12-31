@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import { isNativeGoogleSignInAvailable, nativeGoogleOAuthLogin } from '../utils/nativeGoogleAuth';
 import {
   Login as apiLogin,
@@ -127,7 +128,7 @@ export const Login: React.FC<LoginProps> = ({
         <div className="bg-surface border border-outline-variant rounded-xl p-6 shadow-2xl shadow-black/50">
           {error && (
             <div className="mb-4 p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg">error</span>
+              <MaterialIcon name="error" className="text-lg" />
               <span>{error}</span>
             </div>
           )}
@@ -140,7 +141,7 @@ export const Login: React.FC<LoginProps> = ({
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span className="material-symbols-outlined text-on-surface-variant text-base">mail</span>
+                  <MaterialIcon name="mail" className="text-on-surface-variant text-base" />
                 </div>
                 <input
                   id="email"
@@ -163,7 +164,7 @@ export const Login: React.FC<LoginProps> = ({
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span className="material-symbols-outlined text-on-surface-variant text-base">lock</span>
+                  <MaterialIcon name="lock" className="text-on-surface-variant text-base" />
                 </div>
                 <input
                   id="password"
@@ -180,9 +181,7 @@ export const Login: React.FC<LoginProps> = ({
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-on-surface-variant hover:text-primary transition-colors"
                 >
-                  <span className="material-symbols-outlined text-base">
-                    {showPassword ? 'visibility_off' : 'visibility'}
-                  </span>
+                  <MaterialIcon name={showPassword ? 'visibility_off' : 'visibility'} className="text-base" />
                 </button>
               </div>
               <button
@@ -202,11 +201,11 @@ export const Login: React.FC<LoginProps> = ({
                 className="w-full bg-primary hover:bg-primary-fixed text-on-primary font-label-xs text-label-xs py-2.5 px-4 rounded flex items-center justify-center gap-2 transition-colors focus:outline-hidden focus-visible:ring-2 focus:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-container-low shadow-sm disabled:opacity-50"
               >
                 {loading ? (
-                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                  <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                 ) : (
                   <>
                     <span>Login</span>
-                    <span className="material-symbols-outlined text-base">login</span>
+                    <MaterialIcon name="login" className="text-base" />
                   </>
                 )}
               </button>
@@ -239,7 +238,7 @@ export const Login: React.FC<LoginProps> = ({
               className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               {oauthLoading === 'google' ? (
-                <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+                <MaterialIcon name="progress_activity" className="animate-spin text-lg" />
               ) : (
                 <>
                   <GoogleLogo className="size-5 shrink-0" />
@@ -254,7 +253,7 @@ export const Login: React.FC<LoginProps> = ({
               className="w-full bg-surface hover:bg-surface-container-high border border-outline-variant hover:border-primary/50 text-on-surface text-sm font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               {oauthLoading === 'github' ? (
-                <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+                <MaterialIcon name="progress_activity" className="animate-spin text-lg" />
               ) : (
                 <>
                   <GitHubLogo className="size-5 shrink-0" />

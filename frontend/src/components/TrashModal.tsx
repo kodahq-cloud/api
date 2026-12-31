@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '../../../../core/ui';
 import {
   ListTrashedWorkspaces,
@@ -91,7 +92,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose, onResto
       <DialogHeader className="px-5 py-4 border-outline-variant/60">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="size-9 rounded-xl bg-error/10 border border-error/20 flex items-center justify-center text-error shrink-0">
-            <span className="material-symbols-outlined text-xl">delete_sweep</span>
+            <MaterialIcon name="delete_sweep" className="text-xl" />
           </div>
           <div className="min-w-0">
             <DialogTitle className="font-headline-sm text-base font-bold text-on-surface truncate">
@@ -111,9 +112,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose, onResto
             disabled={loading}
             title={t('common.refresh', 'Refresh')}
           >
-            <span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>
-              refresh
-            </span>
+            <MaterialIcon name="refresh" className={`text-lg ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button
             variant="ghost"
@@ -121,7 +120,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose, onResto
             onClick={onClose}
             aria-label="Close trash modal"
           >
-            <span className="material-symbols-outlined text-xl">close</span>
+            <MaterialIcon name="close" className="text-xl" />
           </Button>
         </div>
       </DialogHeader>
@@ -129,19 +128,19 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose, onResto
       <DialogBody className="p-5 space-y-3">
           {error && (
             <div className="p-2.5 bg-error-container/30 border border-error/30 rounded-lg text-error text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">error</span>
+              <MaterialIcon name="error" className="text-base" />
               <span>{error}</span>
             </div>
           )}
 
           {loading && items.length === 0 ? (
             <div className="py-12 flex items-center justify-center gap-2 text-xs text-on-surface-variant">
-              <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+              <MaterialIcon name="progress_activity" className="animate-spin text-lg" />
               <span>Loading trash...</span>
             </div>
           ) : items.length === 0 ? (
             <div className="py-12 flex flex-col items-center justify-center text-center text-on-surface-variant gap-2">
-              <span className="material-symbols-outlined text-icon-hero opacity-40">delete_outline</span>
+              <MaterialIcon name="delete_outline" className="text-icon-hero opacity-40" />
               <p className="text-sm font-medium text-on-surface">{t('trash.emptyTitle', 'Trash is empty')}</p>
               <p className="text-xs max-w-xs">
                 {t('trash.emptyHint', 'Deleted workspaces will appear here for 30 days so you can restore them anytime.')}
@@ -181,9 +180,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose, onResto
                     onClick={() => void handleRestore(ws)}
                     className="bg-primary/15 hover:bg-primary text-primary hover:text-on-primary border-primary/30 shrink-0"
                   >
-                    <span className={`material-symbols-outlined text-base ${isRestoring ? 'animate-spin' : ''}`}>
-                      {isRestoring ? 'progress_activity' : 'restore_from_trash'}
-                    </span>
+                    <MaterialIcon name={isRestoring ? 'progress_activity' : 'restore_from_trash'} className={`text-base ${isRestoring ? 'animate-spin' : ''}`} />
                     <span>{t('trash.restore', 'Restore')}</span>
                   </Button>
                 </div>

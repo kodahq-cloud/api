@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, Input } from '../../../../core/ui';
 import { useI18n } from '../utils/i18n';
 
@@ -71,7 +72,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
       <DialogHeader className="h-14 border-outline-variant bg-surface-container-low px-6 py-0 gap-4">
         <div className="flex items-center gap-3">
           <div className="size-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-xl">menu_book</span>
+            <MaterialIcon name="menu_book" className="text-xl" />
           </div>
           <div>
             <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
@@ -85,9 +86,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
 
         <div className="flex items-center gap-3">
           <div className="relative hidden sm:block w-64">
-            <span className="material-symbols-outlined text-base text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none z-10">
-              search
-            </span>
+            <MaterialIcon name="search" className="text-base text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <Input
               type="text"
               value={searchQuery}
@@ -102,7 +101,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
                 aria-label={L.ui.clearSearch}
               >
-                <span className="material-symbols-outlined text-sm">close</span>
+                <MaterialIcon name="close" className="text-sm" />
               </button>
             )}
           </div>
@@ -119,9 +118,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             title={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
             aria-label={isFullscreen ? L.ui.exitFullscreen : L.ui.fullscreen}
           >
-            <span className="material-symbols-outlined text-lg">
-              {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-            </span>
+            <MaterialIcon name={isFullscreen ? 'fullscreen_exit' : 'fullscreen'} className="text-lg" />
           </Button>
 
           <Button
@@ -132,7 +129,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
             title={L.ui.close}
             aria-label={L.ui.close}
           >
-            <span className="material-symbols-outlined text-xl">close</span>
+            <MaterialIcon name="close" className="text-xl" />
           </Button>
         </div>
       </DialogHeader>
@@ -157,7 +154,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                       : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-lg">{tab.icon}</span>
+                  <MaterialIcon name={tab.icon} className="text-lg" />
                   <span className="truncate">{L.tabs[tab.id]}</span>
                 </button>
               );
@@ -176,9 +173,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
 
               {filteredTopics.length === 0 ? (
                 <div className="p-8 rounded-2xl bg-surface-container border border-outline-variant text-center space-y-2">
-                  <span className="material-symbols-outlined text-icon-2xl text-on-surface-variant/60">
-                    search_off
-                  </span>
+                  <MaterialIcon name="search_off" className="text-icon-2xl text-on-surface-variant/60" />
                   <p className="text-sm font-semibold text-on-surface">{L.ui.noResults}</p>
                   <p className="text-xs text-on-surface-variant">
                     {L.ui.noResultsHint}
@@ -200,9 +195,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                             key={idx}
                             className="flex items-start gap-2 text-xs text-on-surface/90 leading-relaxed"
                           >
-                            <span className="material-symbols-outlined text-sm text-primary mt-0.5 shrink-0">
-                              arrow_right
-                            </span>
+                            <MaterialIcon name="arrow_right" className="text-sm text-primary mt-0.5 shrink-0" />
                             <span>{item}</span>
                           </li>
                         ))}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { AuthConfig, AuthType, Environment, OAuth2Config, OAuth2GrantType, VariableHoverState } from '../../types/request';
 import { VariableHighlightInput } from './VariableHighlightInput';
 import { useI18n } from '../../utils/i18n';
@@ -329,7 +330,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
           >
             <span>{at.label}</span>
             {currentType === at.type && (
-              <span className="material-symbols-outlined text-ui">check</span>
+              <MaterialIcon name="check" className="text-ui" />
             )}
           </button>
         ))}
@@ -339,7 +340,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
       <div className="md:col-span-3 space-y-2.5">
         {currentType === 'none' && (
           <div className="p-4 text-center text-on-surface-variant/70 border border-dashed border-outline-variant rounded-lg bg-surface-container-low">
-            <span className="material-symbols-outlined text-xl mb-0.5">lock_open</span>
+            <MaterialIcon name="lock_open" className="text-xl mb-0.5" />
             <p className="text-label font-medium text-on-surface">{t('request.noAuth', 'No Authorization')}</p>
             <p className="text-2xs text-on-surface-variant mt-0.5">
               This request does not include any authorization headers or credentials.
@@ -443,9 +444,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                   <option value="header" className="bg-surface-container-lowest text-on-surface">{t('request.header', 'Header')}</option>
                   <option value="query" className="bg-surface-container-lowest text-on-surface">{t('request.queryParam', 'Query Params')}</option>
                 </select>
-                <span className="material-symbols-outlined text-sm text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
-                  expand_more
-                </span>
+                <MaterialIcon name="expand_more" className="text-sm text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2" />
               </div>
             </div>
           </div>
@@ -586,12 +585,12 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
               >
                 {isFetchingToken ? (
                   <>
-                    <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                    <MaterialIcon name="progress_activity" className="text-sm animate-spin" />
                     <span>Requesting Token...</span>
                   </>
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-sm">key</span>
+                    <MaterialIcon name="key" className="text-sm" />
                     <span>Get New Access Token</span>
                   </>
                 )}
@@ -620,9 +619,7 @@ export const RequestAuthTab: React.FC<RequestAuthTabProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-1 font-bold">
-                  <span className="material-symbols-outlined text-sm">
-                    {tokenStatus.type === 'success' ? 'check_circle' : 'error'}
-                  </span>
+                  <MaterialIcon name={tokenStatus.type === 'success' ? 'check_circle' : 'error'} className="text-sm" />
                   <span>{tokenStatus.message}</span>
                 </div>
                 {tokenStatus.details && (

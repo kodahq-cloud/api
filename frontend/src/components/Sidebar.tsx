@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { useWorkspaceAccess } from '../contexts/WorkspaceAccess';
 import logoImg from '../assets/images/logo.png';
 import { toggleTheme, getStoredTheme } from '../utils/theme';
@@ -113,9 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="p-1 text-primary hover:bg-primary/10 rounded transition-colors shrink-0 cursor-pointer"
               title="Save"
             >
-              <span className="material-symbols-outlined text-icon-sm">
-                {isSaving ? 'sync' : 'check'}
-              </span>
+              <MaterialIcon name={isSaving ? 'sync' : 'check'} className="text-icon-sm" />
             </button>
             <button
               type="button"
@@ -123,7 +122,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="p-1 text-on-surface-variant hover:text-on-surface rounded transition-colors shrink-0 cursor-pointer"
               title="Cancel"
             >
-              <span className="material-symbols-outlined text-icon-sm">close</span>
+              <MaterialIcon name="close" className="text-icon-sm" />
             </button>
           </form>
         ) : (
@@ -151,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="opacity-0 group-hover/switcher:opacity-100 p-0.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded transition-all cursor-pointer shrink-0"
                     title="Edit Workspace Name"
                   >
-                    <span className="material-symbols-outlined text-ui">edit</span>
+                    <MaterialIcon name="edit" className="text-ui" />
                   </button>
                 )}
               </div>
@@ -160,9 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
             </div>
 
-            <span className="material-symbols-outlined text-on-surface-variant group-hover/switcher:text-on-surface transition-colors text-lg shrink-0">
-              unfold_more
-            </span>
+            <MaterialIcon name="unfold_more" className="text-on-surface-variant group-hover/switcher:text-on-surface transition-colors text-lg shrink-0" />
           </div>
         )}
       </div>
@@ -179,9 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className={`material-symbols-outlined text-lg ${activeTab === 'projects' ? 'text-primary' : 'text-on-surface-variant'}`}>
-              grid_view
-            </span>
+            <MaterialIcon name="grid_view" className={`text-lg ${activeTab === 'projects' ? 'text-primary' : 'text-on-surface-variant'}`} />
             <span>{t('nav.projects', 'Projects')}</span>
           </div>
         </button>
@@ -198,9 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className={`material-symbols-outlined text-lg ${activeTab === 'workspace' ? 'text-primary' : 'text-on-surface-variant'}`}>
-                  domain
-                </span>
+                <MaterialIcon name="domain" className={`text-lg ${activeTab === 'workspace' ? 'text-primary' : 'text-on-surface-variant'}`} />
                 <span>{t('nav.workspace', 'Workspace')}</span>
               </div>
             </button>
@@ -215,9 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className={`material-symbols-outlined text-lg ${activeTab === 'invoices' ? 'text-primary' : 'text-on-surface-variant'}`}>
-                  receipt_long
-                </span>
+                <MaterialIcon name="receipt_long" className={`text-lg ${activeTab === 'invoices' ? 'text-primary' : 'text-on-surface-variant'}`} />
                 <span>{t('nav.invoices', 'Invoices')}</span>
               </div>
             </button>
@@ -233,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded-xl font-label-xs text-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
             title={t('settings.appearanceDesc', 'Open Settings (Display & Theme)')}
           >
-            <span className="material-symbols-outlined text-lg">settings</span>
+            <MaterialIcon name="settings" className="text-lg" />
             <span>{t('nav.settings', 'Settings')}</span>
           </button>
         )}
@@ -245,9 +236,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title={isDark ? t('nav.switchToLight', 'Switch to Light Mode (Ctrl+Shift+L)') : t('nav.switchToDark', 'Switch to Dark Mode (Ctrl+Shift+L)')}
           aria-label={t('nav.toggleTheme', 'Toggle Theme')}
         >
-          <span className="material-symbols-outlined text-lg">
-            {isDark ? 'light_mode' : 'dark_mode'}
-          </span>
+          <MaterialIcon name={isDark ? 'light_mode' : 'dark_mode'} className="text-lg" />
         </button>
       </div>
     </aside>

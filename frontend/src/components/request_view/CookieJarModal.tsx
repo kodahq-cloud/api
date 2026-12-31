@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Input,
 } from '../../../../../core/ui';
 import { CookieItem } from '../../types/request';
 import { generateUUID } from '../../utils/uuid';
@@ -34,6 +37,9 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
   const [cookieDomainSearch, setCookieDomainSearch] = useState('');
   const [isAddingCookie, setIsAddingCookie] = useState(false);
   const [editingCookie, setEditingCookie] = useState<CookieItem | null>(null);
+  const [isConfirmClearOpen, setIsConfirmClearOpen] = useState(false);
+  const [isAddDomainOpen, setIsAddDomainOpen] = useState(false);
+  const [newDomainInput, setNewDomainInput] = useState('');
   const [newCookieForm, setNewCookieForm] = useState<Partial<CookieItem>>({
     name: '',
     value: '',
@@ -73,6 +79,9 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
     onClose();
     setIsAddingCookie(false);
     setEditingCookie(null);
+    setIsConfirmClearOpen(false);
+    setIsAddDomainOpen(false);
+    setNewDomainInput('');
   };
 
   const persistCookies = (items: CookieItem[]) => {
@@ -89,6 +98,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
   };
 
   return (
+    <>
     <Dialog
       open={isOpen}
       onClose={handleClose}
@@ -99,7 +109,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
       <DialogHeader className="px-5 py-4 border-outline-variant bg-surface-container-low">
         <div className="flex items-center gap-2.5">
           <div className="size-8 rounded-xl bg-warning/15 border border-warning/30 flex items-center justify-center text-warning">
-            <span className="material-symbols-outlined text-lg">cookie</span>
+            <MaterialIcon name="cookie" className="text-lg" />
           </div>
           <div>
             <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface flex items-center gap-2">
@@ -120,7 +130,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
           onClick={handleClose}
           className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
         >
-          <span className="material-symbols-outlined text-lg">close</span>
+          <MaterialIcon name="close" className="text-lg" />
         </Button>
       </DialogHeader>
 
@@ -134,12 +144,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                 {cookies.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm('Clear all cookies in the jar?')) {
-                        persistCookies([]);
-                        setSelectedCookieDomain(null);
-                      }
-                    }}
+                    onClick={() => setIsConfirmClearOpen(true)}
                     className="text-destructive hover:underline text-2xs font-medium cursor-pointer"
                   >
                     Clear All
@@ -147,9 +152,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                 )}
               </div>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">
-                  search
-                </span>
+                <MaterialIcon name="search" className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant" />
                 <input
                   type="text"
                   value={cookieDomainSearch}
@@ -208,7 +211,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                           }}
                           className="opacity-0 group-hover:opacity-100 hover:text-destructive text-on-surface-variant p-0.5 rounded transition-all cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-ui">delete</span>
+                          <MaterialIcon name="delete" className="text-ui" />
                         </button>
                       </div>
                     </div>
@@ -223,24 +226,12 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                 type="button"
                 data-testid="add-domain-btn"
                 onClick={() => {
-                  const inputDom = window.prompt('Enter domain name (e.g. api.example.com or localhost):');
-                  if (inputDom && inputDom.trim()) {
-                    const cleanDom = inputDom.trim().toLowerCase();
-                    setSelectedCookieDomain(cleanDom);
-                    setIsAddingCookie(true);
-                    setNewCookieForm({
-                      name: '',
-                      value: '',
-                      domain: cleanDom,
-                      path: '/',
-                      httpOnly: false,
-                      secure: false,
-                    });
-                  }
+                  setNewDomainInput('');
+                  setIsAddDomainOpen(true);
                 }}
                 className="w-full py-1.5 px-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-primary rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-sm">add</span>
+                <MaterialIcon name="add" className="text-sm" />
                 <span>Add Domain</span>
               </button>
             </div>
@@ -251,7 +242,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
             {/* Top Bar for Selected Domain */}
             <div className="p-3 border-b border-outline-variant/60 flex items-center justify-between gap-3 bg-surface-container-lowest">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-base text-warning">language</span>
+                <MaterialIcon name="language" className="text-base text-warning" />
                 <span className="font-mono text-xs font-bold text-on-surface truncate">{activeDomain}</span>
                 <span className="text-2xs text-on-surface-variant font-sans">
                   ({domainCookies.length} {domainCookies.length === 1 ? 'cookie' : 'cookies'})
@@ -260,9 +251,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
 
               <div className="flex items-center gap-2">
                 <div className="relative w-44">
-                  <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-ui text-on-surface-variant">
-                    search
-                  </span>
+                  <MaterialIcon name="search" className="absolute left-2 top-1/2 -translate-y-1/2 text-ui text-on-surface-variant" />
                   <input
                     type="text"
                     value={cookieSearchQuery}
@@ -289,7 +278,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                   }}
                   className="px-2.5 py-1 bg-primary text-on-primary rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
                 >
-                  <span className="material-symbols-outlined text-sm">add</span>
+                  <MaterialIcon name="add" className="text-sm" />
                   <span>Add Cookie</span>
                 </button>
               </div>
@@ -475,7 +464,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
               {domainCookies.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
                   <div className="size-12 rounded-2xl bg-surface-container flex items-center justify-center text-warning">
-                    <span className="material-symbols-outlined text-2xl">cookie</span>
+                    <MaterialIcon name="cookie" className="text-2xl" />
                   </div>
                   <div className="text-xs font-semibold text-on-surface">No cookies found for {activeDomain}</div>
                   <p className="text-label text-on-surface-variant max-w-xs">
@@ -500,7 +489,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                       }}
                       className="mt-2 px-3 py-1.5 bg-primary text-on-primary rounded-lg text-xs font-semibold hover:bg-primary/90 transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
                     >
-                      <span className="material-symbols-outlined text-sm">add</span>
+                      <MaterialIcon name="add" className="text-sm" />
                       <span>Add First Cookie</span>
                     </button>
                   )}
@@ -552,7 +541,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                           }}
                           className="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-icon-sm">content_copy</span>
+                          <MaterialIcon name="content_copy" className="text-icon-sm" />
                         </button>
                         <button
                           type="button"
@@ -564,7 +553,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                           }}
                           className="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-icon-sm">edit</span>
+                          <MaterialIcon name="edit" className="text-icon-sm" />
                         </button>
                         <button
                           type="button"
@@ -576,7 +565,7 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
                           }}
                           className="p-1 text-on-surface-variant hover:text-destructive hover:bg-surface-container rounded transition-colors cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-icon-sm">delete</span>
+                          <MaterialIcon name="delete" className="text-icon-sm" />
                         </button>
                       </div>
                     </div>
@@ -601,5 +590,144 @@ export const CookieJarModal: React.FC<CookieJarModalProps> = ({
           </Button>
         </DialogFooter>
     </Dialog>
+
+    <Dialog
+      open={isConfirmClearOpen}
+      onClose={() => setIsConfirmClearOpen(false)}
+      overlayClassName="z-[120] bg-black/70 backdrop-blur-xs"
+      className="w-full max-w-sm bg-surface border-border-strong rounded-xl shadow-2xl"
+    >
+      <DialogHeader className="px-5 py-3.5 bg-background border-border">
+        <div className="flex items-center gap-2.5">
+          <div className="size-8 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive flex items-center justify-center shrink-0">
+            <MaterialIcon name="delete_sweep" className="text-lg" />
+          </div>
+          <DialogTitle className="text-sm font-semibold text-foreground">
+            Clear All Cookies
+          </DialogTitle>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setIsConfirmClearOpen(false)}
+          className="size-7 text-muted-foreground hover:text-foreground"
+          aria-label="Close"
+        >
+          <MaterialIcon name="close" className="text-lg" />
+        </Button>
+      </DialogHeader>
+      <DialogBody className="p-5">
+        <p className="text-xs text-muted-foreground leading-relaxed m-0">
+          Are you sure you want to clear all cookies in the jar?
+        </p>
+      </DialogBody>
+      <DialogFooter className="px-5 py-3 bg-background border-border gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setIsConfirmClearOpen(false)}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={() => {
+            persistCookies([]);
+            setSelectedCookieDomain(null);
+            setIsConfirmClearOpen(false);
+          }}
+        >
+          Clear All
+        </Button>
+      </DialogFooter>
+    </Dialog>
+
+    <Dialog
+      open={isAddDomainOpen}
+      onClose={() => {
+        setIsAddDomainOpen(false);
+        setNewDomainInput('');
+      }}
+      overlayClassName="z-[120] bg-black/70 backdrop-blur-xs"
+      className="w-full max-w-sm bg-surface border-border-strong rounded-xl shadow-2xl"
+    >
+      <DialogHeader className="px-5 py-3.5 bg-background border-border">
+        <div className="flex items-center gap-2.5">
+          <div className="size-8 rounded-lg bg-primary/15 border border-primary/30 text-primary flex items-center justify-center shrink-0">
+            <MaterialIcon name="language" className="text-lg" />
+          </div>
+          <DialogTitle className="text-sm font-semibold text-foreground">
+            Add Domain
+          </DialogTitle>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => {
+            setIsAddDomainOpen(false);
+            setNewDomainInput('');
+          }}
+          className="size-7 text-muted-foreground hover:text-foreground"
+          aria-label="Close"
+        >
+          <MaterialIcon name="close" className="text-lg" />
+        </Button>
+      </DialogHeader>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const cleanDom = newDomainInput.trim().toLowerCase();
+          if (!cleanDom) return;
+          setSelectedCookieDomain(cleanDom);
+          setIsAddingCookie(true);
+          setEditingCookie(null);
+          setNewCookieForm({
+            name: '',
+            value: '',
+            domain: cleanDom,
+            path: '/',
+            httpOnly: false,
+            secure: false,
+          });
+          setIsAddDomainOpen(false);
+          setNewDomainInput('');
+        }}
+      >
+        <DialogBody className="p-5 space-y-2">
+          <label className="block text-xs font-medium text-foreground">
+            Domain name
+          </label>
+          <Input
+            type="text"
+            autoFocus
+            value={newDomainInput}
+            onChange={(e) => setNewDomainInput(e.target.value)}
+            placeholder="e.g. api.example.com or localhost"
+            className="h-9 font-mono text-xs"
+          />
+        </DialogBody>
+        <DialogFooter className="px-5 py-3 bg-background border-border gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setIsAddDomainOpen(false);
+              setNewDomainInput('');
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!newDomainInput.trim()}
+          >
+            Add Domain
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+    </>
   );
 };

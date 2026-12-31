@@ -1,4 +1,5 @@
 import React from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Button, Dialog, DialogDescription, DialogFooter, DialogTitle } from '../../../../../core/ui';
 import { useI18n } from '../../utils/i18n';
 
@@ -39,7 +40,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
       <div className="flex items-center justify-between gap-3 text-warning">
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-xl bg-warning/10 flex items-center justify-center border border-warning/20 shrink-0">
-            <span className="material-symbols-outlined text-2xl">warning</span>
+            <MaterialIcon name="warning" className="text-2xl" />
           </div>
           <div>
             <DialogTitle className="text-sm font-bold text-on-surface">

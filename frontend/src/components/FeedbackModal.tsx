@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import {
   Button,
   Dialog,
@@ -170,10 +171,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 className="size-7 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                 aria-label="Back to feedback list"
               >
-                <span className="material-symbols-outlined text-xl">arrow_back</span>
+                <MaterialIcon name="arrow_back" className="text-xl" />
               </Button>
             )}
-            <span className="material-symbols-outlined text-primary text-icon-lg">feedback</span>
+            <MaterialIcon name="feedback" className="text-primary text-icon-lg" />
             <div>
               <DialogTitle className="font-headline-sm text-sm font-bold text-on-surface">
                 {view === 'create'
@@ -203,7 +204,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   className="size-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                   title="Refresh"
                 >
-                  <span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>refresh</span>
+                  <MaterialIcon name="refresh" className={`text-lg ${loading ? 'animate-spin' : ''}`} />
                 </Button>
                 <Button
                   size="sm"
@@ -214,7 +215,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   }}
                   className="bg-primary hover:bg-primary-fixed text-on-primary font-semibold"
                 >
-                  <span className="material-symbols-outlined text-base">add</span>
+                  <MaterialIcon name="add" className="text-base" />
                   <span>{t('feedback.newBtn', 'New Feedback')}</span>
                 </Button>
               </>
@@ -228,7 +229,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 className="size-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
                 title="Refresh replies"
               >
-                <span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>refresh</span>
+                <MaterialIcon name="refresh" className={`text-lg ${loading ? 'animate-spin' : ''}`} />
               </Button>
             )}
             <Button
@@ -238,7 +239,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               className="size-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
               aria-label="Close feedback modal"
             >
-              <span className="material-symbols-outlined text-xl">close</span>
+              <MaterialIcon name="close" className="text-xl" />
             </Button>
           </div>
         </DialogHeader>
@@ -246,7 +247,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         {/* Error Banner */}
         {error && (
           <div className="mx-5 mt-3 p-2.5 bg-error-container/30 border border-error/30 rounded-lg text-error text-xs flex items-center gap-2">
-            <span className="material-symbols-outlined text-base">error</span>
+            <MaterialIcon name="error" className="text-base" />
             <span>{error}</span>
           </div>
         )}
@@ -279,12 +280,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
               {loading && feedbacks.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-on-surface-variant text-xs gap-2">
-                  <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+                  <MaterialIcon name="progress_activity" className="animate-spin text-lg" />
                   <span>Loading feedbacks...</span>
                 </div>
               ) : feedbacks.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant gap-2 py-8">
-                  <span className="material-symbols-outlined text-4xl opacity-50">inbox</span>
+                  <MaterialIcon name="inbox" className="text-4xl opacity-50" />
                   <p className="text-sm font-medium text-on-surface">No feedback tickets yet</p>
                   <p className="text-xs max-w-xs">
                     Have a bug report, feature request, or question? Click New Feedback to start a ticket.
@@ -320,9 +321,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                         <span>{fb.message_count} messages</span>
                       </div>
                     </div>
-                    <span className="material-symbols-outlined text-on-surface-variant text-lg mt-1">
-                      chevron_right
-                    </span>
+                    <MaterialIcon name="chevron_right" className="text-on-surface-variant text-lg mt-1" />
                   </button>
                 ))
               )}
@@ -392,7 +391,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             </div>
 
             <div className="p-3 rounded-lg bg-surface-container border border-outline-variant/50 text-label text-on-surface-variant flex items-start gap-2">
-              <span className="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">info</span>
+              <MaterialIcon name="info" className="text-base text-primary shrink-0 mt-0.5" />
               <span>
                 Your user ID, OS &amp; version (including Linux distro if applicable), basic hardware info, and app
                 version will be included automatically to help us investigate faster.
@@ -413,9 +412,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 className="bg-primary hover:bg-primary-fixed text-on-primary font-semibold"
               >
                 {submitting ? (
-                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                  <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                 ) : (
-                  <span className="material-symbols-outlined text-base">send</span>
+                  <MaterialIcon name="send" className="text-base" />
                 )}
                 <span>{t('feedback.submitBtn', 'Submit Feedback')}</span>
               </Button>
@@ -493,9 +492,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 className="h-auto px-3.5 py-2.5 rounded-xl bg-primary hover:bg-primary-fixed text-on-primary font-semibold"
               >
                 {submitting ? (
-                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                  <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                 ) : (
-                  <span className="material-symbols-outlined text-base">send</span>
+                  <MaterialIcon name="send" className="text-base" />
                 )}
                 <span>Send</span>
               </Button>

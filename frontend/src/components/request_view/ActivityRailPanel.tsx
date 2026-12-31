@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { GetProjectActivities } from '../../../bindings/github.com/kodahq-cloud/api/app';
 import { compact } from '../../lib/compact';
 import { EventsOn } from '../../lib/wails';
@@ -279,7 +280,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
 
         {!isLoading && !error && items.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-center text-on-surface-variant/60" data-testid="activity-empty">
-            <span className="material-symbols-outlined text-icon-2xl opacity-40 mb-1">manage_history</span>
+            <MaterialIcon name="manage_history" className="text-icon-2xl opacity-40 mb-1" />
             <p className="text-xs">{t('activity.empty', 'No activity yet')}</p>
             <p className="text-2xs text-on-surface-variant/40 mt-0.5">
               {t('activity.emptyHint', 'Changes to requests, folders and environments will appear here')}
@@ -321,19 +322,12 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
                           <span className={ACTION_COLORS[a.action] || ''}>{describeActivity(a, t)}</span>
                         </p>
                         <div className="mt-0.5 flex items-center gap-1.5 text-3xs text-on-surface-variant/60 font-mono">
-                          <span className="material-symbols-outlined text-xs" aria-hidden="true">
-                            {ENTITY_ICONS[a.entity_type] || 'history'}
-                          </span>
+                          <MaterialIcon name={ENTITY_ICONS[a.entity_type] || 'history'} className="text-xs" aria-hidden="true" />
                           <time dateTime={a.occurred_at}>{timeLabel(a.occurred_at, language)}</time>
                           {!a.synced_at && (
-                            <span
-                              className="material-symbols-outlined text-xs text-warning/80"
-                              title={t('activity.notSynced', 'Not synced to the server yet')}
+                            <MaterialIcon name="cloud_off" className="text-xs text-warning/80" title={t('activity.notSynced', 'Not synced to the server yet')}
                               aria-label={t('activity.notSynced', 'Not synced to the server yet')}
-                              data-testid="activity-unsynced"
-                            >
-                              cloud_off
-                            </span>
+                              data-testid="activity-unsynced" />
                           )}
                         </div>
                       </div>
@@ -346,7 +340,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
                             title={t('activity.open', 'Open')}
                             aria-label={t('activity.open', 'Open')}
                           >
-                            <span className="material-symbols-outlined text-icon-sm">open_in_new</span>
+                            <MaterialIcon name="open_in_new" className="text-icon-sm" />
                           </button>
                         )}
                         {hasDetails && (
@@ -358,7 +352,7 @@ export const ActivityRailPanel: React.FC<ActivityRailPanelProps> = ({
                             title={t('activity.showDetails', 'Show changes')}
                             aria-label={t('activity.showDetails', 'Show changes')}
                           >
-                            <span className="material-symbols-outlined text-icon-sm">{expanded ? 'expand_less' : 'expand_more'}</span>
+                            <MaterialIcon name={expanded ? 'expand_less' : 'expand_more'} className="text-icon-sm" />
                           </button>
                         )}
                       </div>

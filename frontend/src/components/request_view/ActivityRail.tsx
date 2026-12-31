@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { RailTabType } from '../../types/request';
 
 interface ActivityRailProps {
@@ -76,7 +77,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
       {/* Top Icons */}
       <div className="flex flex-col items-center gap-2 w-full">
         <RailButton label="Home (Projects Overview)" onClick={onBackHome}>
-          <span className="material-symbols-outlined text-lg">home</span>
+          <MaterialIcon name="home" className="text-lg" />
         </RailButton>
 
         <div className="w-6 border-t border-outline-variant/50 my-1" />
@@ -86,7 +87,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
           active={activeTab === 'request'}
           onClick={() => onSelectTab('request')}
         >
-          <span className="material-symbols-outlined text-lg">folder_copy</span>
+          <MaterialIcon name="folder_copy" className="text-lg" />
         </RailButton>
 
       </div>
@@ -100,9 +101,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
             active={isSidebarCollapsed}
             onClick={onToggleSidebar}
           >
-            <span className="material-symbols-outlined text-lg">
-              {isSidebarCollapsed ? 'dock_to_left' : 'view_sidebar'}
-            </span>
+            <MaterialIcon name={isSidebarCollapsed ? 'dock_to_left' : 'view_sidebar'} className="text-lg" />
           </RailButton>
         )}
 
@@ -112,9 +111,7 @@ export const ActivityRail: React.FC<ActivityRailProps> = ({
             testId="toggle-layout-btn"
             onClick={onToggleLayout}
           >
-            <span className="material-symbols-outlined text-lg">
-              {layout === 'horizontal' ? 'splitscreen_top' : 'splitscreen_left'}
-            </span>
+            <MaterialIcon name={layout === 'horizontal' ? 'splitscreen_top' : 'splitscreen_left'} className="text-lg" />
           </RailButton>
         )}
 

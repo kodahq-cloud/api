@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle } from '../../../../core/ui';
 import {
   CancelInvoice,
@@ -523,7 +524,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
             onClick={onClose}
             className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <MaterialIcon name="close" className="text-lg" />
           </Button>
         )}
       </DialogHeader>
@@ -538,9 +539,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     : 'bg-error/10 border-error/30 text-error'
                 }`}
               >
-                <span className="material-symbols-outlined text-base shrink-0 mt-0.5">
-                  {paymentFeedback.type === 'success' ? 'verified' : 'error'}
-                </span>
+                <MaterialIcon name={paymentFeedback.type === 'success' ? 'verified' : 'error'} className="text-base shrink-0 mt-0.5" />
                 <span>{paymentFeedback.text}</span>
               </div>
             )}
@@ -576,9 +575,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                     onClick={() => handleCopyVA(paymentStep.tx.va_number)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-on-primary hover:bg-primary-hover cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-icon-sm">
-                      {isCopiedVA ? 'check' : 'content_copy'}
-                    </span>
+                    <MaterialIcon name={isCopiedVA ? 'check' : 'content_copy'} className="text-icon-sm" />
                     {isCopiedVA ? t('workspace.copiedVA', 'Copied!') : t('workspace.copyVA', 'Copy')}
                   </button>
                 </div>
@@ -610,7 +607,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 }}
                 className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-base">open_in_new</span>
+                <MaterialIcon name="open_in_new" className="text-base" />
                 <span>{t('workspace.openPaymentPage', 'Open Payment Page')}</span>
               </button>
             )}
@@ -630,9 +627,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 onClick={handleCheckPayment}
                 className="px-5 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-on-primary shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
-                <span className={`material-symbols-outlined text-base ${isCheckingStatus ? 'animate-spin' : ''}`}>
-                  {isCheckingStatus ? 'progress_activity' : 'refresh'}
-                </span>
+                <MaterialIcon name={isCheckingStatus ? 'progress_activity' : 'refresh'} className={`text-base ${isCheckingStatus ? 'animate-spin' : ''}`} />
                 <span>{isCheckingStatus ? 'Checking...' : t('workspace.checkStatus', 'Check Payment Status')}</span>
               </button>
             </div>
@@ -645,9 +640,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                 aria-live="polite"
                 className="absolute inset-0 z-10 bg-surface-container/85 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 p-6 text-center"
               >
-                <span className="material-symbols-outlined text-icon-2xl text-primary animate-spin">
-                  progress_activity
-                </span>
+                <MaterialIcon name="progress_activity" className="text-icon-2xl text-primary animate-spin" />
                 <p className="text-xs font-semibold text-on-surface">
                   {t('workspace.loadingPaymentDetails', 'Memuat rincian pembayaran...')}
                 </p>
@@ -664,7 +657,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
             {isLoadingPlans && plans.length === 0 ? (
               <div className="py-10 flex items-center justify-center text-on-surface-variant text-xs gap-2">
-                <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+                <MaterialIcon name="progress_activity" className="animate-spin text-lg" />
                 <span>{t('subscription.loadingPlans', 'Loading plans from server...')}</span>
               </div>
             ) : plans.length === 0 ? (
@@ -677,7 +670,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                   onClick={() => setReloadToken((v) => v + 1)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-base">refresh</span>
+                  <MaterialIcon name="refresh" className="text-base" />
                   <span>{t('common.retry', 'Retry')}</span>
                 </button>
               </div>
@@ -850,9 +843,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                   : feat;
                               return (
                                 <li key={idx} className="flex items-start gap-2 text-label text-on-surface">
-                                  <span className="material-symbols-outlined text-icon-sm text-primary shrink-0 mt-0.5">
-                                    check_circle
-                                  </span>
+                                  <MaterialIcon name="check_circle" className="text-icon-sm text-primary shrink-0 mt-0.5" />
                                   <span>{displayFeat}</span>
                                 </li>
                               );
@@ -862,13 +853,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       </div>
 
                       <div className="pt-1 flex items-center gap-1.5 text-label font-semibold">
-                        <span
-                          className={`material-symbols-outlined text-base ${
-                            isSelected ? 'text-primary' : 'text-on-surface-variant'
-                          }`}
-                        >
-                          {isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
-                        </span>
+                        <MaterialIcon name={isSelected ? 'radio_button_checked' : 'radio_button_unchecked'} className={`text-base ${ isSelected ? 'text-primary' : 'text-on-surface-variant' }`} />
                         <span className={isSelected ? 'text-primary' : 'text-on-surface-variant'}>
                           {isSelected
                             ? t('subscription.selected', 'Selected')
@@ -917,7 +902,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container-highest hover:bg-surface-container-high border border-outline-variant text-on-surface cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
                     >
                       {isValidatingVoucher && (
-                        <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                        <MaterialIcon name="progress_activity" className="animate-spin text-sm" />
                       )}
                       <span>{t('subscription.applyVoucher', 'Apply')}</span>
                     </button>
@@ -956,7 +941,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
 
                 {isLoadingMethods ? (
                   <div className="py-4 flex items-center gap-2 text-xs text-on-surface-variant">
-                    <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                    <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                     <span>Loading payment methods...</span>
                   </div>
                 ) : categorizedMethods.length === 0 ? (
@@ -993,9 +978,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                       className="h-5 w-8 object-contain bg-white rounded px-0.5 shrink-0"
                                     />
                                   ) : (
-                                    <span className="material-symbols-outlined text-base text-primary shrink-0">
-                                      {group.key === 'qris' ? 'qr_code_2' : group.key === 'va' ? 'account_balance' : 'wallet'}
-                                    </span>
+                                    <MaterialIcon name={group.key === 'qris' ? 'qr_code_2' : group.key === 'va' ? 'account_balance' : 'wallet'} className="text-base text-primary shrink-0" />
                                   )}
                                   <div className="min-w-0">
                                     <div className="text-label font-semibold text-on-surface leading-tight">
@@ -1008,13 +991,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                                     )}
                                   </div>
                                 </div>
-                                <span
-                                  className={`material-symbols-outlined text-base shrink-0 ${
-                                    active ? 'text-primary' : 'text-on-surface-variant'
-                                  }`}
-                                >
-                                  {active ? 'radio_button_checked' : 'radio_button_unchecked'}
-                                </span>
+                                <MaterialIcon name={active ? 'radio_button_checked' : 'radio_button_unchecked'} className={`text-base shrink-0 ${ active ? 'text-primary' : 'text-on-surface-variant' }`} />
                               </button>
                             );
                           })}
@@ -1132,9 +1109,7 @@ export const PlanSelectionModal: React.FC<PlanSelectionModalProps> = ({
                       >
                         {isSubmitting ? (
                           <>
-                            <span className="material-symbols-outlined animate-spin text-base">
-                              progress_activity
-                            </span>
+                            <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                             <span>{t('common.processing', 'Processing...')}</span>
                           </>
                         ) : isFreeSelected ? (

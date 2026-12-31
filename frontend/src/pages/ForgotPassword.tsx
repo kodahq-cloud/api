@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import {
   ForgotPassword as apiForgotPassword,
   ResetPassword as apiResetPassword,
@@ -210,7 +211,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
           onClick={onNavigateLogin}
           className="inline-flex items-center gap-1 self-start text-label font-semibold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-sm">arrow_back</span>
+          <MaterialIcon name="arrow_back" className="text-sm" />
           <span>Back to Login</span>
         </button>
 
@@ -231,14 +232,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
 
         {error && (
           <div className="p-3 bg-error-container/30 border border-error/30 rounded text-error text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg">error</span>
+            <MaterialIcon name="error" className="text-lg" />
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
           <div className="p-3 bg-primary/10 border border-primary/30 rounded text-primary text-body-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg">check_circle</span>
+            <MaterialIcon name="check_circle" className="text-lg" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -258,9 +259,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none">
-                    mail
-                  </span>
+                  <MaterialIcon name="mail" className="absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none" />
                   <input
                     id="email"
                     type="email"
@@ -277,11 +276,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                   className="h-10 px-4 bg-primary text-on-primary hover:bg-primary-fixed rounded-lg font-label-xs text-label-xs transition-colors whitespace-nowrap active:scale-95 duration-100 flex items-center justify-center gap-2 font-semibold shadow-sm"
                 >
                   {loading ? (
-                    <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                    <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                   ) : (
                     <>
                       <span>Send OTP</span>
-                      <span className="material-symbols-outlined text-base">send</span>
+                      <MaterialIcon name="send" className="text-base" />
                     </>
                   )}
                 </button>
@@ -339,7 +338,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                 className="w-full h-10 bg-primary text-on-primary hover:bg-primary-fixed disabled:opacity-50 rounded-lg font-label-xs text-label-xs transition-colors flex items-center justify-center gap-2 font-semibold shadow-sm"
               >
                 <span>Verify Code</span>
-                <span className="material-symbols-outlined text-base">check_circle</span>
+                <MaterialIcon name="check_circle" className="text-base" />
               </button>
 
               <div className="text-center text-body-sm text-on-surface-variant mt-1 flex items-center justify-center gap-1">
@@ -371,15 +370,13 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
               </div>
 
               <div className="p-2.5 bg-primary/10 border border-primary/30 rounded-lg text-primary text-body-xs flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg text-primary">verified_user</span>
+                <MaterialIcon name="verified_user" className="text-lg text-primary" />
                 <span>Your encryption key is protected by your Recovery Code and will remain intact.</span>
               </div>
 
               {/* Password Fields */}
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none">
-                  lock
-                </span>
+                <MaterialIcon name="lock" className="absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
@@ -393,16 +390,12 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors"
                 >
-                  <span className="material-symbols-outlined text-base">
-                    {showPassword ? 'visibility_off' : 'visibility'}
-                  </span>
+                  <MaterialIcon name={showPassword ? 'visibility_off' : 'visibility'} className="text-base" />
                 </button>
               </div>
 
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none">
-                  lock_clock
-                </span>
+                <MaterialIcon name="lock_clock" className="absolute left-3 top-1/2 -translate-y-1/2 text-lg text-on-surface-variant pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
@@ -419,11 +412,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onSuccess, onNav
                 className="w-full h-10 bg-primary text-on-primary hover:bg-primary-fixed rounded-lg font-label-xs text-label-xs transition-colors flex items-center justify-center gap-2 font-semibold shadow-sm mt-1"
               >
                 {loading ? (
-                  <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                  <MaterialIcon name="progress_activity" className="animate-spin text-base" />
                 ) : (
                   <>
                     <span>Update Password</span>
-                    <span className="material-symbols-outlined text-base">done_all</span>
+                    <MaterialIcon name="done_all" className="text-base" />
                   </>
                 )}
               </button>

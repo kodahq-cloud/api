@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { MaterialIcon } from '../components/icons/MaterialIcon';
 import {
   ListInvoices,
   CancelInvoice,
@@ -403,9 +404,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           className="shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant font-label-xs text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-medium disabled:opacity-50 cursor-pointer"
           title="Refresh invoices"
         >
-          <span className={`material-symbols-outlined text-base text-on-surface-variant ${isLoading ? 'animate-spin text-primary' : ''}`}>
-            refresh
-          </span>
+          <MaterialIcon name="refresh" className={`text-base text-on-surface-variant ${isLoading ? 'animate-spin text-primary' : ''}`} />
           {t('common.refresh', 'Refresh')}
         </button>
       </div>
@@ -476,7 +475,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         {error && (
           <div className="p-3 bg-error/10 border border-error/20 rounded-lg flex items-center justify-between text-error text-xs">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg">error</span>
+              <MaterialIcon name="error" className="text-lg" />
               <p className="font-medium">{error}</p>
             </div>
             <button
@@ -492,9 +491,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[220px]">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-base">
-              search
-            </span>
+            <MaterialIcon name="search" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-base" />
             <input
               type="text"
               placeholder={t('invoices.searchPlaceholder', 'Search by invoice ID...')}
@@ -507,7 +504,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                <span className="material-symbols-outlined text-sm">close</span>
+                <MaterialIcon name="close" className="text-sm" />
               </button>
             )}
           </div>
@@ -526,16 +523,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               aria-expanded={isDropdownOpen}
               aria-haspopup="true"
             >
-              <span className="material-symbols-outlined text-base text-on-surface-variant">
-                tune
-              </span>
+              <MaterialIcon name="tune" className="text-base text-on-surface-variant" />
               <span>{getDropdownButtonLabel()}</span>
               {isPartiallyChecked && (
                 <span className="size-1.5 rounded-full bg-primary shrink-0"></span>
               )}
-              <span className={`material-symbols-outlined text-base text-on-surface-variant transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`}>
-                expand_more
-              </span>
+              <MaterialIcon name="expand_more" className={`text-base text-on-surface-variant transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {/* Dropdown Menu */}
@@ -639,9 +632,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <tr>
                     <td colSpan={8} className="px-4 py-12 text-center text-on-surface-variant">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <span className="material-symbols-outlined text-2xl text-primary animate-spin">
-                          progress_activity
-                        </span>
+                        <MaterialIcon name="progress_activity" className="text-2xl text-primary animate-spin" />
                         <p className="text-xs font-medium">{t('common.loading', 'Fetching invoices online...')}</p>
                       </div>
                     </td>
@@ -650,9 +641,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <tr>
                     <td colSpan={8} className="px-4 py-12 text-center text-on-surface-variant">
                       <div className="flex flex-col items-center justify-center gap-1.5">
-                        <span className="material-symbols-outlined text-icon-xl text-on-surface-variant/40">
-                          receipt_long
-                        </span>
+                        <MaterialIcon name="receipt_long" className="text-icon-xl text-on-surface-variant/40" />
                         <p className="text-xs font-semibold text-on-surface">{t('invoices.noInvoices', 'No invoices found')}</p>
                         <p className="text-label text-on-surface-variant">
                           {isPartiallyChecked || searchQuery
@@ -742,7 +731,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             className="inline-flex items-center gap-1 text-label font-semibold text-primary hover:underline cursor-pointer bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors"
                           >
                             {inv.status === 'pending' ? t('invoices.payNow', 'Pay Now') : t('invoices.viewReceipt', 'View Details')}
-                            <span className="material-symbols-outlined text-sm">chevron_right</span>
+                            <MaterialIcon name="chevron_right" className="text-sm" />
                           </button>
                         </div>
                       </td>
@@ -777,9 +766,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                     <option value={20} className="bg-surface-container-lowest text-on-surface">20</option>
                     <option value={50} className="bg-surface-container-lowest text-on-surface">50</option>
                   </select>
-                  <span className="material-symbols-outlined text-sm text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2">
-                    expand_more
-                  </span>
+                  <MaterialIcon name="expand_more" className="text-sm text-on-surface-variant pointer-events-none absolute right-1 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
             </div>
@@ -792,7 +779,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title="First Page"
               >
-                <span className="material-symbols-outlined text-icon-sm">first_page</span>
+                <MaterialIcon name="first_page" className="text-icon-sm" />
               </button>
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -800,7 +787,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title={t('invoices.prev', 'Previous Page')}
               >
-                <span className="material-symbols-outlined text-icon-sm">chevron_left</span>
+                <MaterialIcon name="chevron_left" className="text-icon-sm" />
               </button>
 
               <span className="px-2.5 py-0.5 text-xs font-mono text-on-surface font-medium bg-surface-container-high rounded border border-outline-variant">
@@ -813,7 +800,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title={t('invoices.next', 'Next Page')}
               >
-                <span className="material-symbols-outlined text-icon-sm">chevron_right</span>
+                <MaterialIcon name="chevron_right" className="text-icon-sm" />
               </button>
               <button
                 onClick={() => setPage(totalPages)}
@@ -821,7 +808,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 className="p-1 rounded border border-outline-variant hover:bg-surface-container-highest text-on-surface-variant disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
                 title="Last Page"
               >
-                <span className="material-symbols-outlined text-icon-sm">last_page</span>
+                <MaterialIcon name="last_page" className="text-icon-sm" />
               </button>
             </div>
           </div>
@@ -836,7 +823,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             <div className="p-5 border-b border-outline-variant flex items-center justify-between bg-surface-container-high shrink-0">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <span className="material-symbols-outlined text-icon-lg">receipt_long</span>
+                  <MaterialIcon name="receipt_long" className="text-icon-lg" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -854,7 +841,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                 onClick={() => setSelectedInvoice(null)}
                 className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-icon-lg">close</span>
+                <MaterialIcon name="close" className="text-icon-lg" />
               </button>
             </div>
 
@@ -869,9 +856,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                       : 'bg-error/10 border-error/20 text-error'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">
-                    {modalMessage.type === 'success' ? 'verified' : 'error'}
-                  </span>
+                  <MaterialIcon name={modalMessage.type === 'success' ? 'verified' : 'error'} className="text-lg shrink-0 mt-0.5" />
                   <span>{modalMessage.text}</span>
                 </div>
               )}
@@ -918,7 +903,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               {selectedInvoice.status === 'paid' ? (
                 <div className="p-5 rounded-2xl bg-success/10 border border-success/30 text-center space-y-3">
                   <div className="size-12 rounded-full bg-success/20 text-success flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-icon-xl">verified</span>
+                    <MaterialIcon name="verified" className="text-icon-xl" />
                   </div>
                   <h4 className="text-base font-bold text-success">{t('invoices.paidTitle', 'Invoice Paid')}</h4>
                   <p className="text-xs text-success/80">
@@ -939,9 +924,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                   <div className="p-5 rounded-2xl bg-surface-container-high border border-outline-variant space-y-4">
                     {isLoadingPayment ? (
                       <div className="py-8 text-center space-y-2">
-                        <span className="material-symbols-outlined text-icon-xl text-primary animate-spin">
-                          progress_activity
-                        </span>
+                        <MaterialIcon name="progress_activity" className="text-icon-xl text-primary animate-spin" />
                         <p className="text-xs font-medium text-on-surface-variant">{t('invoices.loadingPayment', 'Loading payment details...')}</p>
                       </div>
                     ) : (
@@ -961,9 +944,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                                 onClick={() => handleCopyVA(paymentTransaction.va_number)}
                                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-primary text-on-primary hover:bg-primary-hover transition-colors shadow-sm cursor-pointer"
                               >
-                                <span className="material-symbols-outlined text-base">
-                                  {isCopiedVA ? 'check' : 'content_copy'}
-                                </span>
+                                <MaterialIcon name={isCopiedVA ? 'check' : 'content_copy'} className="text-base" />
                                 {isCopiedVA ? t('workspace.copiedVA', 'Copied!') : t('workspace.copyVA', 'Copy')}
                               </button>
                             </div>
@@ -991,7 +972,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             onClick={handleOpenPaymentGateway}
                             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-bold bg-secondary text-on-secondary hover:bg-secondary-hover transition-colors cursor-pointer shadow-sm"
                           >
-                            <span className="material-symbols-outlined text-lg">open_in_new</span>
+                            <MaterialIcon name="open_in_new" className="text-lg" />
                             {t('workspace.openPaymentPage', 'Open Payment Page')}
                           </button>
                         )}
@@ -1007,9 +988,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
                             disabled={isCheckingPayment}
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            <span className={`material-symbols-outlined text-base ${isCheckingPayment ? 'animate-spin' : ''}`}>
-                              refresh
-                            </span>
+                            <MaterialIcon name="refresh" className={`text-base ${isCheckingPayment ? 'animate-spin' : ''}`} />
                             {t('workspace.checkStatus', 'Check Payment Status')}
                           </button>
                         </div>
@@ -1020,7 +999,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
               ) : selectedInvoice.status === 'cancelled' ? (
                 <div className="p-5 rounded-2xl bg-error/10 border border-error/30 text-center space-y-2">
                   <div className="size-12 rounded-full bg-error/20 text-error flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-icon-xl">cancel</span>
+                    <MaterialIcon name="cancel" className="text-icon-xl" />
                   </div>
                   <h4 className="text-base font-bold text-error">
                     {t('invoices.cancelledTitle', 'Invoice Cancelled')}

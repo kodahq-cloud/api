@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MaterialIcon } from '../icons/MaterialIcon';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../../core/ui';
 
 export interface EditProjectModalProps {
@@ -68,7 +69,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
     >
       <DialogHeader className="p-0 pb-4 mb-4 bg-transparent border-outline-variant">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">edit_note</span>
+          <MaterialIcon name="edit_note" className="text-primary" />
           <DialogTitle className="font-headline-sm text-headline-sm text-on-surface">Edit Project</DialogTitle>
         </div>
         <Button
@@ -77,7 +78,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
           onClick={onClose}
           className="text-on-surface-variant hover:text-on-surface"
         >
-          <span className="material-symbols-outlined text-xl">close</span>
+          <MaterialIcon name="close" className="text-xl" />
         </Button>
       </DialogHeader>
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import {
   ListLinkedIdentities,
   LinkOAuthIdentity,
@@ -7,6 +8,7 @@ import {
   ViewRecoveryCodeViaOAuth,
   RotateRecoveryCode,
   SetPassword,
+  SavePrivateKeyFile,
 } from '../../bindings/github.com/kodahq-cloud/api/app';
 import * as domain from '../../bindings/github.com/kodahq-cloud/api/internal/domain/models';
 import { getErrorMessage } from '../utils/error';
@@ -38,6 +40,48 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
   const [rotatedCode, setRotatedCode] = useState<string | null>(null);
   const [rcBusy, setRcBusy] = useState(false);
   const [rcError, setRcError] = useState<string | null>(null);
+  const [rcCopied, setRcCopied] = useState(false);
+  const [rcDownloading, setRcDownloading] = useState(false);
+  const [rcDownloaded, setRcDownloaded] = useState(false);
+
+  const handleCopyRevealedCode = () => {
+    if (!revealedCode) return;
+    navigator.clipboard.writeText(revealedCode).catch(() => {});
+    setRcCopied(true);
+    setTimeout(() => setRcCopied(false), 2000);
+  };
+
+  const handleDownloadRevealedCode = async () => {
+    if (!revealedCode || rcDownloading) return;
+    setRcError(null);
+    setRcDownloading(true);
+    const content = `Koda API Recovery Code\nAccount: ${user?.email || ''}\nRecovery Code: ${revealedCode}\n\nKeep this code in a safe place. It is required to unlock your encrypted workspaces on a new device.\n`;
+    try {
+      if (typeof SavePrivateKeyFile === 'function') {
+        const savedLocation = await SavePrivateKeyFile('koda_recovery_code.txt', content);
+        if (savedLocation) {
+          setRcDownloaded(true);
+          setTimeout(() => setRcDownloaded(false), 2000);
+        }
+      } else {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'koda_recovery_code.txt';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setRcDownloaded(true);
+        setTimeout(() => setRcDownloaded(false), 2000);
+      }
+    } catch (err: any) {
+      setRcError(err?.message || 'Failed to save recovery code file');
+    } finally {
+      setRcDownloading(false);
+    }
+  };
 
   const loadIdentities = useCallback(async () => {
     if (typeof ListLinkedIdentities !== 'function') return;
@@ -170,9 +214,7 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
             </p>
           </div>
           {loadingLinks && (
-            <span className="material-symbols-outlined animate-spin text-base text-on-surface-variant">
-              progress_activity
-            </span>
+            <MaterialIcon name="progress_activity" className="animate-spin text-base text-on-surface-variant" />
           )}
         </div>
 
@@ -313,15 +355,34 @@ export const AccountSecurityPanel: React.FC<AccountSecurityPanelProps> = ({ user
 
         {revealedCode && (
           <div className="p-3 rounded-xl bg-surface-container-lowest border border-primary/40 space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-label font-semibold text-primary">Your Recovery Code</span>
-              <button
-                type="button"
-                onClick={() => setRevealedCode(null)}
-                className="text-label text-on-surface-variant hover:text-on-surface cursor-pointer"
-              >
-                Hide
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCopyRevealedCode}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-high text-on-surface text-label font-medium transition-colors cursor-pointer"
+                >
+                  <MaterialIcon name={rcCopied ? 'check' : 'content_copy'} className="text-xs" />
+                  <span>{rcCopied ? 'Copied' : 'Copy'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={rcDownloading}
+                  onClick={() => void handleDownloadRevealedCode()}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-high text-on-surface text-label font-medium transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <MaterialIcon name={rcDownloading ? 'progress_activity' : rcDownloaded ? 'check_circle' : 'download'} className={`text-xs ${rcDownloading ? 'animate-spin' : ''}`} />
+                  <span>{rcDownloaded ? 'Saved' : 'Download'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRevealedCode(null)}
+                  className="px-1.5 py-1 text-label text-on-surface-variant hover:text-on-surface cursor-pointer"
+                >
+                  Hide
+                </button>
+              </div>
             </div>
             <div className="font-mono text-xs text-on-surface select-all break-all">{revealedCode}</div>
           </div>

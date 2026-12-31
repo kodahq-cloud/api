@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { MaterialIcon } from './icons/MaterialIcon';
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '../../../../core/ui';
 import { useI18n } from '../utils/i18n';
 
@@ -136,7 +137,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
       <DialogHeader className="p-5 border-outline-variant bg-surface-container-high">
         <div className="flex items-center gap-2.5">
           <div className={`size-8 rounded-lg flex items-center justify-center border ${config.iconBg}`}>
-            <span className="material-symbols-outlined text-xl">{config.icon}</span>
+            <MaterialIcon name={config.icon} className="text-xl" />
           </div>
           <div>
             <DialogTitle className="font-headline-sm text-base font-bold text-on-surface">{config.title}</DialogTitle>
@@ -152,7 +153,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
           disabled={isSubmitting}
           className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest"
         >
-          <span className="material-symbols-outlined text-xl">close</span>
+          <MaterialIcon name="close" className="text-xl" />
         </Button>
       </DialogHeader>
 
@@ -160,9 +161,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
       <form onSubmit={handleSubmit} className="p-6 space-y-4">
         {/* Warning Banner */}
         <div className="p-3.5 bg-error-container/15 border border-error/30 rounded-xl flex items-start gap-2.5">
-          <span className="material-symbols-outlined text-error text-xl shrink-0 mt-0.5">
-            warning
-          </span>
+          <MaterialIcon name="warning" className="text-error text-xl shrink-0 mt-0.5" />
           <p className="text-xs text-on-surface font-medium leading-relaxed">
             {config.warningMessage}
           </p>
@@ -177,7 +176,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
         {isDowngradeBlocked && (
           <div className="p-3 bg-warning/10 border border-warning/30 rounded-xl text-xs space-y-1 text-warning">
             <p className="font-bold flex items-center gap-1">
-              <span className="material-symbols-outlined text-base">info</span>
+              <MaterialIcon name="info" className="text-base" />
               Active Members Limit Exceeded
             </p>
             <p className="text-on-surface-variant">
@@ -207,9 +206,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-0.5 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-lg">
-                  {showPassword ? 'visibility_off' : 'visibility'}
-                </span>
+                <MaterialIcon name={showPassword ? 'visibility_off' : 'visibility'} className="text-lg" />
               </button>
             </div>
           </div>
@@ -218,7 +215,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
         {/* Error Message */}
         {error && (
           <div className="p-3 bg-error/10 border border-error/30 rounded-xl text-error text-xs flex items-center gap-2">
-            <span className="material-symbols-outlined text-lg shrink-0">error</span>
+            <MaterialIcon name="error" className="text-lg shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -240,14 +237,12 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
           >
             {isSubmitting ? (
               <>
-                <span className="material-symbols-outlined text-base animate-spin">
-                  progress_activity
-                </span>
+                <MaterialIcon name="progress_activity" className="text-base animate-spin" />
                 <span>{t('common.loading', 'Processing...')}</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-base">check</span>
+                <MaterialIcon name="check" className="text-base" />
                 <span>{config.confirmText}</span>
               </>
             )}
